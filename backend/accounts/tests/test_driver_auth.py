@@ -211,4 +211,6 @@ class DriverAuthenticationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["user"]["role"], "FLEET_MANAGER")
+        body = response.json()
+        self.assertTrue(body["mfa_enrollment_required"])
+        self.assertIn("setup", body)

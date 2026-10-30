@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
+from accounts.models import StaffProfile
 from fleet.models import Driver, Vehicle, VehicleInspection
 from fleet.serializers import driver_eligibility
 from telemetry.models import TelemetryEvent
@@ -15,6 +16,9 @@ class SeedDispatchDemoTests(TestCase):
     def setUp(self):
         self.operator = get_user_model().objects.create_superuser(
             username="seed-admin", password="development-only"
+        )
+        StaffProfile.objects.create(
+            user=self.operator, role=StaffProfile.Role.FLEET_ADMIN
         )
         self.vehicle = Vehicle.objects.create(
             device_id="DEV-PAX-006",

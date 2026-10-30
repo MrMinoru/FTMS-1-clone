@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -98,7 +99,7 @@ class AuditEventTests(TestCase):
         self.assertEqual(client.get("/api/v1/auth/audit-logs/?outcome=SUCCESS").json()["count"], 2)
         self.assertEqual(
             client.get(
-                f"/api/v1/auth/audit-logs/?occurred_after={second.occurred_at.isoformat()}"
+                f"/api/v1/auth/audit-logs/?occurred_after={quote(second.occurred_at.isoformat())}"
             ).json()["count"],
             1,
         )
@@ -130,6 +131,12 @@ class AuditEventTests(TestCase):
             {"is_active": False},
             format="json",
         )
+        dispatcher_before = {
+            f"{module}.{action}"
+            for module, action in RolePermission.objects.filter(role="DISPATCHER").values_list(
+                "module", "action"
+            )
+        }
         permissions = client.put(
             "/api/v1/auth/role-permissions/DISPATCHER/",
             {"permissions": [{"module": "USERS_ACCESS", "action": "VIEW_USERS"}]},
@@ -152,6 +159,9 @@ class AuditEventTests(TestCase):
         )
         self.assertEqual(
             AuditEvent.objects.get(action="ROLE_PERMISSIONS_REPLACED").metadata,
-            {"added": ["USERS_ACCESS.VIEW_USERS"], "removed": []},
+            {
+                "added": ["USERS_ACCESS.VIEW_USERS"],
+                "removed": sorted(dispatcher_before - {"USERS_ACCESS.VIEW_USERS"}),
+            },
         )
         self.assertEqual(RolePermission.objects.filter(role="DISPATCHER").count(), 1)

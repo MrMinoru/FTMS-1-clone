@@ -21,6 +21,9 @@ class StaffManagementTests(TestCase):
         self.super_admin = get_user_model().objects.create_superuser(
             username="root", password=self.password, email="root@example.com"
         )
+        StaffProfile.objects.create(
+            user=self.super_admin, role=StaffProfile.Role.FLEET_ADMIN
+        )
         self.manager = self.create_staff("manager", StaffProfile.Role.FLEET_MANAGER)
         self.dispatcher = self.create_staff("dispatcher", StaffProfile.Role.DISPATCHER)
         self.managed_url = "/api/v1/auth/staff/"
@@ -287,6 +290,9 @@ class StaffInvitationTests(TestCase):
         self.password = "A-strong-test-password-42!"
         self.super_admin = get_user_model().objects.create_superuser(
             username="root-invitations", password=self.password
+        )
+        StaffProfile.objects.create(
+            user=self.super_admin, role=StaffProfile.Role.FLEET_ADMIN
         )
         self.manager = self.create_staff(
             "invitation-manager", StaffProfile.Role.FLEET_MANAGER, usable=True

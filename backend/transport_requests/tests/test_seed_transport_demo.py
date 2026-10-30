@@ -10,6 +10,7 @@ from django.db.models import F
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
+from accounts.models import StaffProfile
 from fleet.inspection_readiness import inspection_readiness
 from fleet.maintenance import maintenance_readiness
 from fleet.models import Driver, Vehicle
@@ -36,6 +37,9 @@ class SeedTransportDemoTests(TestCase):
         self.operator = get_user_model().objects.create_superuser(
             username="transport-demo-admin",
             password="development-only",
+        )
+        StaffProfile.objects.create(
+            user=self.operator, role=StaffProfile.Role.FLEET_ADMIN
         )
 
     def seed(

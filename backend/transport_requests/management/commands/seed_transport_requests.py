@@ -2,7 +2,6 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import StaffProfile
@@ -155,8 +154,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         creator = (
             get_user_model()
-            .objects.filter(is_staff=True, is_active=True)
-            .filter(Q(is_superuser=True) | Q(staff_profile__role=StaffProfile.Role.FLEET_MANAGER))
+            .objects.filter(
+                is_staff=True,
+                is_active=True,
+                staff_profile__role__in=(
+                    StaffProfile.Role.FLEET_ADMIN,
+                    StaffProfile.Role.FLEET_MANAGER,
+                ),
+            )
             .order_by("pk")
             .first()
         )

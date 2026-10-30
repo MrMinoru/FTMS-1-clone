@@ -1,12 +1,12 @@
-from datetime import timedelta
+from datetime import time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import StaffProfile
 from fleet.models import Driver, Vehicle
+from fleet.schedules import MANILA
 from fleet.serializers import driver_eligibility
 from transport_requests import dispatch, services
 from transport_requests.models import DispatchAssignment, TransportRequest
@@ -34,16 +34,30 @@ LOCATIONS = (
 )
 
 
+def assignment_pickup_base(now):
+    """Anchor demo pickups so the seeded assignment lands inside a DAY shift."""
+    local = timezone.localtime(now, MANILA)
+    if time(5) <= local.time() < time(17):
+        return now
+    day_start = local.replace(hour=6, minute=0, second=0, microsecond=0)
+    if local.time() >= time(17):
+        day_start += timedelta(days=1)
+    return day_start
+
+
 class Command(BaseCommand):
     help = "Create deterministic Drivers and approved requests for Dispatch Board development."
 
     def handle(self, *args, **options):
         operator = (
             get_user_model()
-            .objects.filter(is_staff=True, is_active=True)
-            .filter(
-                Q(is_superuser=True)
-                | Q(staff_profile__role=StaffProfile.Role.FLEET_MANAGER)
+            .objects.filter(
+                is_staff=True,
+                is_active=True,
+                staff_profile__role__in=(
+                    StaffProfile.Role.FLEET_ADMIN,
+                    StaffProfile.Role.FLEET_MANAGER,
+                ),
             )
             .order_by("pk")
             .first()
@@ -87,6 +101,7 @@ class Command(BaseCommand):
             driver_created += int(created)
 
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
+        pickup_base = assignment_pickup_base(now)
         request_created = 0
         seeded_requests = []
         for index, (reference, request_type, vehicle_type, passengers, offset) in enumerate(
@@ -109,7 +124,7 @@ class Command(BaseCommand):
                     "destination_address": f"{destination[0]}, Metro Manila",
                     "destination_latitude": destination[1],
                     "destination_longitude": destination[2],
-                    "scheduled_pickup_at": now + timedelta(hours=offset),
+                    "scheduled_pickup_at": pickup_base + timedelta(hours=offset),
                     "estimated_duration_minutes": 60,
                     "required_vehicle_type": vehicle_type,
                     "passenger_count": passengers,

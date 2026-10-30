@@ -184,8 +184,14 @@ class Command(BaseCommand):
     def _operator(self):
         operator = (
             get_user_model()
-            .objects.filter(is_staff=True, is_active=True)
-            .filter(Q(is_superuser=True) | Q(staff_profile__role=StaffProfile.Role.FLEET_MANAGER))
+            .objects.filter(
+                is_staff=True,
+                is_active=True,
+                staff_profile__role__in=(
+                    StaffProfile.Role.FLEET_ADMIN,
+                    StaffProfile.Role.FLEET_MANAGER,
+                ),
+            )
             .order_by("pk")
             .first()
         )

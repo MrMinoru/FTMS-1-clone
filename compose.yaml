@@ -59,6 +59,10 @@ services:
       DJANGO_PASSWORD_RESET_THROTTLE: ${DJANGO_PASSWORD_RESET_THROTTLE:-5/hour}
       DJANGO_PASSWORD_RESET_COMPLETION_THROTTLE: ${DJANGO_PASSWORD_RESET_COMPLETION_THROTTLE:-10/hour}
       TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:-}
+      DJANGO_BOOTSTRAP_ADMIN_USERNAME: ${DJANGO_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      DJANGO_BOOTSTRAP_ADMIN_PASSWORD: ${DJANGO_BOOTSTRAP_ADMIN_PASSWORD:-}
+      DJANGO_BOOTSTRAP_ADMIN_EMAIL: ${DJANGO_BOOTSTRAP_ADMIN_EMAIL:-}
+      FTMS_SEED_DEMO_DATA: ${FTMS_SEED_DEMO_DATA:-true}
       DRIVER_MOBILE_APP_DOWNLOAD_URL: ${DRIVER_MOBILE_APP_DOWNLOAD_URL:-}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
@@ -85,12 +89,24 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/api/health/"]
       interval: 5s
       timeout: 5s
       retries: 12
       start_period: 5s
+
+  bootstrap:
+    build: ./backend
+    command: python manage.py bootstrap_stack
+    environment: *backend-environment
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   celery:
     build: ./backend
@@ -101,6 +117,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
 
   mqtt-ingestor:
     build: ./backend
@@ -113,6 +131,8 @@ services:
         condition: service_healthy
       mosquitto:
         condition: service_started
+      bootstrap:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend
