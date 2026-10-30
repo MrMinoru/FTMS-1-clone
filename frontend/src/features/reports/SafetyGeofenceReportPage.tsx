@@ -1,38 +1,68 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
-import { ChevronLeft, Download, Printer, RefreshCw, X } from "lucide-react";
+import {
+  Activity,
+  AlertOctagon,
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Cpu,
+  Eye,
+  Globe,
+  Hash,
+  Inbox,
+  Layers,
+  MapPin,
+  Radio,
+  RefreshCw,
+  Search,
+  Settings2,
+  Shield,
+  ShieldAlert,
+  Sliders,
+  Tag,
+  Truck,
+  User,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import LoadingIndicator from "../../components/common/LoadingIndicator";
 import {
   downloadSafetyGeofenceCsv,
+  downloadSafetyGeofenceXlsx,
+  downloadSafetyGeofencePdf,
   fetchSafetyGeofenceReport,
   type GeofenceEventRow,
-  type ReportBreakdown,
   type SafetyEventRow,
   type SafetyGeofenceFilters,
   type SafetyGeofenceReport,
   type SosEventRow,
 } from "./api";
-import "./reports.css";
+import {
+  formatDateTime,
+  getManilaDate,
+  ReportDateRangeFilter,
+  ReportDrawerShell,
+  ReportHeaderBanner,
+  ReportPaginationFooter,
+  ReportPrintSheet,
+  ReportRowsSelect,
+  ReportSearchInput,
+  ReportSelectDropdown,
+  ReportUnifiedBreakdownCard,
+} from "./ReportCommon";
 
-function manilaDate(offset = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(Date.now() + offset * 86400000));
-  const get = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
 const initial = (): SafetyGeofenceFilters => ({
-  date_from: manilaDate(-29),
-  date_to: manilaDate(),
+  date_from: getManilaDate(-29),
+  date_to: getManilaDate(),
   safety_page: 1,
   geofence_page: 1,
   sos_page: 1,
   page_size: 15,
 });
+
 const displayDate = (value?: string | null) =>
   value
     ? new Date(value).toLocaleString("en-PH", {
@@ -41,69 +71,9 @@ const displayDate = (value?: string | null) =>
         timeStyle: "short",
       })
     : "—";
-const value = (item: string | number | null | undefined, suffix = "") =>
-  item === null || item === undefined ? "—" : `${item}${suffix}`;
 
-function Breakdown({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: ReportBreakdown[];
-}) {
-  const total = Math.max(
-    1,
-    rows.reduce((sum, row) => sum + row.count, 0),
-  );
-  return (
-    <article>
-      <h2>{title}</h2>
-      <div className="breakdown-list">
-        {rows.length ? (
-          rows.map((row) => (
-            <div key={row.value}>
-              <span>{row.label}</span>
-              <strong>{row.count}</strong>
-              <i>
-                <b style={{ width: `${(row.count / total) * 100}%` }} />
-              </i>
-            </div>
-          ))
-        ) : (
-          <p>No matching activity.</p>
-        )}
-      </div>
-    </article>
-  );
-}
-function Select({
-  label,
-  selected,
-  choices,
-  change,
-}: {
-  label: string;
-  selected?: string;
-  choices?: { value: string | number; label: string }[];
-  change: (value: string) => void;
-}) {
-  return (
-    <label>
-      {label}
-      <select
-        value={selected ?? ""}
-        onChange={(event) => change(event.target.value)}
-      >
-        <option value="">All</option>
-        {choices?.map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+const value = (n?: number | null, unit = "") =>
+  n === null || n === undefined ? "—" : `${n}${unit}`;
 
 function SafetyDrawer({
   item,
@@ -113,55 +83,118 @@ function SafetyDrawer({
   close: () => void;
 }) {
   return (
-    <DrawerShell
+    <ReportDrawerShell
       label="Safety event details"
       title={item.event_type_label}
+      subtitle="Operational Safety Event"
+      badge={item.event_type_label}
       close={close}
     >
-      <section>
-        <h3>Safety event</h3>
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <AlertTriangle size={15} />
+          </div>
+          <h4>Operational event</h4>
+        </div>
         <dl>
-          <Field name="Type" text={item.event_type_label} />
-          <Field name="Occurred at" text={displayDate(item.occurred_at)} />
-          <Field name="Event ID" text={item.event_id} />
-          <Field name="Provenance" text="Operational" />
+          <Field name="Event ID" text={item.event_id} icon={Hash} />
+          <Field name="Event type" text={item.event_type_label} icon={AlertTriangle} />
+          <Field name="Occurred at" text={displayDate(item.occurred_at)} icon={Clock} />
+          <Field name="Provenance" text={item.provenance} icon={Radio} />
         </dl>
-      </section>
-      <section>
-        <h3>Driver / Assignment</h3>
+      </div>
+
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <Truck size={15} />
+          </div>
+          <h4>Attribution</h4>
+        </div>
         <dl>
-          <Field name="Driver" text={`${item.driver.code} · ${item.driver.name}`} />
-          <Field name="Request" text={item.assignment.request_number} />
-          <Field name="Vehicle" text={item.vehicle.name} />
-          <Field name="Vehicle identifier" text={item.vehicle.identifier} />
-          <Field name="Device ID" text={item.device_id} />
+          <Field
+            name="Driver"
+            text={`${item.driver.name} · ${item.driver.code}`}
+            icon={User}
+          />
+          <Field
+            name="Vehicle"
+            text={`${item.vehicle.name} · ${item.vehicle.identifier}`}
+            icon={Truck}
+          />
+          <Field name="Device ID" text={item.device_id} icon={Cpu} />
+          <Field
+            name="Assignment"
+            text={`Request ${item.assignment.request_number}`}
+            icon={Layers}
+          />
         </dl>
-      </section>
-      <section>
-        <h3>Linked telemetry provenance</h3>
+      </div>
+
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <Radio size={15} />
+          </div>
+          <h4>Linked telemetry provenance</h4>
+        </div>
         <dl>
-          <Field name="Position source" text={item.position_source_label} />
-          <Field name="OBD source" text={item.obd_source_label ?? "—"} />
+          <Field name="Position source" text={item.position_source_label} icon={Radio} />
+          <Field name="OBD source" text={item.obd_source_label ?? "—"} icon={Activity} />
         </dl>
-      </section>
-    </DrawerShell>
+      </div>
+    </ReportDrawerShell>
   );
 }
 
 function SosDrawer({ item, close }: { item: SosEventRow; close: () => void }) {
-  return <DrawerShell label="SOS activity details" title={`SOS · ${item.status_label}`} close={close}>
-    <section><h3>Emergency event</h3><dl>
-      <Field name="Status" text={item.status_label} />
-      <Field name="Source" text={item.source_label} />
-      <Field name="Activated at" text={displayDate(item.activated_at)} />
-      <Field name="Cleared at" text={displayDate(item.cleared_at)} />
-      <Field name="Device" text={item.device.device_id} />
-      <Field name="Vehicle" text={item.vehicle ? `${item.vehicle.name} · ${item.vehicle.identifier}` : "Not resolved"} />
-      <Field name="Driver" text={item.driver ? `${item.driver.code} · ${item.driver.name}` : "Not resolved"} />
-      <Field name="Location" text={item.location_label} />
-    </dl></section>
-  </DrawerShell>;
+  return (
+    <ReportDrawerShell
+      label="SOS activity details"
+      title={`SOS · ${item.status_label}`}
+      subtitle="Emergency vehicle activation"
+      badge={item.status_label}
+      close={close}
+    >
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon" style={{ background: "#fee2e2", color: "#b91c1c" }}>
+            <AlertOctagon size={15} />
+          </div>
+          <h4>Emergency event</h4>
+        </div>
+        <dl>
+          <Field name="Status" text={item.status_label} icon={AlertOctagon} />
+          <Field name="Source" text={item.source_label} icon={Radio} />
+          <Field name="Activated at" text={displayDate(item.activated_at)} icon={Clock} />
+          <Field name="Cleared at" text={displayDate(item.cleared_at)} icon={Clock} />
+          <Field name="Device" text={item.device.device_id} icon={Cpu} />
+          <Field
+            name="Vehicle"
+            text={
+              item.vehicle
+                ? `${item.vehicle.name} · ${item.vehicle.identifier}`
+                : "Not resolved"
+            }
+            icon={Truck}
+          />
+          <Field
+            name="Driver"
+            text={
+              item.driver
+                ? `${item.driver.code} · ${item.driver.name}`
+                : "Not resolved"
+            }
+            icon={User}
+          />
+          <Field name="Location" text={item.location_label} icon={MapPin} />
+        </dl>
+      </div>
+    </ReportDrawerShell>
+  );
 }
+
 function GeofenceDrawer({
   item,
   close,
@@ -170,98 +203,107 @@ function GeofenceDrawer({
   close: () => void;
 }) {
   return (
-    <DrawerShell
+    <ReportDrawerShell
       label="Geofence activity details"
       title={item.display_classification}
+      subtitle="Geofence crossing event"
+      badge={item.event_type_label}
       close={close}
     >
-      <section>
-        <h3>Event</h3>
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <Tag size={15} />
+          </div>
+          <h4>Event</h4>
+        </div>
         <dl>
-          <Field name="Event" text={item.event_type_label} />
-          <Field name="Classification" text={item.display_classification} />
-          <Field name="Occurred at" text={displayDate(item.occurred_at)} />
-          <Field name="Created at" text={displayDate(item.created_at)} />
+          <Field name="Event" text={item.event_type_label} icon={Tag} />
+          <Field name="Classification" text={item.display_classification} icon={ShieldAlert} />
+          <Field name="Occurred at" text={displayDate(item.occurred_at)} icon={Clock} />
+          <Field name="Created at" text={displayDate(item.created_at)} icon={Clock} />
         </dl>
-      </section>
-      <section>
-        <h3>Geofence</h3>
+      </div>
+
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <MapPin size={15} />
+          </div>
+          <h4>Geofence</h4>
+        </div>
         <dl>
-          <Field name="Name" text={item.geofence.name} />
-          <Field name="Category" text={item.geofence.category_label} />
-          <Field name="Boundary type" text={item.geofence.shape_type_label} />
+          <Field name="Name" text={item.geofence.name} icon={MapPin} />
+          <Field name="Category" text={item.geofence.category_label} icon={Layers} />
+          <Field name="Boundary type" text={item.geofence.shape_type_label} icon={Globe} />
           <Field
             name="Radius"
             text={value(item.geofence.radius_meters, " m")}
+            icon={Sliders}
           />
         </dl>
-      </section>
-      <section>
-        <h3>Vehicle / Location</h3>
+      </div>
+
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <Truck size={15} />
+          </div>
+          <h4>Vehicle / Location</h4>
+        </div>
         <dl>
-          <Field name="Vehicle" text={item.vehicle.name} />
-          <Field name="Identifier" text={item.vehicle.identifier} />
-          <Field name="Latitude" text={String(item.latitude)} />
-          <Field name="Longitude" text={String(item.longitude)} />
+          <Field name="Vehicle" text={item.vehicle.name} icon={Truck} />
+          <Field name="Identifier" text={item.vehicle.identifier} icon={Hash} />
+          <Field name="Latitude" text={String(item.latitude)} icon={MapPin} />
+          <Field name="Longitude" text={String(item.longitude)} icon={MapPin} />
         </dl>
-      </section>
-      <section>
-        <h3>Source telemetry</h3>
+      </div>
+
+      <div className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <div className="report-drawer-card-icon">
+            <Radio size={15} />
+          </div>
+          <h4>Source telemetry</h4>
+        </div>
         <dl>
-          <Field name="Telemetry event ID" text={item.telemetry.event_id} />
+          <Field name="Telemetry event ID" text={item.telemetry.event_id} icon={Hash} />
           <Field
             name="Recorded at"
             text={displayDate(item.telemetry.recorded_at)}
+            icon={Clock}
           />
           <Field
             name="Position source"
             text={item.telemetry.position_source_label}
+            icon={Radio}
           />
           <Field
             name="OBD source"
             text={item.telemetry.obd_source_label ?? "—"}
+            icon={Activity}
           />
         </dl>
-      </section>
-    </DrawerShell>
+      </div>
+    </ReportDrawerShell>
   );
 }
-function DrawerShell({
-  label,
-  title,
-  close,
-  children,
+
+function Field({
+  name,
+  text,
+  icon: Icon,
 }: {
-  label: string;
-  title: string;
-  close: () => void;
-  children: React.ReactNode;
+  name: string;
+  text: string;
+  icon?: LucideIcon;
 }) {
   return (
-    <div className="report-drawer-backdrop" onMouseDown={close}>
-      <aside
-        className="report-drawer"
-        aria-label={label}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <header>
-          <div>
-            <small>Persisted report record</small>
-            <h2>{title}</h2>
-          </div>
-          <button aria-label="Close details" onClick={close}>
-            <X />
-          </button>
-        </header>
-        <div className="report-drawer-body">{children}</div>
-      </aside>
-    </div>
-  );
-}
-function Field({ name, text }: { name: string; text: string }) {
-  return (
     <div>
-      <dt>{name}</dt>
+      <dt>
+        {Icon && <Icon size={12} className="drawer-dt-ic" aria-hidden="true" />}
+        <span>{name}</span>
+      </dt>
       <dd>{text}</dd>
     </div>
   );
@@ -280,6 +322,7 @@ export default function SafetyGeofenceReportPage() {
   const [selectedSos, setSelectedSos] = useState<SosEventRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
     fetchSafetyGeofenceReport(filters)
@@ -296,202 +339,367 @@ export default function SafetyGeofenceReportPage() {
       active = false;
     };
   }, [filters]);
+
   const setFilter = (
     key: keyof SafetyGeofenceFilters,
-    next: string | number | undefined,
+    value: string | number | undefined,
   ) => {
     setLoading(true);
     setError("");
     setFilters((old) => ({
       ...old,
-      [key]: next === "" ? undefined : next,
-      [tab === "safety" ? "safety_page" : tab === "geofence" ? "geofence_page" : "sos_page"]: key.endsWith(
-        "_page",
-      )
-        ? Number(next)
-        : 1,
+      [key]: value || undefined,
+      [tab === "safety"
+        ? "safety_page"
+        : tab === "geofence"
+          ? "geofence_page"
+          : "sos_page"]: 1,
     }));
   };
-  const setRange = (next: string) => {
-    setPreset(next);
-    if (next !== "custom") {
+
+  const setPage = (value: number) => {
+    setLoading(true);
+    setError("");
+    setFilters((old) => ({
+      ...old,
+      [tab === "safety"
+        ? "safety_page"
+        : tab === "geofence"
+          ? "geofence_page"
+          : "sos_page"]: value,
+    }));
+  };
+
+  const page =
+    tab === "safety"
+      ? report?.safety_events
+      : tab === "geofence"
+        ? report?.geofence_activity
+        : report?.sos_activity;
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
+  const [printRecords, setPrintRecords] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    setPrintRecords(null);
+  }, [tab]);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      if (page && !printRecords) {
+        setPrintRecords(page.results);
+      }
+    };
+    const handleAfterPrint = () => {
+      setPrintRecords(null);
+    };
+    window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [page, printRecords]);
+
+  const handlePrint = async () => {
+    if (!page) return;
+    if (page.count <= page.results.length) {
+      flushSync(() => {
+        setPrintRecords(page.results);
+      });
+      setTimeout(() => window.print(), 100);
+      return;
+    }
+
+    setIsPreparingPrint(true);
+    try {
+      const totalPages = Math.ceil(page.count / 100);
+      const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+      const pageKey =
+        tab === "safety" ? "safety_page" : tab === "geofence" ? "geofence_page" : "sos_page";
+      const responses = await Promise.all(
+        pages.map((p) =>
+          fetchSafetyGeofenceReport({
+            ...filters,
+            [pageKey]: p,
+            page_size: 100,
+          })
+        )
+      );
+      const allResults =
+        tab === "safety"
+          ? responses.flatMap((r) => r.safety_events.results)
+          : tab === "geofence"
+            ? responses.flatMap((r) => r.geofence_activity.results)
+            : responses.flatMap((r) => r.sos_activity.results);
+      flushSync(() => {
+        setPrintRecords(allResults);
+      });
+      setTimeout(() => window.print(), 150);
+    } catch (err) {
+      console.error("Failed to load all records for printing:", err);
+      flushSync(() => {
+        setPrintRecords(page.results);
+      });
+      setTimeout(() => window.print(), 100);
+    } finally {
+      setIsPreparingPrint(false);
+    }
+  };
+
+  const setRange = (value: string) => {
+    setPreset(value);
+    if (value !== "custom") {
       setLoading(true);
       setFilters((old) => ({
         ...old,
-        date_from: manilaDate(-(Number(next) - 1)),
-        date_to: manilaDate(),
+        date_from: getManilaDate(-(Number(value) - 1)),
+        date_to: getManilaDate(),
         safety_page: 1,
         geofence_page: 1,
         sos_page: 1,
       }));
     }
   };
-  const page = tab === "safety" ? report?.safety_events : tab === "geofence" ? report?.geofence_activity : report?.sos_activity;
+
   return (
     <main className="reports-page transport-report">
-      <header className="reports-heading report-title-row">
-        <div>
-          <p>
-            <Link to="/reports">
-              <ChevronLeft /> Reports
-            </Link>{" "}
-            / Safety, Geofence &amp; SOS Activity
-          </p>
-          <h1>Safety, Geofence &amp; SOS Activity</h1>
+      {/* Sticky Top Header Wrap */}
+      <div className="transport-sticky-header">
+        <div className="page-banner-sticky">
+          <ReportHeaderBanner
+            icon={ShieldAlert}
+            title="Safety, Geofence & SOS Activity"
+            crumbCurrent="Safety, Geofence & SOS Activity"
+            exportCsvLabel={
+              tab === "safety"
+                ? "Export Safety Events CSV"
+                : tab === "geofence"
+                  ? "Export Geofence Activity CSV"
+                  : "Export SOS Activity CSV"
+            }
+            onExportCsv={() => downloadSafetyGeofenceCsv(tab, filters)}
+            onExportXlsx={() => downloadSafetyGeofenceXlsx(tab, filters)}
+            onExportPdf={() => downloadSafetyGeofencePdf(tab, filters)}
+            onPrint={handlePrint}
+          />
         </div>
-        <div className="report-actions">
-          <button onClick={() => downloadSafetyGeofenceCsv(tab, filters)}>
-            <Download /> Export{" "}
-            {tab === "safety" ? "Safety Events" : tab === "geofence" ? "Geofence Activity" : "SOS Activity"} CSV
-          </button>
-          <button onClick={() => window.print()}>
-            <Printer /> Print
-          </button>
-        </div>
-      </header>
-      <section className="report-filters" aria-label="Report filters">
-        <label>
-          Date range
-          <select
-            value={preset}
-            onChange={(event) => setRange(event.target.value)}
-          >
-            <option value="1">Today</option>
-            <option value="7">Last 7 Days</option>
-            <option value="30">Last 30 Days</option>
-            <option value="custom">Custom</option>
-          </select>
-        </label>
-        {preset === "custom" && (
-          <>
-            <label>
-              From
-              <input
-                type="date"
-                value={filters.date_from}
-                onChange={(event) => setFilter("date_from", event.target.value)}
-              />
-            </label>
-            <label>
-              To
-              <input
-                type="date"
-                value={filters.date_to}
-                onChange={(event) => setFilter("date_to", event.target.value)}
-              />
-            </label>
-          </>
-        )}
-        {tab === "safety" ? (
-          <>
-            <label>
-              Search
-              <input
-                aria-label="Safety search"
+
+        {/* Filters Toolbar */}
+        <section className="report-filters" aria-label="Report filters">
+          <ReportDateRangeFilter
+            preset={preset}
+            dateFrom={filters.date_from}
+            dateTo={filters.date_to}
+            onPresetChange={setRange}
+            onDateFromChange={(val) => setFilter("date_from", val)}
+            onDateToChange={(val) => setFilter("date_to", val)}
+          />
+
+          {tab === "safety" ? (
+            <>
+              <ReportSearchInput
+                label="Search"
+                ariaLabel="Safety search"
                 placeholder="Vehicle or device"
                 value={filters.safety_search ?? ""}
-                onChange={(event) =>
-                  setFilter("safety_search", event.target.value)
-                }
+                onChange={(val) => setFilter("safety_search", val)}
               />
-            </label>
-            <Select
-              label="Event type"
-              selected={filters.safety_event_type}
-              choices={report?.choices.safety_event_types}
-              change={(next) => setFilter("safety_event_type", next)}
-            />
-            <Select
-              label="Vehicle"
-              selected={filters.safety_vehicle}
-              choices={report?.choices.vehicles}
-              change={(next) => setFilter("safety_vehicle", next)}
-            />
-            <Select
-              label="Driver"
-              selected={filters.safety_driver}
-              choices={report?.choices.drivers}
-              change={(next) => setFilter("safety_driver", next)}
-            />
-            <Select
-              label="Position source"
-              selected={filters.position_source}
-              choices={report?.choices.position_sources}
-              change={(next) => setFilter("position_source", next)}
-            />
-            <Select
-              label="OBD source"
-              selected={filters.obd_source}
-              choices={report?.choices.obd_sources}
-              change={(next) => setFilter("obd_source", next)}
-            />
-          </>
-        ) : tab === "geofence" ? (
-          <>
-            <label>
-              Search
-              <input
-                aria-label="Geofence search"
+
+              <ReportSelectDropdown
+                label="Event type"
+                ariaLabel="safety_event_type"
+                icon={AlertTriangle}
+                value={String(filters.safety_event_type ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.safety_event_types || [])]}
+                onChange={(val) => setFilter("safety_event_type", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Vehicle"
+                ariaLabel="safety_vehicle"
+                icon={Truck}
+                value={String(filters.safety_vehicle ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.vehicles || [])]}
+                onChange={(val) => setFilter("safety_vehicle", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Driver"
+                ariaLabel="safety_driver"
+                icon={User}
+                value={String(filters.safety_driver ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.drivers || [])]}
+                onChange={(val) => setFilter("safety_driver", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Position source"
+                ariaLabel="position_source"
+                icon={Radio}
+                value={String(filters.position_source ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.position_sources || [])]}
+                onChange={(val) => setFilter("position_source", val)}
+              />
+
+              <ReportSelectDropdown
+                label="OBD source"
+                ariaLabel="obd_source"
+                icon={Activity}
+                value={String(filters.obd_source ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.obd_sources || [])]}
+                onChange={(val) => setFilter("obd_source", val)}
+              />
+            </>
+          ) : tab === "geofence" ? (
+            <>
+              <ReportSearchInput
+                label="Search"
+                ariaLabel="Geofence search"
                 placeholder="Geofence or vehicle"
                 value={filters.geofence_search ?? ""}
-                onChange={(event) =>
-                  setFilter("geofence_search", event.target.value)
-                }
+                onChange={(val) => setFilter("geofence_search", val)}
               />
-            </label>
-            <Select
-              label="Event type"
-              selected={filters.geofence_event_type}
-              choices={report?.choices.geofence_event_types}
-              change={(next) => setFilter("geofence_event_type", next)}
-            />
-            <Select
-              label="Category"
-              selected={filters.category}
-              choices={report?.choices.categories}
-              change={(next) => setFilter("category", next)}
-            />
-            <Select
-              label="Geofence"
-              selected={filters.geofence}
-              choices={report?.choices.geofences}
-              change={(next) => setFilter("geofence", next)}
-            />
-            <Select
-              label="Vehicle"
-              selected={filters.geofence_vehicle}
-              choices={report?.choices.vehicles}
-              change={(next) => setFilter("geofence_vehicle", next)}
-            />
-            <Select
-              label="Position source"
-              selected={filters.geofence_position_source}
-              choices={report?.choices.position_sources}
-              change={(next) => setFilter("geofence_position_source", next)}
-            />
-          </>
-        ) : (
+
+              <ReportSelectDropdown
+                label="Event type"
+                ariaLabel="geofence_event_type"
+                icon={Tag}
+                value={String(filters.geofence_event_type ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.geofence_event_types || [])]}
+                onChange={(val) => setFilter("geofence_event_type", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Category"
+                ariaLabel="category"
+                icon={Layers}
+                value={String(filters.category ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.categories || [])]}
+                onChange={(val) => setFilter("category", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Geofence"
+                ariaLabel="geofence"
+                icon={MapPin}
+                value={String(filters.geofence ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.geofences || [])]}
+                onChange={(val) => setFilter("geofence", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Vehicle"
+                ariaLabel="geofence_vehicle"
+                icon={Truck}
+                value={String(filters.geofence_vehicle ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.vehicles || [])]}
+                onChange={(val) => setFilter("geofence_vehicle", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Position source"
+                ariaLabel="geofence_position_source"
+                icon={Radio}
+                value={String(filters.geofence_position_source ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.position_sources || [])]}
+                onChange={(val) => setFilter("geofence_position_source", val)}
+              />
+            </>
+          ) : (
+            <>
+              <ReportSelectDropdown
+                label="Status"
+                ariaLabel="sos_status"
+                icon={AlertOctagon}
+                value={String(filters.sos_status ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.sos_statuses || [])]}
+                onChange={(val) => setFilter("sos_status", val)}
+              />
+
+              <ReportSelectDropdown
+                label="Vehicle"
+                ariaLabel="sos_vehicle"
+                icon={Truck}
+                value={String(filters.sos_vehicle ?? "")}
+                options={[{ value: "", label: "All" }, ...(report?.choices.vehicles || [])]}
+                onChange={(val) => setFilter("sos_vehicle", val)}
+              />
+            </>
+          )}
+
+          <button
+            className="report-reset-btn report-reset"
+            type="button"
+            onClick={() => {
+              setPreset("30");
+              setLoading(true);
+              setError("");
+              setFilters(initial());
+            }}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        </section>
+
+        {/* Metadata Bar & KPIs when loaded */}
+        {report && (
           <>
-            <Select label="Status" selected={filters.sos_status} choices={report?.choices.sos_statuses} change={(next) => setFilter("sos_status", next)} />
-            <Select label="Vehicle" selected={filters.sos_vehicle} choices={report?.choices.vehicles} change={(next) => setFilter("sos_vehicle", next)} />
+            <section className="report-metadata">
+              <span className="report-meta-chip">
+                <Clock size={12} className="meta-icon" aria-hidden="true" />
+                <span>
+                  Generated {displayDate(report.meta.generated_at)} by {report.meta.generated_by}
+                </span>
+              </span>
+              <span className="report-meta-chip">
+                <Globe size={12} className="meta-icon" aria-hidden="true" />
+                <span>Timezone: Asia/Manila</span>
+              </span>
+              <span className="report-meta-chip">
+                <span>Safety basis: operational event · Geofence/SOS basis: occurred/activated at</span>
+              </span>
+              <span className="report-meta-chip">
+                <Calendar size={12} className="meta-icon" aria-hidden="true" />
+                <span>
+                  Date range: {report.meta.date_from}–{report.meta.date_to}
+                </span>
+              </span>
+            </section>
+
+            <section
+              className="report-kpis report-kpis-six"
+              aria-label="Report summary"
+            >
+              {[
+                ["Safety Events", report.summary.safety_events],
+                ["Harsh Braking", report.summary.harsh_braking],
+                ["Harsh Acceleration", report.summary.harsh_acceleration],
+                ["Sharp Turns", report.summary.sharp_turns],
+                ["Restricted Entries", report.summary.restricted_entries],
+                ["Geofence Activity", report.summary.geofence_activity],
+                ["SOS Activations", report.summary.sos_activations],
+                ["Active SOS", report.summary.active_sos],
+              ].map(([label, count]) => (
+                <article key={label}>
+                  <strong>{count}</strong>
+                  <span>{label}</span>
+                </article>
+              ))}
+            </section>
           </>
         )}
-        <button
-          className="report-reset"
-          onClick={() => {
-            setPreset("30");
-            setLoading(true);
-            setFilters(initial());
-          }}
-        >
-          <RefreshCw /> Reset
-        </button>
-      </section>
-      {loading && <LoadingIndicator variant="card" message="Loading report…" />}
+      </div>
+
+      {loading && !report && <LoadingIndicator variant="card" message="Loading report…" />}
+
       {!loading && error && (
         <section className="report-state">
           <p>{error}</p>
           <button
+            type="button"
+            className="report-action-btn"
+            style={{ color: "#8f1d35", borderColor: "#8f1d35", background: "#fdf2f4" }}
             onClick={() => {
               setLoading(true);
               setError("");
@@ -502,74 +710,86 @@ export default function SafetyGeofenceReportPage() {
           </button>
         </section>
       )}
-      {!loading && report && (
-        <>
-          <section className="report-metadata">
-            <span>
-              Generated {displayDate(report.meta.generated_at)} by{" "}
-              {report.meta.generated_by}
-            </span>
-            <span>Timezone: Asia/Manila</span>
-            <span>Safety basis: operational event · Geofence/SOS basis: occurred/activated at</span>
-            <span>
-              Date range: {report.meta.date_from}–{report.meta.date_to}
-            </span>
-          </section>
-          <section
-            className="report-kpis report-kpis-six"
-            aria-label="Report summary"
-          >
-            {[
-              ["Safety Events", report.summary.safety_events],
-              ["Harsh Braking", report.summary.harsh_braking],
-              ["Harsh Acceleration", report.summary.harsh_acceleration],
-              ["Sharp Turns", report.summary.sharp_turns],
-              ["Restricted Entries", report.summary.restricted_entries],
-              ["Geofence Activity", report.summary.geofence_activity],
-              ["SOS Activations", report.summary.sos_activations],
-              ["Active SOS", report.summary.active_sos],
-            ].map(([label, count]) => (
-              <article key={label}>
-                <strong>{count}</strong>
-                <span>{label}</span>
-              </article>
-            ))}
-          </section>
-          <section className="report-safety-visuals">
-            <Breakdown
-              title="Safety Event Types"
-              rows={report.breakdowns.safety_types}
-            />
-            <Breakdown
-              title="Position Source"
-              rows={report.breakdowns.position_sources}
-            />
-            <Breakdown
-              title="Entry / Exit Activity"
-              rows={report.breakdowns.geofence_events}
-            />
-            <Breakdown
-              title="Restricted Entries by Geofence"
-              rows={report.breakdowns.restricted_by_geofence}
-            />
-          </section>
-          <section className="report-table-card">
-            <div className="report-detail-tabs">
-              <button
-                className={tab === "safety" ? "active" : ""}
-                onClick={() => setTab("safety")}
-              >
-                Safety Events
-              </button>
-              <button
-                className={tab === "geofence" ? "active" : ""}
-                onClick={() => setTab("geofence")}
-              >
-                Geofence Activity
-              </button>
-              <button className={tab === "sos" ? "active" : ""} onClick={() => setTab("sos")}>SOS Activity</button>
+
+      {/* Scrollable Content Body */}
+      {report && (
+        <div className="report-scrollable-body">
+          {/* Unified Expandable Breakdown Card */}
+          <ReportUnifiedBreakdownCard
+            title="Distribution Breakdowns"
+            subtitle="By event classifications, position sources & geofence activity"
+            sections={[
+              {
+                title: "Safety Event Types",
+                icon: AlertTriangle,
+                rows: report.breakdowns.safety_types,
+                total: report.summary.safety_events,
+              },
+              {
+                title: "Position Source",
+                icon: Radio,
+                rows: report.breakdowns.position_sources,
+                total: report.summary.safety_events,
+              },
+              {
+                title: "Entry / Exit Activity",
+                icon: MapPin,
+                rows: report.breakdowns.geofence_events,
+                total: report.summary.geofence_activity,
+              },
+              {
+                title: "Restricted Entries by Geofence",
+                icon: ShieldAlert,
+                rows: report.breakdowns.restricted_by_geofence,
+                total: report.summary.restricted_entries,
+              },
+            ]}
+          />
+
+          {/* Table Card with Segmented Tabs */}
+          <section className="report-table-card card">
+            <div className="report-table-heading">
+              <div className="report-table-heading-left">
+                <div className="nav nav-tabs report-detail-tabs">
+                  <button
+                    type="button"
+                    className={`nav-link${tab === "safety" ? " active" : ""}`}
+                    onClick={() => setTab("safety")}
+                  >
+                    <ShieldAlert size={14} className="tab-ic" aria-hidden="true" />
+                    <span>Safety Events</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link${tab === "geofence" ? " active" : ""}`}
+                    onClick={() => setTab("geofence")}
+                  >
+                    <MapPin size={14} className="tab-ic" aria-hidden="true" />
+                    <span>Geofence Activity</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link${tab === "sos" ? " active" : ""}`}
+                    onClick={() => setTab("sos")}
+                  >
+                    <AlertOctagon size={14} className="tab-ic" aria-hidden="true" />
+                    <span>SOS Activity</span>
+                  </button>
+                </div>
+                <span className="report-table-count-badge">
+                  {page?.count || 0} matching {tab}
+                </span>
+              </div>
+
+              {page && (
+                <ReportRowsSelect
+                  value={page.page_size}
+                  onChange={(size) => setFilter("page_size", size)}
+                />
+              )}
             </div>
-            <div className="report-table-scroll">
+
+            <div className="report-table-scroll table-responsive">
               {tab === "safety" ? (
                 <SafetyTable
                   rows={report.safety_events.results}
@@ -583,66 +803,35 @@ export default function SafetyGeofenceReportPage() {
               ) : (
                 <SosTable rows={report.sos_activity.results} view={setSelectedSos} />
               )}
+
               {page && !page.results.length && (
-                <p className="empty-report">
-                  No {tab === "safety" ? "operational safety events" : tab === "geofence" ? "geofence activity" : "SOS activity"}{" "}
-                  match the selected range and filters.
-                </p>
+                <div className="empty-report">
+                  <Inbox size={32} className="empty-report-icon" aria-hidden="true" />
+                  <p>
+                    No{" "}
+                    {tab === "safety"
+                      ? "operational safety events"
+                      : tab === "geofence"
+                        ? "geofence activity"
+                        : "SOS activity"}{" "}
+                    match the selected range and filters.
+                  </p>
+                </div>
               )}
             </div>
+
             {page && (
-              <footer>
-                <span>
-                  Showing{" "}
-                  {page.count ? (page.page - 1) * page.page_size + 1 : 0}–
-                  {Math.min(page.page * page.page_size, page.count)} of{" "}
-                  {page.count}
-                </span>
-                <label>
-                  Rows
-                  <select
-                    value={page.page_size}
-                    onChange={(event) =>
-                      setFilter("page_size", Number(event.target.value))
-                    }
-                  >
-                    {[15, 25, 50].map((size) => (
-                      <option key={size}>{size}</option>
-                    ))}
-                  </select>
-                </label>
-                <div>
-                  <button
-                    disabled={page.page <= 1}
-                    onClick={() =>
-                      setFilter(
-                        tab === "safety" ? "safety_page" : tab === "geofence" ? "geofence_page" : "sos_page",
-                        page.page - 1,
-                      )
-                    }
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {page.page} of {page.total_pages || 1}
-                  </span>
-                  <button
-                    disabled={page.page >= page.total_pages}
-                    onClick={() =>
-                      setFilter(
-                        tab === "safety" ? "safety_page" : tab === "geofence" ? "geofence_page" : "sos_page",
-                        page.page + 1,
-                      )
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              </footer>
+              <ReportPaginationFooter
+                page={page.page}
+                totalPages={page.total_pages || 1}
+                count={page.count}
+                onPageChange={setPage}
+              />
             )}
           </section>
-        </>
+        </div>
       )}
+
       {selectedSafety && (
         <SafetyDrawer
           item={selectedSafety}
@@ -656,6 +845,253 @@ export default function SafetyGeofenceReportPage() {
         />
       )}
       {selectedSos && <SosDrawer item={selectedSos} close={() => setSelectedSos(null)} />}
+
+      {report && page && printRecords && (
+        <ReportPrintSheet
+          title={`Safety, Geofence & SOS Activity — ${
+            tab === "safety" ? "Safety Events" : tab === "geofence" ? "Geofence Activity" : "SOS Activity"
+          }`}
+          periodStr={`${filters.date_from || "Start"} to ${filters.date_to || "Present"}`}
+          dateBasis={
+            tab === "safety"
+              ? "Operational event occurred"
+              : tab === "geofence"
+                ? "Geofence event occurred"
+                : "SOS activated at"
+          }
+          timezone="Asia/Manila"
+          generatedAt={displayDate(report.meta.generated_at)}
+          generatedBy={report.meta.generated_by}
+          filterSummary={
+            tab === "safety"
+              ? [
+                  filters.safety_event_type
+                    ? `Type: ${report.choices.safety_event_types.find((t) => String(t.value) === String(filters.safety_event_type))?.label || filters.safety_event_type}`
+                    : null,
+                  filters.safety_vehicle
+                    ? `Vehicle: ${report.choices.vehicles.find((v) => String(v.value) === String(filters.safety_vehicle))?.label || filters.safety_vehicle}`
+                    : null,
+                  filters.safety_driver
+                    ? `Driver: ${report.choices.drivers.find((d) => String(d.value) === String(filters.safety_driver))?.label || filters.safety_driver}`
+                    : null,
+                  filters.position_source
+                    ? `Pos: ${report.choices.position_sources.find((p) => String(p.value) === String(filters.position_source))?.label || filters.position_source}`
+                    : null,
+                  filters.safety_search ? `Search: ${filters.safety_search}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ") || "None"
+              : tab === "geofence"
+                ? [
+                    filters.geofence_event_type
+                      ? `Type: ${report.choices.geofence_event_types.find((t) => String(t.value) === String(filters.geofence_event_type))?.label || filters.geofence_event_type}`
+                      : null,
+                    filters.category
+                      ? `Category: ${report.choices.categories.find((c) => String(c.value) === String(filters.category))?.label || filters.category}`
+                      : null,
+                    filters.geofence
+                      ? `Fence: ${report.choices.geofences.find((g) => String(g.value) === String(filters.geofence))?.label || filters.geofence}`
+                      : null,
+                    filters.geofence_vehicle
+                      ? `Vehicle: ${report.choices.vehicles.find((v) => String(v.value) === String(filters.geofence_vehicle))?.label || filters.geofence_vehicle}`
+                      : null,
+                    filters.geofence_search ? `Search: ${filters.geofence_search}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ") || "None"
+                : [
+                    filters.sos_status
+                      ? `Status: ${report.choices.sos_statuses.find((s) => String(s.value) === String(filters.sos_status))?.label || filters.sos_status}`
+                      : null,
+                    filters.sos_vehicle
+                      ? `Vehicle: ${report.choices.vehicles.find((v) => String(v.value) === String(filters.sos_vehicle))?.label || filters.sos_vehicle}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" • ") || "None"
+          }
+          kpis={[
+            { label: "Safety Events", value: report.summary.safety_events },
+            { label: "Harsh Braking", value: report.summary.harsh_braking },
+            { label: "Harsh Acceleration", value: report.summary.harsh_acceleration },
+            { label: "Sharp Turns", value: report.summary.sharp_turns },
+            { label: "Restricted Entries", value: report.summary.restricted_entries },
+            { label: "Geofence Activity", value: report.summary.geofence_activity },
+            { label: "SOS Activations", value: report.summary.sos_activations },
+            { label: "Active SOS", value: report.summary.active_sos },
+          ]}
+          breakdowns={[
+            {
+              title: "Safety Event Types",
+              rows: report.breakdowns.safety_types.map((b) => ({
+                label: b.label,
+                count: b.count,
+                share:
+                  report.summary.safety_events > 0
+                    ? Math.round((b.count / report.summary.safety_events) * 100)
+                    : 0,
+              })),
+            },
+            {
+              title: "Entry / Exit Activity",
+              rows: report.breakdowns.geofence_events.map((b) => ({
+                label: b.label,
+                count: b.count,
+                share:
+                  report.summary.geofence_activity > 0
+                    ? Math.round((b.count / report.summary.geofence_activity) * 100)
+                    : 0,
+              })),
+            },
+          ]}
+          detailTitle={`${
+            tab === "safety" ? "Safety Event" : tab === "geofence" ? "Geofence Activity" : "SOS Activity"
+          } Details`}
+          recordCount={printRecords.length}
+          headers={
+            tab === "safety"
+              ? [
+                  "Time",
+                  "Event Type",
+                  "Driver",
+                  "Driver Code",
+                  "Vehicle",
+                  "Identifier",
+                  "Device ID",
+                  "Position Source",
+                  "OBD Source",
+                ]
+              : tab === "geofence"
+                ? [
+                    "Time",
+                    "Geofence",
+                    "Category",
+                    "Shape",
+                    "Vehicle",
+                    "Identifier",
+                    "Event",
+                    "Position Source",
+                  ]
+                : [
+                    "Activated At",
+                    "Cleared At",
+                    "Status",
+                    "Source",
+                    "Device ID",
+                    "Vehicle",
+                    "Driver",
+                    "Location",
+                  ]
+          }
+          colStyles={
+            tab === "safety"
+              ? [
+                  { width: "13%" },
+                  { width: "12%" },
+                  { width: "12%" },
+                  { width: "9%" },
+                  { width: "12%" },
+                  { width: "9%" },
+                  { width: "11%" },
+                  { width: "11%" },
+                  { width: "11%" },
+                ]
+              : tab === "geofence"
+                ? [
+                    { width: "13%" },
+                    { width: "15%" },
+                    { width: "12%" },
+                    { width: "10%" },
+                    { width: "14%" },
+                    { width: "10%" },
+                    { width: "12%" },
+                    { width: "14%" },
+                  ]
+                : [
+                    { width: "14%" },
+                    { width: "14%" },
+                    { width: "10%" },
+                    { width: "10%" },
+                    { width: "12%" },
+                    { width: "14%" },
+                    { width: "12%" },
+                    { width: "14%" },
+                  ]
+          }
+        >
+          {tab === "safety"
+            ? (printRecords as SafetyEventRow[]).map((row) => {
+                const dt = formatDateTime(row.occurred_at);
+                return (
+                  <tr key={row.id}>
+                    <td className="print-request-number">
+                      {dt.date} {dt.time}
+                    </td>
+                    <td>
+                      <span className="print-status-pill print-status-pill--harsh">
+                        {row.event_type_label}
+                      </span>
+                    </td>
+                    <td>{row.driver.name}</td>
+                    <td>{row.driver.code}</td>
+                    <td>{row.vehicle.name}</td>
+                    <td>{row.vehicle.identifier}</td>
+                    <td>{row.device_id}</td>
+                    <td>{row.position_source_label}</td>
+                    <td>{row.obd_source_label || "—"}</td>
+                  </tr>
+                );
+              })
+            : tab === "geofence"
+              ? (printRecords as GeofenceEventRow[]).map((row) => {
+                  const dt = formatDateTime(row.occurred_at);
+                  return (
+                    <tr key={row.id}>
+                      <td className="print-request-number">
+                        {dt.date} {dt.time}
+                      </td>
+                      <td>{row.geofence.name}</td>
+                      <td>{row.geofence.category_label}</td>
+                      <td>{row.geofence.shape_type_label}</td>
+                      <td>{row.vehicle.name}</td>
+                      <td>{row.vehicle.identifier}</td>
+                      <td>
+                        <span className="print-status-pill print-status-pill--in-progress">
+                          {row.event_type_label}
+                        </span>
+                      </td>
+                      <td>{row.telemetry.position_source_label}</td>
+                    </tr>
+                  );
+                })
+              : (printRecords as SosEventRow[]).map((row) => {
+                  const actDt = formatDateTime(row.activated_at);
+                  const clrDt = formatDateTime(row.cleared_at);
+                  return (
+                    <tr key={row.id}>
+                      <td className="print-request-number">
+                        {actDt.date} {actDt.time}
+                      </td>
+                      <td>{row.cleared_at ? `${clrDt.date} ${clrDt.time}` : "Active"}</td>
+                      <td>
+                        <span
+                          className={`print-status-pill print-status-pill--${
+                            row.status === "ACTIVE" ? "harsh" : "completed"
+                          }`}
+                        >
+                          {row.status_label}
+                        </span>
+                      </td>
+                      <td>{row.source_label}</td>
+                      <td>{row.device.device_id}</td>
+                      <td>{row.vehicle ? `${row.vehicle.name} (${row.vehicle.identifier})` : "—"}</td>
+                      <td>{row.driver ? `${row.driver.name} (${row.driver.code})` : "—"}</td>
+                      <td>{row.location_label}</td>
+                    </tr>
+                  );
+                })}
+        </ReportPrintSheet>
+      )}
     </main>
   );
 }
@@ -668,36 +1104,112 @@ function SafetyTable({
   view: (row: SafetyEventRow) => void;
 }) {
   return (
-    <table>
+    <table className="table report-table">
       <thead>
         <tr>
-          <th>Time</th>
-          <th>Type</th>
-          <th>Driver / Assignment</th>
-          <th>Vehicle</th>
-          <th>Device</th>
-          <th>Provenance</th>
-          <th />
+          <th>
+            <span className="th-content">
+              <Clock className="th-ic" size={13} aria-hidden="true" />
+              <span>Time</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <AlertTriangle className="th-ic" size={13} aria-hidden="true" />
+              <span>Type</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <User className="th-ic" size={13} aria-hidden="true" />
+              <span>Driver / Assignment</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Truck className="th-ic" size={13} aria-hidden="true" />
+              <span>Vehicle</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Cpu className="th-ic" size={13} aria-hidden="true" />
+              <span>Device</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Radio className="th-ic" size={13} aria-hidden="true" />
+              <span>Provenance</span>
+            </span>
+          </th>
+          <th className="report-th-action text-end">
+            <span className="th-content justify-content-end">
+              <Settings2 className="th-ic" size={13} aria-hidden="true" />
+              <span>Action</span>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id}>
-            <td>{displayDate(row.occurred_at)}</td>
-            <td>{row.event_type_label}</td>
-            <td>{row.driver.name}<small>{row.driver.code} · {row.assignment.request_number}</small></td>
+          <tr key={row.id} className="report-table-row">
             <td>
-              {row.vehicle.name}
-              <small>{row.vehicle.identifier}</small>
-            </td>
-            <td>{row.device_id}</td>
-            <td>
-              {row.position_source_label}
-              <small>OBD: {row.obd_source_label ?? "—"}</small>
+              <span className="report-time-line">
+                <Clock size={12} className="report-time-ic" aria-hidden="true" />
+                <span>{displayDate(row.occurred_at)}</span>
+              </span>
             </td>
             <td>
-              <button className="report-view" onClick={() => view(row)}>
-                View
+              <span className="report-status-pill report-status-pill-warning">
+                <AlertTriangle size={11} aria-hidden="true" />
+                <span>{row.event_type_label}</span>
+              </span>
+            </td>
+            <td>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <User size={13} />
+                </span>
+                <div className="report-main-info">
+                  <span className="report-primary-text">{row.driver.name}</span>
+                  <span className="report-sub-text">
+                    {row.driver.code} · {row.assignment.request_number}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <Truck size={13} />
+                </span>
+                <div className="report-main-info">
+                  <span className="report-primary-text">{row.vehicle.name}</span>
+                  <span className="report-sub-text">{row.vehicle.identifier}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span className="report-code-chip">{row.device_id}</span>
+            </td>
+            <td>
+              <div className="report-main-info">
+                <span className="report-category-chip">
+                  <Radio size={11} aria-hidden="true" />
+                  <span>{row.position_source_label}</span>
+                </span>
+                <span className="report-sub-text">OBD: {row.obd_source_label ?? "—"}</span>
+              </div>
+            </td>
+            <td className="report-td-action text-end">
+              <button
+                type="button"
+                className="report-view-btn"
+                onClick={() => view(row)}
+              >
+                <Eye size={13} aria-hidden="true" />
+                <span>View</span>
               </button>
             </td>
           </tr>
@@ -707,16 +1219,131 @@ function SafetyTable({
   );
 }
 
-function SosTable({ rows, view }: { rows: SosEventRow[]; view: (row: SosEventRow) => void }) {
-  return <table><thead><tr><th>Activated</th><th>Status</th><th>Vehicle</th><th>Driver</th><th>Device / Source</th><th>Location</th><th /></tr></thead>
-    <tbody>{rows.map((row) => <tr key={row.id}>
-      <td>{displayDate(row.activated_at)}<small>Cleared: {displayDate(row.cleared_at)}</small></td>
-      <td>{row.status_label}</td><td>{row.vehicle?.name ?? "Not resolved"}<small>{row.vehicle?.identifier}</small></td>
-      <td>{row.driver?.name ?? "Not resolved"}<small>{row.driver?.code}</small></td>
-      <td>{row.device.device_id}<small>{row.source_label}</small></td><td>{row.location_label}</td>
-      <td><button className="report-view" onClick={() => view(row)}>View</button></td>
-    </tr>)}</tbody></table>;
+function SosTable({
+  rows,
+  view,
+}: {
+  rows: SosEventRow[];
+  view: (row: SosEventRow) => void;
+}) {
+  return (
+    <table className="table report-table">
+      <thead>
+        <tr>
+          <th>
+            <span className="th-content">
+              <Clock className="th-ic" size={13} aria-hidden="true" />
+              <span>Activated</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <AlertOctagon className="th-ic" size={13} aria-hidden="true" />
+              <span>Status</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Truck className="th-ic" size={13} aria-hidden="true" />
+              <span>Vehicle</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <User className="th-ic" size={13} aria-hidden="true" />
+              <span>Driver</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Cpu className="th-ic" size={13} aria-hidden="true" />
+              <span>Device / Source</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <MapPin className="th-ic" size={13} aria-hidden="true" />
+              <span>Location</span>
+            </span>
+          </th>
+          <th className="report-th-action text-end">
+            <span className="th-content justify-content-end">
+              <Settings2 className="th-ic" size={13} aria-hidden="true" />
+              <span>Action</span>
+            </span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id} className="report-table-row">
+            <td>
+              <div className="report-main-info">
+                <span className="report-time-line">
+                  <Clock size={12} className="report-time-ic" aria-hidden="true" />
+                  <span>{displayDate(row.activated_at)}</span>
+                </span>
+                <span className="report-sub-text">Cleared: {displayDate(row.cleared_at)}</span>
+              </div>
+            </td>
+            <td>
+              <span className={`report-status-pill ${row.status === "ACTIVE" ? "report-status-pill-danger" : "report-status-pill-neutral"}`}>
+                <AlertOctagon size={11} aria-hidden="true" />
+                <span>{row.status_label}</span>
+              </span>
+            </td>
+            <td>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <Truck size={13} />
+                </span>
+                <div className="report-main-info">
+                  <span className="report-primary-text">{row.vehicle?.name ?? "Not resolved"}</span>
+                  {row.vehicle?.identifier && (
+                    <span className="report-sub-text">{row.vehicle.identifier}</span>
+                  )}
+                </div>
+              </div>
+            </td>
+            <td>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <User size={13} />
+                </span>
+                <div className="report-main-info">
+                  <span className="report-primary-text">{row.driver?.name ?? "Not resolved"}</span>
+                  {row.driver?.code && (
+                    <span className="report-sub-text">{row.driver.code}</span>
+                  )}
+                </div>
+              </div>
+            </td>
+            <td>
+              <div className="report-main-info">
+                <span className="report-code-chip">{row.device.device_id}</span>
+                <span className="report-sub-text">{row.source_label}</span>
+              </div>
+            </td>
+            <td>
+              <span className="report-primary-text">{row.location_label}</span>
+            </td>
+            <td className="report-td-action text-end">
+              <button
+                type="button"
+                className="report-view-btn"
+                onClick={() => view(row)}
+              >
+                <Eye size={13} aria-hidden="true" />
+                <span>View</span>
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
+
 function GeofenceTable({
   rows,
   view,
@@ -725,47 +1352,126 @@ function GeofenceTable({
   view: (row: GeofenceEventRow) => void;
 }) {
   return (
-    <table>
+    <table className="table report-table">
       <thead>
         <tr>
-          <th>Time</th>
-          <th>Event</th>
-          <th>Geofence</th>
-          <th>Category</th>
-          <th>Vehicle</th>
-          <th>Location</th>
-          <th>Provenance</th>
-          <th />
+          <th>
+            <span className="th-content">
+              <Clock className="th-ic" size={13} aria-hidden="true" />
+              <span>Time</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Tag className="th-ic" size={13} aria-hidden="true" />
+              <span>Event</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <MapPin className="th-ic" size={13} aria-hidden="true" />
+              <span>Geofence</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Layers className="th-ic" size={13} aria-hidden="true" />
+              <span>Category</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Truck className="th-ic" size={13} aria-hidden="true" />
+              <span>Vehicle</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <MapPin className="th-ic" size={13} aria-hidden="true" />
+              <span>Location</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Radio className="th-ic" size={13} aria-hidden="true" />
+              <span>Provenance</span>
+            </span>
+          </th>
+          <th className="report-th-action text-end">
+            <span className="th-content justify-content-end">
+              <Settings2 className="th-ic" size={13} aria-hidden="true" />
+              <span>Action</span>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id}>
-            <td>{displayDate(row.occurred_at)}</td>
+          <tr key={row.id} className="report-table-row">
             <td>
-              {row.event_type_label}
-              {row.display_classification === "Restricted Zone Entry" && (
-                <small className="report-event-badge">
-                  Restricted Zone Entry
-                </small>
-              )}
-            </td>
-            <td>{row.geofence.name}</td>
-            <td>{row.geofence.category_label}</td>
-            <td>
-              {row.vehicle.name}
-              <small>{row.vehicle.identifier}</small>
+              <span className="report-time-line">
+                <Clock size={12} className="report-time-ic" aria-hidden="true" />
+                <span>{displayDate(row.occurred_at)}</span>
+              </span>
             </td>
             <td>
-              {row.latitude.toFixed(3)}, {row.longitude.toFixed(3)}
+              <div className="report-main-info">
+                <span className="report-status-pill report-status-pill-info">
+                  <Tag size={11} aria-hidden="true" />
+                  <span>{row.event_type_label}</span>
+                </span>
+                {row.display_classification === "Restricted Zone Entry" && (
+                  <span className="report-status-pill report-status-pill-danger" style={{ marginTop: "4px" }}>
+                    <AlertTriangle size={11} aria-hidden="true" />
+                    <span>Restricted Zone Entry</span>
+                  </span>
+                )}
+              </div>
             </td>
             <td>
-              {row.telemetry.position_source_label}
-              <small>OBD: {row.telemetry.obd_source_label ?? "—"}</small>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <MapPin size={13} />
+                </span>
+                <span className="report-primary-text">{row.geofence.name}</span>
+              </div>
             </td>
             <td>
-              <button className="report-view" onClick={() => view(row)}>
-                View
+              <span className="report-category-chip">
+                <Layers size={11} aria-hidden="true" />
+                <span>{row.geofence.category_label}</span>
+              </span>
+            </td>
+            <td>
+              <div className="report-entity-cell">
+                <span className="report-avatar-mini" aria-hidden="true">
+                  <Truck size={13} />
+                </span>
+                <div className="report-main-info">
+                  <span className="report-primary-text">{row.vehicle.name}</span>
+                  <span className="report-sub-text">{row.vehicle.identifier}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span className="report-code-chip">
+                {row.latitude.toFixed(3)}, {row.longitude.toFixed(3)}
+              </span>
+            </td>
+            <td>
+              <div className="report-main-info">
+                <span className="report-primary-text">{row.telemetry.position_source_label}</span>
+                <span className="report-sub-text">OBD: {row.telemetry.obd_source_label ?? "—"}</span>
+              </div>
+            </td>
+            <td className="report-td-action text-end">
+              <button
+                type="button"
+                className="report-view-btn"
+                onClick={() => view(row)}
+              >
+                <Eye size={13} aria-hidden="true" />
+                <span>View</span>
               </button>
             </td>
           </tr>

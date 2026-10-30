@@ -197,15 +197,18 @@ class TransportRequestReportTests(TestCase):
                 "source": TransportRequest.SourceSystem.HOTEL_MANAGEMENT_SYSTEM,
             },
         )
-        body = b"".join(response.streaming_content).decode()
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment;", response["Content-Disposition"])
-        self.assertEqual(len(body.strip().splitlines()), 19)
+        data_lines = [line for line in body.strip().splitlines() if not line.startswith("#")]
+        self.assertEqual(len(data_lines), 19)
         self.assertEqual(
-            body.splitlines()[0],
+            data_lines[0],
             "Request Number,Source System,Request Type,Category,Priority,"
             "Current Status,Scheduled Pickup,Created At",
         )
+        self.assertIn("# FTMS", body)
+        self.assertIn("# Report: Transport Request Summary", body)
         self.assertIn("'=DANGEROUS", body)
         self.assertIn('"TR,""SPECIAL"""', body)
         self.assertNotIn("Private Guest", body)
@@ -241,13 +244,15 @@ class TransportRequestReportTests(TestCase):
         )
         with ZipFile(io.BytesIO(response.content)) as workbook:
             names = set(workbook.namelist())
-            sheet = workbook.read("xl/worksheets/sheet1.xml").decode()
+            sheet1 = workbook.read("xl/worksheets/sheet1.xml").decode()
+            sheet2 = workbook.read("xl/worksheets/sheet2.xml").decode()
         self.assertIn("[Content_Types].xml", names)
-        self.assertIn("Request Number", sheet)
-        self.assertIn("'=DANGEROUS", sheet)
-        self.assertIn("TR &amp; SPECIAL", sheet)
-        self.assertNotIn("=EXCLUDED", sheet)
-        self.assertNotIn("Private Guest", sheet)
+        self.assertIn("Transport Request Summary", sheet1)
+        self.assertIn("Request Number", sheet2)
+        self.assertIn("'=DANGEROUS", sheet2)
+        self.assertIn("TR &amp; SPECIAL", sheet2)
+        self.assertNotIn("=EXCLUDED", sheet2)
+        self.assertNotIn("Private Guest", sheet2)
 
     def test_pdf_is_real_filtered_file_and_empty_result_is_safe(self):
         moment = datetime(2026, 9, 20, 4, tzinfo=datetime_timezone.utc)
