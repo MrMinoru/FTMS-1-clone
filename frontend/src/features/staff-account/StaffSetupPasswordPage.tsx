@@ -2,7 +2,6 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useHistory, useLocation } from "react-router-dom";
 import { ApiError } from "../../services/api";
 import { setupStaffPassword } from "./api";
-import "./StaffSetupPasswordPage.css";
 
 const incompleteLinkMessage = "This setup link is incomplete or invalid. Request a new invitation from your FTMS administrator.";
 const rejectedLinkMessage = "This setup link is invalid, expired, inactive, or has already been used.";
@@ -108,10 +107,10 @@ export default function StaffSetupPasswordPage() {
       <h1 id="staff-setup-title">Set up your staff account</h1>
       <p className="staff-setup-intro">Choose a secure password before signing in to FTMS.</p>
       <form onSubmit={submit} noValidate>
-        <label>New Password<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={busy} /></label>
-        <label>Confirm Password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} /></label>
+        <label className="form-label">New Password<input className="form-control" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={busy} /></label>
+        <label className="form-label">Confirm Password<input className="form-control" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} /></label>
         {errors.length > 0 && <div className="staff-setup-error" role="alert"><strong>Unable to set password</strong><ul>{errors.map((message) => <li key={message}>{message}</li>)}</ul></div>}
-        <button disabled={busy}>{busy ? "Setting password…" : "Set Password"}</button>
+        <button className="btn btn-outline-secondary" disabled={busy}>{busy ? "Setting password…" : "Set Password"}</button>
       </form>
     </>}
   </section></main>;

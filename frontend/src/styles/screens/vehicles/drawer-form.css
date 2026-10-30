@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Screen: Vehicles (add form drawer)
+   Add-vehicle form, sticky actions, fuel trend stats additions.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 14455-14720 (split, nothing removed).
+   ========================================================================== */
+
+/* Keep the complete Add Vehicle form reachable above its sticky actions. */
+.vehicle-create-drawer .vehicle-drawer-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 4rem;
+}
+
+.vehicle-create-drawer .vehicle-asset-form {
+  padding-bottom: var(--space-12px);
+}
+
+.fuel-trend-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6px);
+}
+
+.fuel-trend-stats article {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2px);
+  padding: 7px 9px;
+  border: 1px solid #e0e9eb;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(145deg, #fbfdfd, #f3f8f8);
+}
+
+.fuel-trend-stats small {
+  color: #6d7e86;
+  font-size: var(--fs-7px);
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fuel-trend-stats strong {
+  color: #163847;
+  font-size: var(--fs-11px);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuel-trend-stats span {
+  overflow: hidden;
+  color: #7a8a91;
+  font-size: var(--fs-7px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fuel-trend-plot > svg.fuel-trend-chart-svg, .fuel-trend-chart-svg {
+  display: block;
+  width: 100%;
+  height: 220px;
+  overflow: visible;
+}
+
+.fuel-trend-plot .fuel-chart-grid {
+  stroke: #dce7e9;
+  stroke-dasharray: 3 4;
+  stroke-width: 1;
+}
+
+.fuel-trend-plot .fuel-chart-y-label {
+  fill: #71858d;
+  font-size: var(--fs-8px);
+  text-anchor: end;
+}
+
+.fuel-trend-plot .fuel-chart-unit {
+  fill: #59717b;
+  font-size: var(--fs-8px);
+  font-weight: 800;
+}
+
+.fuel-trend-area {
+  fill: url("#fuelTrendArea");
+}
+
+.fuel-trend-line-glow {
+  fill: none;
+  stroke: #16a39e;
+  stroke-width: 7;
+  opacity: 0.13;
+  filter: url("#fuelTrendGlow");
+}
+
+.fuel-trend-line {
+  fill: none;
+  stroke: #008f8c;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.7;
+}
+
+.fuel-trend-plot .fuel-trend-point {
+  fill: var(--surface);
+  stroke: #008f8c;
+  stroke-width: 2.5;
+  cursor: crosshair;
+  transition:
+    r 0.12s ease,
+    fill 0.12s ease;
+}
+
+.fuel-trend-plot .fuel-trend-point:hover,
+.fuel-trend-plot .fuel-trend-point:focus,
+.fuel-trend-plot .fuel-trend-point.active {
+  fill: #008f8c;
+  outline: none;
+}
+
+.fuel-chart-tooltip {
+  pointer-events: none;
+}
+
+.fuel-chart-tooltip rect {
+  fill: #173846;
+  filter: drop-shadow(0 3px 5px #17384640);
+}
+
+.fuel-chart-tooltip text {
+  fill: var(--surface);
+  font-size: var(--fs-8px);
+  font-weight: 750;
+}
+
+.fuel-chart-tooltip .fuel-chart-tooltip-time {
+  fill: #bed3d8;
+  font-size: var(--fs-7px);
+  font-weight: 500;
+}
+
+.fuel-trend-disclosure {
+  margin: 0 !important;
+  padding-top: var(--space-4px);
+  border-top: 1px solid #e7edef;
+  color: #778990 !important;
+  font-size: var(--fs-7px) !important;
+}
+
+.fuel-comparison-bars {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  padding: 0 3px;
+}
+
+.fuel-comparison-row {
+  display: grid;
+  grid-template-columns: 22px minmax(110px, 1.35fr) minmax(180px, 4fr) 72px 78px;
+  align-items: center;
+  gap: var(--space-8px);
+  padding: var(--space-8px) 5px;
+  border-bottom: 1px solid #edf1f2;
+}
+
+.fuel-comparison-row:last-child {
+  border-bottom: 0;
+}
+
+.fuel-comparison-rank {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef4f5;
+  color: #5d737c;
+  font-size: var(--fs-8px);
+}
+
+.fuel-comparison-row > span {
+  display: grid;
+  min-width: 0;
+}
+
+.fuel-comparison-row > span:last-child {
+  text-align: center;
+}
+
+.fuel-comparison-track {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eaf0f1;
+  box-shadow: inset 0 1px 2px #17384612;
+}
+
+.fuel-comparison-track i {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0d8f8b, #62b9b2);
+  box-shadow: 0 0 8px #0d8f8b38;
+}
+
+.fuel-comparison-track i.demo {
+  background: linear-gradient(90deg, #76509a, #aa82c7);
+  box-shadow: 0 0 8px #76509a38;
+}
+
+.fuel-comparison-value {
+  color: #173846;
+  font-size: var(--fs-9px);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fuel-comparison-badge {
+  display: inline-flex !important;
+  justify-content: center;
+  width: max-content;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: #e6f3f0;
+  color: #17715d;
+  font-size: var(--fs-7px) !important;
+  font-weight: 850;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.fuel-comparison-badge.demo {
+  background: #eee6fa;
+  color: #6b3991;
+}
+
+@media (max-width: 767px) {
+  .fuel-trend-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fuel-trend-stats article:last-child {
+    grid-column: 1/-1;
+  }
+
+  .fuel-trend-plot > svg.fuel-trend-chart-svg, .fuel-trend-chart-svg {
+    height: 190px;
+  }
+
+  .fuel-comparison-row {
+    grid-template-columns: 20px minmax(90px, 1.2fr) minmax(100px, 2fr) 65px;
+  }
+
+  .fuel-comparison-badge {
+    display: none !important;
+  }
+}
+
+@media (max-width: 479px) {
+  .fuel-trend-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .fuel-trend-stats article:last-child {
+    grid-column: auto;
+  }
+
+  .fuel-comparison-row {
+    grid-template-columns: 20px minmax(85px, 1fr) 1.6fr 62px;
+  }
+}
+
+

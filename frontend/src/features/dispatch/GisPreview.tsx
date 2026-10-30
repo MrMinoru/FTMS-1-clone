@@ -1,7 +1,9 @@
 import React, { Suspense } from "react";
+import { Clock, Info, MapPinned, Route } from "lucide-react";
 import LoadingIndicator from "../../components/common/LoadingIndicator";
 import type { TransportRequestListItem, TransportRoute } from "../transport-requests/types";
 import type { ConsolidationStop, Recommendation } from "../../services/dispatch";
+import { SectionTitle, Stat } from "./DrawerParts";
 
 const RequestMap = React.lazy(() => import("../transport-requests/components/RequestMap"));
 
@@ -45,8 +47,10 @@ export default function GisPreview({
       }
     : null;
   return (
-    <section className="dispatch-gis">
-      <h3>GIS Recommendation Preview</h3>
+    <section className="dx-card dx-gis" aria-label="GIS Recommendation Preview">
+      <SectionTitle icon={MapPinned} aside="TomTom">
+        GIS Recommendation Preview
+      </SectionTitle>
       <div className="dispatch-gis-map">
         <Suspense fallback={<LoadingIndicator variant="card" message="Loading map…" />}>
           <RequestMap
@@ -61,22 +65,35 @@ export default function GisPreview({
         </Suspense>
       </div>
       {!stops?.length && !vehicleLocation && (
-        <small className="dispatch-gis-position-note">
+        <p className="dx-inline-note dx-inline-note--warn dispatch-gis-position-note">
+          <Info aria-hidden="true" />
           Recommended vehicle position unavailable.
-        </small>
+        </p>
       )}
-      <p>
-        TomTom vehicle-to-pickup metrics:{" "}
-        {duration(recommendation.travel_time_seconds)} ·{" "}
-        {distance(recommendation.distance_meters)}
-      </p>
-      <small>
+      <dl className="dx-stats dx-stats--2">
+        <Stat
+          icon={Clock}
+          tone="teal"
+          name="Vehicle to pickup"
+          value={duration(recommendation.travel_time_seconds)}
+          detail="TomTom traffic-aware"
+        />
+        <Stat
+          icon={Route}
+          tone="amber"
+          name="Pickup distance"
+          value={distance(recommendation.distance_meters)}
+          detail="TomTom road matrix"
+        />
+      </dl>
+      <p className="dx-inline-note">
+        <Info aria-hidden="true" />
         {stops?.length
           ? "Consolidation stops use real coordinates; multi-stop geometry is unavailable, so no route line is drawn."
           : routeState === "error"
             ? "Route geometry temporarily unavailable"
             : "Road route preview: selected vehicle to pickup, then pickup to destination."}
-      </small>
+      </p>
     </section>
   );
 }

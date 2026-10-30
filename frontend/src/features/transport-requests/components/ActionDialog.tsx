@@ -66,7 +66,7 @@ export default function ActionDialog({
             <div className="dialog-context">{dialog.context}</div>
           )}
           {dialog.note !== "hidden" && (
-            <label>
+            <label className="form-label">
               {needsNote ? "Reason (required)" : "Note (optional)"}
               <textarea
                 className="form-control"
@@ -90,14 +90,14 @@ export default function ActionDialog({
           <footer>
             <button
               type="button"
-              className="btn-cancel"
+              className="btn btn-outline-secondary"
               disabled={busy}
               onClick={close}
             >
               {dialog.dismissLabel ?? "Back"}
             </button>
             <button
-              className="btn-confirm"
+              className="btn btn-primary"
               disabled={busy || (needsNote && !note.trim())}
             >
               {busy ? "Submitting…" : dialog.confirmLabel}

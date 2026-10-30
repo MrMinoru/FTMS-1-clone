@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Buttons
+   App hooks on top of Bootstrap .btn variants.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 168-240 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   BUTTONS — Bootstrap 5 supplies .btn + variants; these app-scoped hooks
+   re-theme them for the maroon palette and keep the in-app type scale.
+   Scoped under :is(.app-layout, .setup-password-page, .staff-setup-page) so the auth/login pages keep Bootstrap's stock
+   button rendering untouched.
+   ========================================================================== */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn {
+  --bs-btn-font-size: var(--fs-button);
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: var(--radius-sm);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn-primary {
+  --bs-btn-bg: var(--color-maroon);
+  --bs-btn-border-color: var(--color-maroon);
+  --bs-btn-hover-bg: var(--color-maroon-dark);
+  --bs-btn-hover-border-color: var(--color-maroon-dark);
+  --bs-btn-active-bg: var(--color-maroon-active);
+  --bs-btn-active-border-color: var(--color-maroon-active);
+  --bs-btn-disabled-bg: var(--color-taupe-light);
+  --bs-btn-disabled-border-color: var(--color-taupe-light);
+  --bs-btn-disabled-color: var(--color-taupe);
+  --bs-btn-focus-shadow-rgb: 134, 26, 43;
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn-outline-secondary {
+  --bs-btn-color: var(--color-charcoal);
+  --bs-btn-border-color: var(--border);
+  --bs-btn-hover-bg: var(--hover-surface);
+  --bs-btn-hover-border-color: var(--color-taupe);
+  --bs-btn-hover-color: var(--color-charcoal);
+  --bs-btn-active-bg: var(--color-taupe-light);
+  --bs-btn-active-border-color: var(--color-taupe);
+  --bs-btn-active-color: var(--color-charcoal-hover);
+  --bs-btn-disabled-bg: var(--bg-surface);
+  --bs-btn-disabled-border-color: var(--border);
+  --bs-btn-disabled-color: var(--color-taupe);
+  --bs-btn-focus-shadow-rgb: 154, 139, 128;
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn-outline-danger {
+  --bs-btn-color: var(--color-maroon);
+  --bs-btn-border-color: #d6a3ac;
+  --bs-btn-hover-bg: var(--color-maroon);
+  --bs-btn-hover-border-color: var(--color-maroon);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--color-maroon-dark);
+  --bs-btn-active-border-color: var(--color-maroon-dark);
+  --bs-btn-active-color: #fff;
+  --bs-btn-focus-shadow-rgb: 134, 26, 43;
+}
+
+/* Toggle/selected state for neutral controls (formerly .btn-filter states). */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn[aria-pressed="true"],
+:is(.app-layout, .setup-password-page, .staff-setup-page) .btn.is-selected {
+  background: var(--color-taupe-light);
+  border-color: var(--color-taupe);
+  color: var(--color-charcoal);
+  font-weight: 700;
+}
+
+.btn-close {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--color-icon) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-close:hover {
+  color: var(--color-maroon) !important;
+}
+

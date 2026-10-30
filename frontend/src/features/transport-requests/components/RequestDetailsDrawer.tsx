@@ -1,7 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getRequest, mutateRequest, refreshRequestFlight } from "../api";
-import LoadingIndicator from "../../../components/common/LoadingIndicator";
 import {
   canCancelRequest,
   canEditRequest,
@@ -16,6 +22,7 @@ import ActionDialog, { type ActionDialogState } from "./ActionDialog";
 import { PriorityChip, WorkflowStatusBadge } from "./RequestIndicators";
 import { humanize as label } from "../../../utils/text";
 import TransportRequestFormPage from "../pages/TransportRequestFormPage";
+import Icon, { type IconName } from "./RequestDrawerIcon";
 
 type Props = {
   requestId: string;
@@ -25,6 +32,99 @@ type Props = {
   onRequestChanged?: (request: TransportRequest) => void;
   onClose: () => void;
 };
+
+/* Dapat tugma sa CSS (rdd-slide-in / rdd-slide-out sa workspace.css) */
+const ENTER_MS = 360;
+const EXIT_MS = 240;
+
+/* Walang animation kung "reduce motion" ang user, o kung walang matchMedia (hal. jsdom/Vitest). */
+const canAnimate = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const parseDate = (value?: string | null) => {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+const fmtTime = (date: Date) =>
+  date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const fmtShortDateTime = (value?: string | null) => {
+  const date = parseDate(value);
+  if (!date) return value ?? "";
+  return `${date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}, ${fmtTime(date)}`;
+};
+const fmtDuration = (minutes: number) => {
+  if (!minutes || minutes < 0) return "";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+};
+
+function Section({
+  icon,
+  title,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <h3>
+        <span className="drawer-section__icon">
+          <Icon name={icon} size={17} />
+        </span>
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Field({
+  icon,
+  title,
+  wide = false,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={wide ? "wide" : undefined}>
+      <dt>
+        <Icon name={icon} size={14} />
+        {title}
+      </dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function DrawerSkeleton() {
+  return (
+    <div className="request-drawer-skeleton" role="status" aria-live="polite">
+      <span className="visually-hidden">Loading request details…</span>
+      {[0, 1, 2].map((item) => (
+        <div
+          className="request-drawer-skeleton__block"
+          key={item}
+          aria-hidden="true"
+        >
+          <span className="request-drawer-skeleton__title" />
+          <span className="request-drawer-skeleton__line" />
+          <span className="request-drawer-skeleton__line request-drawer-skeleton__line--short" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function RequestDetailsDrawer({
   requestId,
@@ -42,9 +142,40 @@ export default function RequestDetailsDrawer({
   const [actionError, setActionError] = useState("");
   const [flightBusy, setFlightBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [animate] = useState(canAnimate);
+  // Hinihintay matapos ang slide-in bago i-render ang mabigat na content,
+  // para hindi mag-stutter ang animation.
+  const [entered, setEntered] = useState(!animate);
+  const [closing, setClosing] = useState(false);
   const dialogRef = useRef<ActionDialogState | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  const closeTimer = useRef<number | undefined>(undefined);
+
+  // Laging pinakabagong onClose, pero HINDI na nagre-refetch kapag nag-iba ang function identity.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (entered) return;
+    const timer = window.setTimeout(() => setEntered(true), ENTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [entered]);
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  const requestClose = useCallback(() => {
+    if (closeTimer.current !== undefined) return;
+    if (!animate || standalone) {
+      onCloseRef.current();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => onCloseRef.current(), EXIT_MS);
+  }, [animate, standalone]);
+
   useLayoutEffect(() => {
     if (standalone) return;
     const backdrop = backdropRef.current;
@@ -54,30 +185,49 @@ export default function RequestDetailsDrawer({
     if (
       !backdrop ||
       !(workspace instanceof HTMLElement) ||
+      !(requestWorkspace instanceof HTMLElement) ||
       !(queue instanceof HTMLElement)
-    ) return;
+    )
+      return;
     const alignToWorkspace = () => {
       const queueClearance = Math.min(
         170,
         Math.max(120, window.innerWidth * 0.09),
       );
-      const left = window.innerWidth <= 760
-        ? 0
-        : queue.getBoundingClientRect().right + queueClearance;
-      backdrop.style.setProperty("--request-drawer-left", `${Math.max(0, left)}px`);
+      const left =
+        window.innerWidth <= 760
+          ? 0
+          : queue.getBoundingClientRect().right + queueClearance;
+      backdrop.style.setProperty(
+        "--request-drawer-left",
+        `${Math.max(0, left)}px`,
+      );
+      // Saklaw lang ng dim ang module area: sa kanan ng sidebar, sa ibaba ng topbar.
+      const main =
+        backdrop.closest(".app-main") ?? backdrop.closest(".content");
+      const mainLeft = main ? main.getBoundingClientRect().left : 0;
+      requestWorkspace.style.setProperty(
+        "--request-scrim-left",
+        `${Math.max(0, mainLeft)}px`,
+      );
     };
     alignToWorkspace();
-    const observer = typeof ResizeObserver === "undefined"
-      ? null
-      : new ResizeObserver(alignToWorkspace);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(alignToWorkspace);
     observer?.observe(workspace);
     observer?.observe(queue);
+    const main = backdrop.closest(".app-main");
+    if (main) observer?.observe(main);
     window.addEventListener("resize", alignToWorkspace);
     return () => {
+      requestWorkspace.style.removeProperty("--request-scrim-left");
       observer?.disconnect();
       window.removeEventListener("resize", alignToWorkspace);
     };
   }, [standalone]);
+
   useEffect(() => {
     const controller = new AbortController();
     void getRequest(requestId, controller.signal)
@@ -93,14 +243,30 @@ export default function RequestDetailsDrawer({
         if (!(error instanceof DOMException && error.name === "AbortError"))
           setState("error");
       });
-    closeRef.current?.focus();
     return () => {
       controller.abort();
     };
-  }, [onClose, requestId]);
+  }, [requestId]);
+
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
   useEffect(() => {
     dialogRef.current = dialog;
   }, [dialog]);
+
+  // Esc para isara ang drawer (hindi kapag may bukas na action dialog o nag-e-edit).
+  useEffect(() => {
+    if (standalone) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || dialogRef.current || editing) return;
+      requestClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [editing, requestClose, standalone]);
+
   const open = (value: ActionDialogState) => {
     setActionError("");
     setDialog(value);
@@ -121,7 +287,11 @@ export default function RequestDetailsDrawer({
     }
   };
   const delivery = request?.request_category === "DELIVERY_LOGISTICS";
-  const supply = delivery && ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(request?.request_type ?? "");
+  const supply =
+    delivery &&
+    ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(
+      request?.request_type ?? "",
+    );
   const role = user?.role;
   const manager = isRequestManager(role);
   const hasActions =
@@ -148,11 +318,36 @@ export default function RequestDetailsDrawer({
       setFlightBusy(false);
     }
   };
+
+  const showSkeleton = state === "loading" || (state === "ready" && !entered);
+  const content = state === "ready" && entered ? request : null;
+  const pickupDate = content ? parseDate(content.scheduled_pickup_at) : null;
+  const flight = content?.flight_context ?? null;
+  const flightArrival = flight
+    ? flight.actual_arrival_at ||
+      flight.estimated_arrival_at ||
+      flight.scheduled_arrival_at
+    : null;
+  const planningWindow = content
+    ? fmtDuration(content.estimated_duration_minutes)
+    : "";
+  const showApprovalActions =
+    mode === "review" && manager && content?.status === "FOR_APPROVAL";
+
   return (
     <div
       ref={backdropRef}
-      className={`request-drawer-backdrop${standalone ? " request-drawer-backdrop--standalone" : " request-drawer-backdrop--workspace"}`}
+      className={`request-drawer-backdrop${standalone ? " request-drawer-backdrop--standalone" : " request-drawer-backdrop--workspace"}${closing ? " request-drawer-backdrop--closing" : ""}`}
       data-testid="request-workspace-backdrop"
+      onMouseDown={(event) => {
+        if (
+          !standalone &&
+          !dialog &&
+          !editing &&
+          event.target === event.currentTarget
+        )
+          requestClose();
+      }}
     >
       <aside
         className="request-details-drawer"
@@ -174,285 +369,378 @@ export default function RequestDetailsDrawer({
           />
         ) : (
           <>
-        <header className="d-flex align-items-start justify-content-between">
-          <div>
-            <small>
-              {request
-                ? label(request.request_category ?? request.request_type)
-                : "Transport request"}
-            </small>
-            <h2 id="request-drawer-title">
-              {request?.request_number ?? "Request details"}
-            </h2>
-            {request && <span>{label(request.request_type)}</span>}
-          </div>
-          {request && <WorkflowStatusBadge value={request.status} />}
-          <button
-            ref={closeRef}
-            type="button"
-            className="btn-close"
-            aria-label="Close request details"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </header>
-        <div className="request-drawer-body">
-          {state === "loading" && (
-            <div className="request-drawer-state" role="status">
-              <LoadingIndicator variant="card" message="Loading request details…" />
-            </div>
-          )}
-          {state === "error" && (
+            <header>
+              <span className="request-drawer-headicon" aria-hidden="true">
+                <Icon
+                  name={request ? (delivery ? "truck" : "car") : "clipboard"}
+                  size={24}
+                />
+              </span>
+              <div className="request-drawer-headtext">
+                <small>
+                  {request
+                    ? label(request.request_category ?? request.request_type)
+                    : "Transport request"}
+                </small>
+                <h2 id="request-drawer-title">
+                  {request?.request_number ?? "Request details"}
+                </h2>
+                {request && (
+                  <div className="request-drawer-headmeta">
+                    <span>{label(request.request_type)}</span>
+                    <WorkflowStatusBadge value={request.status} />
+                  </div>
+                )}
+              </div>
+              <button
+                ref={closeRef}
+                type="button"
+                className="request-drawer-close"
+                aria-label="Close request details"
+                title="Close (Esc)"
+                onClick={requestClose}
+              >
+                <Icon name="x" size={20} />
+              </button>
+            </header>
+
             <div
-              className="request-drawer-state request-drawer-state--error"
-              role="alert"
+              className={`request-drawer-body${content ? " request-drawer-body--ready" : ""}`}
             >
-              Unable to load request details.
-            </div>
-          )}
-          {state === "ready" && request && (
-            <>
-              <section>
-                <h3>Request summary</h3>
-                <dl>
-                  <div>
-                    <dt>Requester</dt>
-                    <dd>
-                      {request.requester_name}
-                      {request.requester_contact && (
-                        <small>{request.requester_contact}</small>
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Priority</dt>
-                    <dd>
-                      <PriorityChip value={request.priority} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Type</dt>
-                    <dd>{label(request.request_type)}</dd>
-                  </div>
-                  <div>
-                    <dt>Category</dt>
-                    <dd>
-                      {label(request.request_category ?? request.request_type)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Status</dt>
-                    <dd>
-                      <WorkflowStatusBadge value={request.status} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Source system</dt>
-                    <dd>
-                      {label(request.source_system)}
-                      {request.external_reference && (
-                        <small>{request.external_reference}</small>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-              <section>
-                <h3>Schedule</h3>
-                <dl>
-                  <div className="wide">
-                    <dt>Scheduled pickup</dt>
-                    <dd>
-                      {new Date(request.scheduled_pickup_at).toLocaleString()}
-                      <small>
-                        {request.estimated_duration_minutes} minute planning
-                        window
-                      </small>
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-              <section>
-                <h3>Route / location</h3>
-                <div className="request-drawer-location">
-                  <strong>{request.pickup_name}</strong>
-                  <p>{request.pickup_address}</p>
+              {showSkeleton && <DrawerSkeleton />}
+              {state === "error" && (
+                <div
+                  className="request-drawer-state request-drawer-state--error"
+                  role="alert"
+                >
+                  <Icon name="alert" size={28} />
+                  <span>Unable to load request details.</span>
                 </div>
-                <div className="request-drawer-route-arrow">to</div>
-                <div className="request-drawer-location">
-                  <strong>{request.destination_name}</strong>
-                  <p>{request.destination_address}</p>
-                </div>
-                {route && (
-                  <dl>
-                    <div>
-                      <dt>Distance</dt>
-                      <dd>{distanceLabel(route)}</dd>
-                    </div>
-                    <div>
-                      <dt>Traffic-aware ETA</dt>
-                      <dd>{durationLabel(route)}</dd>
-                    </div>
-                    {route.traffic_delay_seconds > 0 && (
-                      <div>
-                        <dt>Traffic delay</dt>
-                        <dd>{delayLabel(route)}</dd>
-                      </div>
+              )}
+              {content && (
+                <div className="request-drawer-content">
+                  {/* Mabilis na buod: makikita agad ang pinakamahalaga */}
+                  <div
+                    className="request-drawer-glance"
+                    aria-label="Quick summary"
+                  >
+                    <span className="drawer-chip">
+                      <Icon name="calendar" size={16} />
+                      {pickupDate
+                        ? `${pickupDate.toLocaleDateString(undefined, { month: "short", day: "numeric" })} · ${fmtTime(pickupDate)}`
+                        : "Schedule unavailable"}
+                    </span>
+                    {delivery ? (
+                      <>
+                        {content.load_quantity !== null && (
+                          <span className="drawer-chip">
+                            <Icon name="package" size={16} />
+                            {content.load_quantity}{" "}
+                            {content.load_quantity === 1 ? "item" : "items"}
+                          </span>
+                        )}
+                        {content.estimated_weight_kg && (
+                          <span className="drawer-chip">
+                            <Icon name="weight" size={16} />
+                            {content.estimated_weight_kg} kg
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="drawer-chip">
+                          <Icon name="users" size={16} />
+                          {content.passenger_count}{" "}
+                          {content.passenger_count === 1
+                            ? "passenger"
+                            : "passengers"}
+                        </span>
+                        <span className="drawer-chip">
+                          <Icon name="briefcase" size={16} />
+                          {content.luggage_count}{" "}
+                          {content.luggage_count === 1 ? "bag" : "bags"}
+                        </span>
+                      </>
                     )}
-                  </dl>
-                )}
-              </section>
-              <section>
-                <h3>{supply ? "Supply / load context" : delivery ? "Delivery details" : "Passenger details"}</h3>
-                {delivery ? (
-                  <dl>
-                    <div className="wide">
-                      <dt>Load description</dt>
-                      <dd>{request.load_description}</dd>
-                    </div>
-                    {request.load_quantity !== null && (
-                      <div>
-                        <dt>Quantity</dt>
-                        <dd>{request.load_quantity}</dd>
-                      </div>
-                    )}
-                    {request.estimated_weight_kg && (
-                      <div>
-                        <dt>Estimated weight</dt>
-                        <dd>{request.estimated_weight_kg} kg</dd>
-                      </div>
-                    )}
-                    {request.handling_instructions && (
-                      <div className="wide">
-                        <dt>Handling instructions</dt>
-                        <dd>{request.handling_instructions}</dd>
-                      </div>
-                    )}
-                    {request.temperature_requirement && (
-                      <div className="wide">
-                        <dt>Temperature requirement</dt>
-                        <dd>{request.temperature_requirement}</dd>
-                      </div>
-                    )}
-                  </dl>
-                ) : (
-                  <dl>
-                    <div>
-                      <dt>Passengers</dt>
-                      <dd>{request.passenger_count}</dd>
-                    </div>
-                    <div>
-                      <dt>Luggage items</dt>
-                      <dd>{request.luggage_count}</dd>
-                    </div>
-                  </dl>
-                )}
-              </section>
-              {request.request_type === "AIRPORT_PICKUP" && (
-                <section>
-                  <h3>Passenger / flight context</h3>
-                  {request.flight_context ? (
+                    <PriorityChip value={content.priority} />
+                  </div>
+
+                  <Section icon="clipboard" title="Request summary">
                     <dl>
-                      <div><dt>Flight</dt><dd>{request.flight_context.flight_number}</dd></div>
-                      <div><dt>Flight status</dt><dd>{request.flight_context.provider_flight_status || label(request.flight_context.refresh_status)}</dd></div>
-                      <div><dt>Arrival</dt><dd>{request.flight_context.actual_arrival_at ? new Date(request.flight_context.actual_arrival_at).toLocaleString() : request.flight_context.estimated_arrival_at ? new Date(request.flight_context.estimated_arrival_at).toLocaleString() : request.flight_context.scheduled_arrival_at ? new Date(request.flight_context.scheduled_arrival_at).toLocaleString() : "Unavailable"}</dd></div>
-                      <div><dt>Terminal</dt><dd>{request.flight_context.terminal || "Unavailable"}</dd></div>
-                      <div className="wide"><dt>Provider</dt><dd>Flightradar24 · {request.flight_context.refresh_message || "Not refreshed"}</dd></div>
+                      <Field icon="user" title="Requester">
+                        {content.requester_name}
+                        {content.requester_contact && (
+                          <small>{content.requester_contact}</small>
+                        )}
+                      </Field>
+                      <Field icon="flag" title="Priority">
+                        <PriorityChip value={content.priority} />
+                      </Field>
+                      <Field icon="tag" title="Type">
+                        {label(content.request_type)}
+                      </Field>
+                      <Field icon="layers" title="Category">
+                        {label(
+                          content.request_category ?? content.request_type,
+                        )}
+                      </Field>
+                      <Field icon="activity" title="Status">
+                        <WorkflowStatusBadge value={content.status} />
+                      </Field>
+                      <Field icon="database" title="Source system">
+                        {label(content.source_system)}
+                        {content.external_reference && (
+                          <small>{content.external_reference}</small>
+                        )}
+                      </Field>
                     </dl>
-                  ) : (
-                    <p>Flight data unavailable. No flight reference was supplied.</p>
-                  )}
-                  {request.flight_context && (
-                    <button
-                      type="button"
-                      className="button btn-action--outline"
-                      disabled={flightBusy}
-                      onClick={() => void refreshFlight()}
-                    >
-                      {flightBusy ? "Refreshing…" : "Refresh flight data"}
-                    </button>
-                  )}
-                  {actionError && !dialog && <p role="alert">{actionError}</p>}
-                </section>
-              )}
-              {request.notes && (
-                <section>
-                  <h3>Notes / special requirements</h3>
-                  <p>{request.notes}</p>
-                </section>
-              )}
-              <section>
-                <h3>Audit timeline</h3>
-                {request.events.length > 0 ? (
-                  <ol className="audit-timeline request-drawer-timeline">
-                    {request.events.map((event) => (
-                      <li key={event.id}>
-                        <span />
-                        <div>
-                          <strong>{label(event.event_type)}</strong>
-                          <p>
-                            {event.performed_by} ·{" "}
-                            {new Date(event.created_at).toLocaleString()}
-                          </p>
-                          {event.previous_status && (
-                            <small>
-                              {label(event.previous_status)} →{" "}
-                              {label(event.new_status)}
-                            </small>
-                          )}
-                          {event.note && <p>{event.note}</p>}
+                  </Section>
+
+                  <Section icon="calendar" title="Schedule">
+                    <div className="drawer-schedule">
+                      {pickupDate && (
+                        <div className="drawer-date-tile" aria-hidden="true">
+                          <span>
+                            {pickupDate.toLocaleDateString(undefined, {
+                              month: "short",
+                            })}
+                          </span>
+                          <strong>{pickupDate.getDate()}</strong>
+                        </div>
+                      )}
+                      <div className="drawer-schedule__text">
+                        <small>Scheduled pickup</small>
+                        <strong>
+                          {pickupDate
+                            ? pickupDate.toLocaleDateString(undefined, {
+                                weekday: "long",
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              })
+                            : content.scheduled_pickup_at}
+                        </strong>
+                        {pickupDate && (
+                          <span className="drawer-schedule__time">
+                            <Icon name="clock" size={15} />
+                            {fmtTime(pickupDate)}
+                          </span>
+                        )}
+                        {planningWindow && (
+                          <small>{planningWindow} planning window</small>
+                        )}
+                      </div>
+                    </div>
+                  </Section>
+
+                  <Section icon="route" title="Route / location">
+                    <ol className="drawer-route">
+                      <li className="drawer-route__stop drawer-route__stop--from">
+                        <span className="drawer-route__dot">
+                          <Icon name="circleDot" size={18} />
+                        </span>
+                        <div className="drawer-route__text">
+                          <small>Pickup</small>
+                          <strong>{content.pickup_name}</strong>
+                          <p>{content.pickup_address}</p>
                         </div>
                       </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p>No recorded request activity is available.</p>
-                )}
-              </section>
-            </>
-          )}
-        </div>
-        {state === "ready" && request && hasActions && (
-          <footer className="request-drawer-actions">
-            <div className="d-flex flex-wrap align-items-center gap-2">
-              {mode === "review" && manager &&
-                request.status === "FOR_APPROVAL" && (
-                  <>
-                    <button
-                      className="btn-confirm"
-                      disabled={busy}
-                      onClick={() =>
-                        open({
-                          action: "approve",
-                          title: "Approve request",
-                          description:
-                            "Approve this request for dispatch planning.",
-                          confirmLabel: "Approve Request",
-                          note: "optional",
-                        })
-                      }
+                      <li className="drawer-route__stop drawer-route__stop--to">
+                        <span className="drawer-route__dot">
+                          <Icon name="mapPin" size={18} />
+                        </span>
+                        <div className="drawer-route__text">
+                          <small>Destination</small>
+                          <strong>{content.destination_name}</strong>
+                          <p>{content.destination_address}</p>
+                        </div>
+                      </li>
+                    </ol>
+                    {route && (
+                      <dl className="drawer-metrics">
+                        <Field icon="route" title="Distance">
+                          {distanceLabel(route)}
+                        </Field>
+                        <Field icon="clock" title="Traffic-aware ETA">
+                          {durationLabel(route)}
+                        </Field>
+                        {route.traffic_delay_seconds > 0 && (
+                          <Field icon="alert" title="Traffic delay">
+                            {delayLabel(route)}
+                          </Field>
+                        )}
+                      </dl>
+                    )}
+                  </Section>
+
+                  <Section
+                    icon={delivery ? "package" : "users"}
+                    title={
+                      supply
+                        ? "Supply / load context"
+                        : delivery
+                          ? "Delivery details"
+                          : "Passenger details"
+                    }
+                  >
+                    {delivery ? (
+                      <dl>
+                        <Field icon="fileText" title="Load description" wide>
+                          {content.load_description}
+                        </Field>
+                        {content.load_quantity !== null && (
+                          <Field icon="hash" title="Quantity">
+                            {content.load_quantity}
+                          </Field>
+                        )}
+                        {content.estimated_weight_kg && (
+                          <Field icon="weight" title="Estimated weight">
+                            {content.estimated_weight_kg} kg
+                          </Field>
+                        )}
+                        {content.handling_instructions && (
+                          <Field icon="info" title="Handling instructions" wide>
+                            {content.handling_instructions}
+                          </Field>
+                        )}
+                        {content.temperature_requirement && (
+                          <Field
+                            icon="thermometer"
+                            title="Temperature requirement"
+                            wide
+                          >
+                            {content.temperature_requirement}
+                          </Field>
+                        )}
+                      </dl>
+                    ) : (
+                      <dl>
+                        <Field icon="users" title="Passengers">
+                          {content.passenger_count}
+                        </Field>
+                        <Field icon="briefcase" title="Luggage items">
+                          {content.luggage_count}
+                        </Field>
+                      </dl>
+                    )}
+                  </Section>
+
+                  {content.request_type === "AIRPORT_PICKUP" && (
+                    <Section icon="plane" title="Passenger / flight context">
+                      {flight ? (
+                        <dl>
+                          <Field icon="plane" title="Flight">
+                            {flight.flight_number}
+                          </Field>
+                          <Field icon="activity" title="Flight status">
+                            {flight.provider_flight_status ||
+                              label(flight.refresh_status)}
+                          </Field>
+                          <Field icon="clock" title="Arrival">
+                            {fmtShortDateTime(flightArrival) || "Unavailable"}
+                          </Field>
+                          <Field icon="building" title="Terminal">
+                            {flight.terminal || "Unavailable"}
+                          </Field>
+                          <Field icon="database" title="Provider" wide>
+                            Flightradar24 ·{" "}
+                            {flight.refresh_message || "Not refreshed"}
+                          </Field>
+                        </dl>
+                      ) : (
+                        <p className="drawer-empty">
+                          Flight data unavailable. No flight reference was
+                          supplied.
+                        </p>
+                      )}
+                      {flight && (
+                        <button
+                          type="button"
+                          className="drawer-btn drawer-btn--secondary drawer-btn--sm"
+                          disabled={flightBusy}
+                          onClick={() => void refreshFlight()}
+                        >
+                          <span
+                            className={flightBusy ? "drawer-spin" : undefined}
+                          >
+                            <Icon name="refresh" size={16} />
+                          </span>
+                          {flightBusy ? "Refreshing…" : "Refresh flight data"}
+                        </button>
+                      )}
+                      {actionError && !dialog && (
+                        <p className="drawer-alert" role="alert">
+                          <Icon name="alert" size={16} />
+                          {actionError}
+                        </p>
+                      )}
+                    </Section>
+                  )}
+
+                  {content.notes && (
+                    <Section
+                      icon="fileText"
+                      title="Notes / special requirements"
                     >
-                      Approve Request
-                    </button>
+                      <p className="drawer-note">{content.notes}</p>
+                    </Section>
+                  )}
+
+                  <Section icon="history" title="Audit timeline">
+                    {content.events.length > 0 ? (
+                      <ol className="drawer-timeline request-drawer-timeline">
+                        {content.events.map((event) => (
+                          <li key={event.id}>
+                            <span
+                              className="drawer-timeline__dot"
+                              aria-hidden="true"
+                            />
+                            <div className="drawer-timeline__body">
+                              <strong>{label(event.event_type)}</strong>
+                              <p className="drawer-timeline__meta">
+                                <span>
+                                  <Icon name="user" size={13} />
+                                  {event.performed_by}
+                                </span>
+                                <span>
+                                  <Icon name="clock" size={13} />
+                                  {fmtShortDateTime(event.created_at)}
+                                </span>
+                              </p>
+                              {event.previous_status && (
+                                <span className="drawer-status-change">
+                                  {label(event.previous_status)}
+                                  <Icon name="arrowRight" size={13} />
+                                  {label(event.new_status)}
+                                </span>
+                              )}
+                              {event.note && (
+                                <p className="drawer-timeline__note">
+                                  {event.note}
+                                </p>
+                              )}
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="drawer-empty">
+                        No recorded request activity is available.
+                      </p>
+                    )}
+                  </Section>
+                </div>
+              )}
+            </div>
+
+            {content && hasActions && (
+              <footer className="request-drawer-actions">
+                {/* Kaliwa: mga delikadong action. Kanan: pangunahing action (laging pinakadulo). */}
+                <div className="request-drawer-actions__group">
+                  {showApprovalActions && (
                     <button
-                      className="btn-cancel"
-                      disabled={busy}
-                      onClick={() =>
-                        open({
-                          action: "request-more-details",
-                          title: "Request more details",
-                          description:
-                            "Return this request for corrections before a decision is made.",
-                          confirmLabel: "Request Details",
-                          note: "required",
-                        })
-                      }
-                    >
-                      Request More Details
-                    </button>
-                    <button
-                      className="button--danger"
+                      type="button"
+                      className="drawer-btn drawer-btn--danger"
                       disabled={busy}
                       onClick={() =>
                         open({
@@ -465,77 +753,129 @@ export default function RequestDetailsDrawer({
                         })
                       }
                     >
+                      <Icon name="xCircle" size={18} />
                       Reject
                     </button>
-                  </>
-                )}
-              {mode === "review" && canEditRequest(request.status, role) && (
-                <button
-                  type="button"
-                  className="button btn-action--filled"
-                  onClick={() => setEditing(true)}
-                >
-                  Edit request
-                </button>
-              )}
-              {mode === "review" && canResubmitRequest(request.status, role) && (
-                <button
-                  className="btn-confirm"
-                  disabled={busy}
-                  onClick={() =>
-                    open({
-                      action: "resubmit",
-                      title: "Resubmit for approval",
-                      description:
-                        "Confirm that the requested corrections are ready for another review.",
-                      confirmLabel: "Resubmit for Approval",
-                      note: "hidden",
-                    })
-                  }
-                >
-                  Resubmit for Approval
-                </button>
-              )}
-              {mode === "dispatchPreparation" && canPrepareRequest(request.status, role) && (
-                <button
-                  className="btn-confirm"
-                  disabled={busy}
-                  onClick={() =>
-                    open({
-                      action: "prepare-dispatch",
-                      title: "Prepare for Dispatch",
-                      description:
-                        "Release this approved request to the Dispatch Board. No vehicle or driver will be assigned by this action.",
-                      confirmLabel: "Prepare for Dispatch",
-                      note: "hidden",
-                    })
-                  }
-                >
-                  Prepare for Dispatch
-                </button>
-              )}
-              {canCancelRequest(request.status, role) && (
-                <button
-                  className="button--danger"
-                  disabled={busy}
-                  onClick={() =>
-                    open({
-                      action: "cancel",
-                      title: "Cancel request",
-                      description:
-                        "Cancel this request and preserve its recorded history.",
-                      confirmLabel: "Cancel Request",
-                      note: "required",
-                      dismissLabel: "Keep Request",
-                    })
-                  }
-                >
-                  Cancel Request
-                </button>
-              )}
-            </div>
-          </footer>
-        )}
+                  )}
+                  {canCancelRequest(content.status, role) && (
+                    <button
+                      type="button"
+                      className="drawer-btn drawer-btn--danger"
+                      disabled={busy}
+                      onClick={() =>
+                        open({
+                          action: "cancel",
+                          title: "Cancel request",
+                          description:
+                            "Cancel this request and preserve its recorded history.",
+                          confirmLabel: "Cancel Request",
+                          note: "required",
+                          dismissLabel: "Keep Request",
+                        })
+                      }
+                    >
+                      <Icon name="ban" size={18} />
+                      Cancel Request
+                    </button>
+                  )}
+                </div>
+                <div className="request-drawer-actions__group request-drawer-actions__group--end">
+                  {showApprovalActions && (
+                    <button
+                      type="button"
+                      className="drawer-btn drawer-btn--secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        open({
+                          action: "request-more-details",
+                          title: "Request more details",
+                          description:
+                            "Return this request for corrections before a decision is made.",
+                          confirmLabel: "Request Details",
+                          note: "required",
+                        })
+                      }
+                    >
+                      <Icon name="undo" size={18} />
+                      Request More Details
+                    </button>
+                  )}
+                  {mode === "review" &&
+                    canEditRequest(content.status, role) && (
+                      <button
+                        type="button"
+                        className="drawer-btn drawer-btn--primary"
+                        onClick={() => setEditing(true)}
+                      >
+                        <Icon name="pencil" size={18} />
+                        Edit request
+                      </button>
+                    )}
+                  {showApprovalActions && (
+                    <button
+                      type="button"
+                      className="drawer-btn drawer-btn--primary"
+                      disabled={busy}
+                      onClick={() =>
+                        open({
+                          action: "approve",
+                          title: "Approve request",
+                          description:
+                            "Approve this request for dispatch planning.",
+                          confirmLabel: "Approve Request",
+                          note: "optional",
+                        })
+                      }
+                    >
+                      <Icon name="checkCircle" size={18} />
+                      Approve Request
+                    </button>
+                  )}
+                  {mode === "review" &&
+                    canResubmitRequest(content.status, role) && (
+                      <button
+                        type="button"
+                        className="drawer-btn drawer-btn--primary"
+                        disabled={busy}
+                        onClick={() =>
+                          open({
+                            action: "resubmit",
+                            title: "Resubmit for approval",
+                            description:
+                              "Confirm that the requested corrections are ready for another review.",
+                            confirmLabel: "Resubmit for Approval",
+                            note: "hidden",
+                          })
+                        }
+                      >
+                        <Icon name="rotate" size={18} />
+                        Resubmit for Approval
+                      </button>
+                    )}
+                  {mode === "dispatchPreparation" &&
+                    canPrepareRequest(content.status, role) && (
+                      <button
+                        type="button"
+                        className="drawer-btn drawer-btn--primary"
+                        disabled={busy}
+                        onClick={() =>
+                          open({
+                            action: "prepare-dispatch",
+                            title: "Prepare for Dispatch",
+                            description:
+                              "Release this approved request to the Dispatch Board. No vehicle or driver will be assigned by this action.",
+                            confirmLabel: "Prepare for Dispatch",
+                            note: "hidden",
+                          })
+                        }
+                      >
+                        <Icon name="send" size={18} />
+                        Prepare for Dispatch
+                      </button>
+                    )}
+                </div>
+              </footer>
+            )}
           </>
         )}
       </aside>

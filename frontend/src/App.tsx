@@ -6,7 +6,7 @@ import PlannedModule from "./features/auth/PlannedModule";
 import ProtectedRoute from "./layouts/ProtectedRoute";
 import { plannedPaths } from "./utils/navigation";
 import LoadingIndicator from "./components/common/LoadingIndicator";
-import "./styles.css";
+import "./styles/index.css";
 import { useAuth } from "./contexts/AuthContext";
 import { hasCapability } from "./services/auth";
 

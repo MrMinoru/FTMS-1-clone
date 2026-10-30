@@ -1,4 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  Banknote,
+  Car,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Fuel,
+  Gauge,
+  Info,
+  Layers,
+  Sparkles,
+  Tag,
+  Truck,
+  User,
+  UserX,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { SectionTitle, Stat } from "./DrawerParts";
 import type {
   CandidateComparison,
   FuelEstimate,
@@ -60,17 +81,33 @@ export function FuelAdvisory({ estimate }: { estimate: FuelEstimate }) {
         ? "Configured fleet reference"
         : undefined;
   return (
-    <section className="dispatch-fuel-advisory" aria-label="Fuel and Cost">
-      <h3>Fuel &amp; Cost</h3>
-      <dl>
-        <div><dt>Fuel Rate</dt><dd>{value(estimate.fuel_rate_lph, " L/h")}</dd></div>
-        <div><dt>Rate Basis</dt><dd>{fuelBasisLabel(estimate.fuel_rate_basis)}{historicalDetail && <small>{historicalDetail}</small>}</dd></div>
-        <div><dt>Estimated Fuel</dt><dd>{value(estimate.estimated_fuel_liters, " L")}</dd></div>
-        <div><dt>Fuel Grade</dt><dd>{fuelGradeLabel(estimate.fuel_grade)}</dd></div>
-        <div><dt>Shell Reference Price</dt><dd>{estimate.price_per_liter ? `₱${estimate.price_per_liter}/L` : "Unavailable"}{estimate.price_provider === "ShellPH" && <small>Shell</small>}</dd></div>
-        <div><dt>Estimated Fuel Cost</dt><dd>{estimate.estimated_fuel_cost_php ? `₱${estimate.estimated_fuel_cost_php}` : "Unavailable"}</dd></div>
+    <section className="dx-card" aria-label="Fuel and Cost">
+      <SectionTitle icon={Fuel}>Fuel &amp; Cost</SectionTitle>
+      <dl className="dx-stats dx-stats--3">
+        <Stat icon={Gauge} tone="teal" name="Fuel Rate" value={value(estimate.fuel_rate_lph, " L/h")} />
+        <Stat icon={Info} tone="neutral" name="Rate Basis" value={fuelBasisLabel(estimate.fuel_rate_basis)} detail={historicalDetail} />
+        <Stat icon={Droplets} tone="teal" name="Estimated Fuel" value={value(estimate.estimated_fuel_liters, " L")} />
+        <Stat icon={Tag} tone="amber" name="Fuel Grade" value={fuelGradeLabel(estimate.fuel_grade)} />
+        <Stat
+          icon={Banknote}
+          tone="amber"
+          name="Shell Reference Price"
+          value={estimate.price_per_liter ? `₱${estimate.price_per_liter}/L` : "Unavailable"}
+          detail={estimate.price_provider === "ShellPH" ? "Shell" : undefined}
+        />
+        <Stat
+          icon={Banknote}
+          tone="green"
+          name="Estimated Fuel Cost"
+          value={estimate.estimated_fuel_cost_php ? `₱${estimate.estimated_fuel_cost_php}` : "Unavailable"}
+        />
       </dl>
-      {estimate.status === "UNAVAILABLE" && <p>{fuelReasonLabel(estimate.reason)}</p>}
+      {estimate.status === "UNAVAILABLE" && (
+        <p className="dx-inline-note">
+          <Info aria-hidden="true" />
+          {fuelReasonLabel(estimate.reason)}
+        </p>
+      )}
     </section>
   );
 }
@@ -101,21 +138,23 @@ function Pagination({
       </span>
       <div>
         <button
-          type="button"
+          className="btn btn-outline-secondary" type="button"
           onClick={() => onPage(page - 1)}
           disabled={page === 1}
         >
+          <ChevronLeft aria-hidden="true" />
           Previous
         </button>
         <span>
           Page {page} of {pages}
         </span>
         <button
-          type="button"
+          className="btn btn-outline-secondary" type="button"
           onClick={() => onPage(page + 1)}
           disabled={page === pages}
         >
           Next
+          <ChevronRight aria-hidden="true" />
         </button>
       </div>
     </nav>
@@ -133,26 +172,24 @@ export default function CandidateTable({
   useEffect(() => setPage(1), [items]);
   const visible = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   return (
-    <section className="dispatch-candidates" aria-label="Candidate Comparison">
-      <div className="dispatch-candidate-summary">
-        <span>
-          <b>{items.length}</b> candidate pairs
-        </span>
-        <span>
-          <b>{new Set(items.map((item) => item.driver.id)).size}</b> eligible
-          drivers
-        </span>
-        <span>
-          <b>{new Set(items.map((item) => item.vehicle.id)).size}</b> eligible
-          vehicles
-        </span>
-      </div>
+    <section className="dx-candidates" aria-label="Candidate Comparison">
+      <dl className="dx-stats dx-stats--3">
+        <Stat icon={Layers} tone="maroon" name="Candidate pairs" value={String(items.length)} />
+        <Stat icon={Users} tone="teal" name="Eligible drivers" value={String(new Set(items.map((item) => item.driver.id)).size)} />
+        <Stat icon={Truck} tone="amber" name="Eligible vehicles" value={String(new Set(items.map((item) => item.vehicle.id)).size)} />
+      </dl>
       {items.length === 0 ? (
-        <p>No feasible GIS candidates available.</p>
+        <div className="dx-empty">
+          <span className="dx-empty__icon" aria-hidden="true">
+            <Users />
+          </span>
+          <strong>No feasible candidates</strong>
+          <p>No driver and vehicle pair passed the GIS checks for this request.</p>
+        </div>
       ) : (
-        <>
-          <div className="dispatch-table-scroll">
-            <table>
+        <div className="dx-card dx-card--flush">
+          <div className="dispatch-table-scroll table-responsive">
+            <table className="dx-table">
               <thead>
                 <tr>
                   <th>Driver</th>
@@ -167,23 +204,32 @@ export default function CandidateTable({
                 {visible.map((item, index) => (
                   <tr
                     key={`${item.driver.id}-${item.vehicle.id}-${(page - 1) * PAGE_SIZE + index}`}
+                    className={item.result === "RECOMMENDED" ? "is-recommended" : undefined}
                   >
                     <td>
-                      {item.driver.full_name}
-                      <small>{item.driver.driver_code} · ELIGIBLE</small>
+                      <div className="dx-cell">
+                        <span className="dx-cell__icon" aria-hidden="true"><User /></span>
+                        <div>
+                          <b>{item.driver.full_name}</b>
+                          <small>{item.driver.driver_code}</small>
+                        </div>
+                      </div>
                     </td>
                     <td>
-                      {item.vehicle.display_name}
-                      <small>{item.vehicle.plate_number}</small>
+                      <div className="dx-cell">
+                        <span className="dx-cell__icon dx-cell__icon--teal" aria-hidden="true"><Car /></span>
+                        <div>
+                          <b>{item.vehicle.display_name}</b>
+                          <small>{item.vehicle.plate_number}</small>
+                        </div>
+                      </div>
                     </td>
                     <td>
-                      {label(item.vehicle.vehicle_type)}
-                      <small>
-                        {item.vehicle.passenger_capacity ?? "—"} pax
-                      </small>
+                      <b>{label(item.vehicle.vehicle_type)}</b>
+                      <small>{item.vehicle.passenger_capacity ?? "—"} pax</small>
                     </td>
                     <td>
-                      {duration(item.travel_time_seconds)}
+                      <b>{duration(item.travel_time_seconds)}</b>
                       <small>
                         {distance(item.distance_meters)}
                         {item.traffic_delay_seconds
@@ -192,7 +238,7 @@ export default function CandidateTable({
                       </small>
                     </td>
                     <td className="dispatch-candidate-fuel">
-                      {value(item.fuel_estimate?.estimated_fuel_liters, " L")}
+                      <b>{value(item.fuel_estimate?.estimated_fuel_liters, " L")}</b>
                       <small>
                         {item.fuel_estimate?.estimated_fuel_cost_php
                           ? `₱${item.fuel_estimate.estimated_fuel_cost_php} est.`
@@ -203,9 +249,8 @@ export default function CandidateTable({
                       </small>
                     </td>
                     <td>
-                      <span
-                        className={`dispatch-result dispatch-result--${item.result.toLowerCase()}`}
-                      >
+                      <span className={`dx-pill dx-pill--${item.result.toLowerCase()}`}>
+                        {item.result === "RECOMMENDED" && <Sparkles aria-hidden="true" />}
                         {label(item.result)}
                       </span>
                     </td>
@@ -215,13 +260,14 @@ export default function CandidateTable({
             </table>
           </div>
           <Pagination page={page} total={items.length} onPage={setPage} />
-        </>
+        </div>
       )}
       {limited && (
-        <small>
+        <p className="dx-inline-note">
+          <Info aria-hidden="true" />
           Comparison is limited to the validated candidates returned within the
           matrix scope.
-        </small>
+        </p>
       )}
     </section>
   );
@@ -254,66 +300,90 @@ export function ExclusionsPanel({ items }: { items: Exclusion[] }) {
     setExpanded(null);
     setPages({});
   }, [items]);
+  const kinds: Record<"DRIVER" | "VEHICLE", { title: string; plural: string; icon: LucideIcon }> = {
+    DRIVER: { title: "Excluded Drivers", plural: "drivers", icon: UserX },
+    VEHICLE: { title: "Excluded Vehicles", plural: "vehicles", icon: Truck },
+  };
   return (
-    <section className="dispatch-exclusion-groups" aria-label="Exclusions">
+    <section className="dx-exclusions" aria-label="Exclusions">
       {(["DRIVER", "VEHICLE"] as const).map((kind) => {
         const kindGroups = groups.filter((group) => group.kind === kind);
+        const meta = kinds[kind];
+        const total = kindGroups.reduce((sum, group) => sum + group.items.length, 0);
         return (
-          <div key={kind}>
-            <h3>Excluded {kind === "DRIVER" ? "Drivers" : "Vehicles"}</h3>
+          <div className="dx-card" key={kind}>
+            <SectionTitle icon={meta.icon} aside={`${total} total`}>
+              {meta.title}
+            </SectionTitle>
             {kindGroups.length === 0 ? (
-              <p>No excluded {kind === "DRIVER" ? "drivers" : "vehicles"}.</p>
+              <p className="dx-inline-note dx-inline-note--ok">
+                <Check aria-hidden="true" />
+                No excluded {meta.plural}.
+              </p>
             ) : (
-              kindGroups.map((group) => {
-                const key = `${kind}:${group.reason}`;
-                const open = expanded === key;
-                const page = pages[key] ?? 1;
-                return (
-                  <article key={key}>
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => setExpanded(open ? null : key)}
-                    >
-                      <span>{reasonLabel(group.reason)}</span>
-                      <b>{group.items.length}</b>
-                      <small>
-                        {open
-                          ? "Hide details"
-                          : `View ${kind === "DRIVER" ? "drivers" : "vehicles"}`}
-                      </small>
-                    </button>
-                    {open && (
-                      <div className="dispatch-exclusion-list">
-                        {reasonSummary(group.reason) && <p><span>{reasonSummary(group.reason)}</span></p>}
-                        {group.items
-                          .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-                          .map((item) => (
-                            <p key={item.code}>
-                              <b>{item.name}</b>
-                              <small>{item.code}</small>
-                              {item.details.map((detail) => (
-                                <span key={detail}>{detail}</span>
-                              ))}
+              <div className="dx-exclusion-groups">
+                {kindGroups.map((group) => {
+                  const key = `${kind}:${group.reason}`;
+                  const open = expanded === key;
+                  const page = pages[key] ?? 1;
+                  return (
+                    <article key={key} className={open ? "is-open" : undefined}>
+                      <button
+                        className="dx-exclusion-toggle" type="button"
+                        aria-expanded={open}
+                        onClick={() => setExpanded(open ? null : key)}
+                      >
+                        <span className="dx-exclusion-toggle__title">{reasonLabel(group.reason)}</span>
+                        <b className="dx-count">{group.items.length}</b>
+                        <small>{open ? "Hide details" : `View ${meta.plural}`}</small>
+                        <ChevronDown aria-hidden="true" />
+                      </button>
+                      {open && (
+                        <div className="dx-exclusion-list">
+                          {reasonSummary(group.reason) && (
+                            <p className="dx-inline-note">
+                              <Info aria-hidden="true" />
+                              {reasonSummary(group.reason)}
                             </p>
-                          ))}
-                        {group.items.length > PAGE_SIZE && (
-                          <Pagination
-                            page={page}
-                            total={group.items.length}
-                            onPage={(next) =>
-                              setPages((current) => ({
-                                ...current,
-                                [key]: next,
-                              }))
-                            }
-                          />
-                        )}
-                      </div>
-                    )}
-                  </article>
-                );
-              })
+                          )}
+                          {group.items
+                            .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+                            .map((item) => (
+                              <div className="dx-exclusion-item" key={item.code}>
+                                <span className="dx-cell__icon dx-cell__icon--red" aria-hidden="true">
+                                  {kind === "DRIVER" ? <UserX /> : <Car />}
+                                </span>
+                                <div>
+                                  <b>{item.name}</b>
+                                  <small>{item.code}</small>
+                                  {item.details.length > 0 && (
+                                    <div className="dx-exclusion-item__details">
+                                      {item.details.map((detail) => (
+                                        <span key={detail}>{detail}</span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          {group.items.length > PAGE_SIZE && (
+                            <Pagination
+                              page={page}
+                              total={group.items.length}
+                              onPage={(next) =>
+                                setPages((current) => ({
+                                  ...current,
+                                  [key]: next,
+                                }))
+                              }
+                            />
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
             )}
           </div>
         );

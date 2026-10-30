@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Design tokens & reset
+   CSS custom properties (colors, spacing, type scale, radii, shadows) + global reset.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 1-112 (split, nothing removed).
+   ========================================================================== */
+
+/* stylelint-disable comment-empty-line-before, rule-empty-line-before, at-rule-empty-line-before */
+/* ==========================================================================
+   ROOT VARIABLES & GLOBAL RESET
+   ========================================================================== */
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #2b2521;
+  background: var(--surface-muted);
+  font-synthesis: none;
+
+  --color-maroon: #861a2b;
+  --color-maroon-dark: #8b1c2e;
+  --color-maroon-active: #4a0e19;
+  --color-taupe: #9a8b80;
+  --color-taupe-light: #d8d0c5;
+  --color-charcoal: #2b2521;
+  --color-charcoal-hover: #3d342e;
+  --color-ivory: #f4f0e8;
+  --color-gold: #d8a84e;
+  --border: #ddd4c8;
+  --bg-drawer: #fffdf9;
+  --bg-surface: #faf8f4;
+  --bg-surface-alt: #f8f5ef;
+  --color-icon: #6f6259;
+  --color-section-heading: #75675e;
+  --color-dt: #93857a;
+  --color-secondary-text: #81746b;
+  --shadow-drawer: -8px 0 24px rgba(45, 33, 29, 0.4);
+  --app-navbar-height: 52px;
+  --hover-primary: #7d1929;
+  --hover-surface: #f5f0ea;
+  --hover-danger-bg: #fee2e2;
+  --hover-icon-border: #d7ccc0;
+  --module-page-inline: 0.35rem;
+  --module-page-top: 0;
+  --module-title-size: 1.55rem;
+  --module-title-line-height: 1.1;
+  --module-breadcrumb-size: 0.7rem;
+  --module-tab-width: 180px;
+  --module-tab-min-height: 34px;
+  --module-tab-font-size: 0.78rem;
+  --module-pagination-font-size: 0.68rem;
+  --module-pagination-gap: 0.5rem;
+
+  /* --- Modern app neutrals (app surfaces only; login-referenced tokens above
+         are frozen and must never change value) ------------------------- */
+  --surface: #fff;
+  --surface-muted: #f6f6f7;
+  --surface-sunken: #f0f0f2;
+  --border-subtle: #e6e4e0;
+  --text-primary: #1b1a19;
+  --text-secondary: #57534e;
+  --text-muted: #8c8681;
+
+  /* --- Radius / shadow / type scales (14px base) ----------------------- */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-pill: 999px;
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgb(16 15 14 / 6%);
+  --shadow-sm: 0 1px 3px rgb(16 15 14 / 8%), 0 1px 2px rgb(16 15 14 / 5%);
+  --shadow-md: 0 4px 12px rgb(16 15 14 / 8%), 0 2px 4px rgb(16 15 14 / 5%);
+  --shadow-lg: 0 12px 32px rgb(16 15 14 / 12%);
+  /* Type scale (14px base) */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.25rem;
+  --fs-2xl: 1.5rem;
+  --fs-3xl: 1.875rem;
+  --fs-button: 0.78rem;
+
+  /* Micro type scale (below --fs-xs) — used by dense operational tables,
+     tab labels and sidebar captions. */
+  --fs-7px: 0.4375rem;
+  --fs-8px: 0.5rem;
+  --fs-9px: 0.5625rem;
+  --fs-10px: 0.625rem;
+  --fs-11px: 0.6875rem;
+  --fs-18px: 1.125rem;
+  --fs-22px: 1.375rem;
+  --fs-26px: 1.625rem;
+
+  /* 2px-grid spacing scale. Values are exact px/px-derived equivalents,
+     so substituting them never changes rendered size. */
+  --space-2px: 0.125rem;
+  --space-4px: 0.25rem;
+  --space-6px: 0.375rem;
+  --space-8px: 0.5rem;
+  --space-10px: 0.625rem;
+  --space-12px: 0.75rem;
+  --space-14px: 0.875rem;
+  --space-16px: 1rem;
+  --space-20px: 1.25rem;
+  --space-24px: 1.5rem;
+  --space-28px: 1.75rem;
+  --space-32px: 2rem;
+  --space-40px: 2.5rem;
+  --space-48px: 3rem;
+  --fs-15px: 0.9375rem;
+  --fs-17px: 1.0625rem;
+  --fs-19px: 1.1875rem;
+  --fs-21px: 1.3125rem;
+  --fs-25px: 1.5625rem;
+  --fs-40px: 2.5rem;
+  --fs-56px: 3.5rem;
+  --fs-72px: 4.5rem;
+}
+

@@ -51,9 +51,9 @@ export default function LocationAutocomplete({ kind, initialName = "", initialAd
   return (
     <fieldset className="form-section">
       <legend>{title}</legend>
-      <label>
+      <label className="form-label">
         {title} name
-        <input
+        <input className="form-control"
           name={`${kind}_name`}
           required
           value={name}
@@ -64,7 +64,7 @@ export default function LocationAutocomplete({ kind, initialName = "", initialAd
       <div ref={rootRef} className="location-autocomplete-field">
         <label className="edit-field--wide">
           {title} address
-          <input
+          <input className="form-control"
             name={`${kind}_address`}
             required
             value={address}

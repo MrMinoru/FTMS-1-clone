@@ -121,7 +121,7 @@ export default function ConfirmModal({
         <footer>
           <button
             type="button"
-            className="btn-cancel"
+            className="btn btn-outline-secondary"
             disabled={loading}
             onClick={onCancel}
           >

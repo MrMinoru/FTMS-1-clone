@@ -1,4 +1,32 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  Activity,
+  AlertTriangle,
+  Briefcase,
+  CalendarClock,
+  Eye,
+  FileText,
+  Flag,
+  Globe,
+  Hand,
+  Hash,
+  History,
+  Layers,
+  LayoutDashboard,
+  Link2,
+  MapPin,
+  Navigation,
+  Package,
+  Plane,
+  Route as RouteIcon,
+  Ruler,
+  Tag,
+  Thermometer,
+  Timer,
+  Users,
+  Weight,
+  type LucideIcon,
+} from "lucide-react";
 import type { TransportRequestListItem, TransportRoute } from "../types";
 import { distanceLabel, durationLabel, delayLabel } from "../routeFormat";
 import { PriorityChip, WorkflowStatusBadge } from "./RequestIndicators";
@@ -6,6 +34,31 @@ import { humanize as label } from "../../../utils/text";
 
 type OverviewTab = "Overview" | "Route" | "Activity";
 const tabs: OverviewTab[] = ["Overview", "Route", "Activity"];
+const tabIcons: Record<OverviewTab, LucideIcon> = {
+  Overview: LayoutDashboard,
+  Route: RouteIcon,
+  Activity: History,
+};
+
+function Field({
+  icon: Icon,
+  label: name,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      <dt>
+        <Icon aria-hidden="true" />
+        {name}
+      </dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
 
 export default function SelectedRequestOverview({
   request,
@@ -30,24 +83,32 @@ export default function SelectedRequestOverview({
       </section>
     );
   const delivery = request.request_category === "DELIVERY_LOGISTICS";
-  const supply = delivery && ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(request.request_type);
+  const supply =
+    delivery &&
+    ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(request.request_type);
   return (
     <section
       className="selected-request-overview"
       aria-labelledby="selected-request-overview-title"
     >
-      <header className="d-flex align-items-center justify-content-between">
-        <div>
-          <h2 id="selected-request-overview-title">
-            Selected Request Overview
-          </h2>
-          <strong>{request.request_number}</strong>
+      <header>
+        <div className="selected-overview-title">
+          <span className="selected-overview-icon">
+            <FileText aria-hidden="true" />
+          </span>
+          <div>
+            <h2 id="selected-request-overview-title">
+              Selected Request Overview
+            </h2>
+            <strong>{request.request_number}</strong>
+          </div>
         </div>
         <button
           type="button"
-          className="btn-action--filled btn btn-sm"
+          className="btn btn-primary btn-sm"
           onClick={(event) => onViewDetails(event.currentTarget)}
         >
+          <Eye aria-hidden="true" />
           View Details
         </button>
       </header>
@@ -56,19 +117,23 @@ export default function SelectedRequestOverview({
         role="tablist"
         aria-label="Selected request overview sections"
       >
-        {tabs.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            aria-controls={`selected-overview-${item.toLowerCase()}`}
-            className={`nav-link${tab === item ? " active" : ""}`}
-            onClick={() => setTab(item)}
-          >
-            {item}
-          </button>
-        ))}
+        {tabs.map((item) => {
+          const TabIcon = tabIcons[item];
+          return (
+            <button
+              key={item}
+              type="button"
+              role="tab"
+              aria-selected={tab === item}
+              aria-controls={`selected-overview-${item.toLowerCase()}`}
+              className={`nav-link${tab === item ? " active" : ""}`}
+              onClick={() => setTab(item)}
+            >
+              <TabIcon aria-hidden="true" />
+              {item}
+            </button>
+          );
+        })}
       </div>
       <div
         id={`selected-overview-${tab.toLowerCase()}`}
@@ -78,116 +143,110 @@ export default function SelectedRequestOverview({
         {tab === "Overview" && (
           <div className="selected-overview-grid selected-overview-grid--summary">
             <section className="selected-overview-identity">
-              <h3>Identity / Workflow</h3>
+              <h3>
+                <Layers aria-hidden="true" />
+                Identity / Workflow
+              </h3>
               <dl>
-                <div>
-                  <dt>Reference</dt>
-                  <dd>{request.request_number}</dd>
-                </div>
-                <div>
-                  <dt>Type</dt>
-                  <dd>{label(request.request_type)}</dd>
-                </div>
-                <div>
-                  <dt>Category</dt>
-                  <dd>
-                    {request.request_category
-                      ? label(request.request_category)
-                      : label(request.request_type)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Priority</dt>
-                  <dd>
-                    <PriorityChip value={request.priority} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    <WorkflowStatusBadge value={request.status} />
-                  </dd>
-                </div>
-                <div>
-                  <dt>Source</dt>
-                  <dd>{label(request.source_system)}</dd>
-                </div>
+                <Field icon={Hash} label="Reference">
+                  {request.request_number}
+                </Field>
+                <Field icon={Tag} label="Type">
+                  {label(request.request_type)}
+                </Field>
+                <Field icon={Layers} label="Category">
+                  {request.request_category
+                    ? label(request.request_category)
+                    : label(request.request_type)}
+                </Field>
+                <Field icon={Flag} label="Priority">
+                  <PriorityChip value={request.priority} />
+                </Field>
+                <Field icon={Activity} label="Status">
+                  <WorkflowStatusBadge value={request.status} />
+                </Field>
+                <Field icon={Globe} label="Source">
+                  {label(request.source_system)}
+                </Field>
                 {request.external_reference && (
-                  <div>
-                    <dt>External reference</dt>
-                    <dd>{request.external_reference}</dd>
-                  </div>
+                  <Field icon={Link2} label="External reference">
+                    {request.external_reference}
+                  </Field>
                 )}
               </dl>
             </section>
             <section className="selected-overview-schedule">
-              <h3>Schedule</h3>
+              <h3>
+                <CalendarClock aria-hidden="true" />
+                Schedule
+              </h3>
               <dl>
-                <div>
-                  <dt>Scheduled pickup</dt>
-                  <dd>
-                    {new Date(request.scheduled_pickup_at).toLocaleString()}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Planning window</dt>
-                  <dd>{request.estimated_duration_minutes} min</dd>
-                </div>
+                <Field icon={CalendarClock} label="Scheduled pickup">
+                  {new Date(request.scheduled_pickup_at).toLocaleString()}
+                </Field>
+                <Field icon={Timer} label="Planning window">
+                  {request.estimated_duration_minutes} min
+                </Field>
               </dl>
             </section>
             <section className="selected-overview-summary">
-              <h3>{supply ? "Supply / load summary" : delivery ? "Delivery summary" : "Passenger summary"}</h3>
+              <h3>
+                {delivery ? (
+                  <Package aria-hidden="true" />
+                ) : (
+                  <Users aria-hidden="true" />
+                )}
+                {supply
+                  ? "Supply / load summary"
+                  : delivery
+                    ? "Delivery summary"
+                    : "Passenger summary"}
+              </h3>
               <dl>
                 {delivery ? (
                   <>
                     {request.load_description && (
-                      <div>
-                        <dt>Load</dt>
-                        <dd>{request.load_description}</dd>
-                      </div>
+                      <Field icon={Package} label="Load">
+                        {request.load_description}
+                      </Field>
                     )}
                     {request.load_quantity !== null && (
-                      <div>
-                        <dt>Quantity</dt>
-                        <dd>{request.load_quantity}</dd>
-                      </div>
+                      <Field icon={Hash} label="Quantity">
+                        {request.load_quantity}
+                      </Field>
                     )}
                     {request.estimated_weight_kg && (
-                      <div>
-                        <dt>Estimated weight</dt>
-                        <dd>{request.estimated_weight_kg} kg</dd>
-                      </div>
+                      <Field icon={Weight} label="Estimated weight">
+                        {request.estimated_weight_kg} kg
+                      </Field>
                     )}
                     {request.handling_instructions && (
-                      <div>
-                        <dt>Handling</dt>
-                        <dd>{request.handling_instructions}</dd>
-                      </div>
+                      <Field icon={Hand} label="Handling">
+                        {request.handling_instructions}
+                      </Field>
                     )}
                     {request.temperature_requirement && (
-                      <div>
-                        <dt>Temperature</dt>
-                        <dd>{request.temperature_requirement}</dd>
-                      </div>
+                      <Field icon={Thermometer} label="Temperature">
+                        {request.temperature_requirement}
+                      </Field>
                     )}
                   </>
                 ) : (
                   <>
-                    <div>
-                      <dt>Passengers</dt>
-                      <dd>{request.passenger_count}</dd>
-                    </div>
+                    <Field icon={Users} label="Passengers">
+                      {request.passenger_count}
+                    </Field>
                     {request.luggage_count > 0 && (
-                      <div>
-                        <dt>Luggage items</dt>
-                        <dd>{request.luggage_count}</dd>
-                      </div>
+                      <Field icon={Briefcase} label="Luggage items">
+                        {request.luggage_count}
+                      </Field>
                     )}
                   </>
                 )}
               </dl>
               {request.request_type === "AIRPORT_PICKUP" && (
                 <p className="selected-overview-state">
+                  <Plane aria-hidden="true" />
                   {request.flight_context
                     ? `${request.flight_context.flight_number} · ${request.flight_context.provider_flight_status || label(request.flight_context.refresh_status)}`
                     : "Flight data unavailable"}
@@ -199,35 +258,36 @@ export default function SelectedRequestOverview({
         {tab === "Route" && (
           <div className="selected-overview-grid selected-overview-grid--route">
             <section>
-              <h3>Locations</h3>
+              <h3>
+                <MapPin aria-hidden="true" />
+                Locations
+              </h3>
               <dl>
-                <div>
-                  <dt>Pickup</dt>
-                  <dd>{request.pickup_name || "Location unavailable"}</dd>
-                </div>
-                <div>
-                  <dt>Destination</dt>
-                  <dd>{request.destination_name || "Location unavailable"}</dd>
-                </div>
+                <Field icon={MapPin} label="Pickup">
+                  {request.pickup_name || "Location unavailable"}
+                </Field>
+                <Field icon={Navigation} label="Destination">
+                  {request.destination_name || "Location unavailable"}
+                </Field>
               </dl>
             </section>
             <section>
-              <h3>Road route</h3>
+              <h3>
+                <RouteIcon aria-hidden="true" />
+                Road route
+              </h3>
               {routeState === "ready" && route ? (
                 <dl>
-                  <div>
-                    <dt>Distance</dt>
-                    <dd>{distanceLabel(route)}</dd>
-                  </div>
-                  <div>
-                    <dt>Travel time</dt>
-                    <dd>{durationLabel(route)}</dd>
-                  </div>
+                  <Field icon={Ruler} label="Distance">
+                    {distanceLabel(route)}
+                  </Field>
+                  <Field icon={Timer} label="Travel time">
+                    {durationLabel(route)}
+                  </Field>
                   {route.traffic_delay_seconds > 0 && (
-                    <div>
-                      <dt>Traffic delay</dt>
-                      <dd>{delayLabel(route)}</dd>
-                    </div>
+                    <Field icon={AlertTriangle} label="Traffic delay">
+                      {delayLabel(route)}
+                    </Field>
                   )}
                 </dl>
               ) : (

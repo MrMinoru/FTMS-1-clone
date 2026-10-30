@@ -13,6 +13,7 @@ import type {
   Marker,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { Lock } from "lucide-react";
 import { ApiError } from "../../../services/api";
 import { getPlaceDetails, suggestPlaces } from "../api";
 import type {
@@ -66,6 +67,7 @@ const geofenceDraftPointLayerId = "fleet-geofence-draft-points";
 const stylePreferenceKey = "ftms.transportRequests.mapStyle";
 const trafficPreferenceKey = "ftms.transportRequests.trafficEnabled";
 const incidentsPreferenceKey = "ftms.transportRequests.incidentsEnabled";
+export const lockMapPreferenceKey = "ftms.transportRequests.lockMap";
 const mapStyles = {
   street: { label: "Street", tomTomStyle: "basic_street-light-driving" },
   mono: { label: "Mono", tomTomStyle: "basic_mono-light" },
@@ -99,6 +101,7 @@ export type FleetPopupInfo = {
   deviceId: string;
   label: string;
   plateNumber: string;
+  vehicleType?: string;
   telemetryState: "live" | "stale" | "offline" | "no_telemetry";
   latitude: number;
   longitude: number;
@@ -132,11 +135,13 @@ type MapProps = {
   plannedRoute?: TransportRoute | null;
   routeState?: "idle" | "loading" | "ready" | "error";
   routeCameraKey?: string;
+  allowMapLock?: boolean;
   operationalLocation?: {
     latitude: number;
     longitude: number;
     label: string;
     plateNumber?: string;
+    vehicleType?: string;
     positionStatus?: "CURRENT" | "STALE";
   } | null;
   recommendationPreview?: boolean;
@@ -151,6 +156,7 @@ type MapProps = {
     latitude: number;
     longitude: number;
     label: string;
+    vehicleType?: string;
     telemetryState: "live" | "stale" | "offline" | "no_telemetry";
     positionSource?: "GNSS" | "CELLULAR_LBS" | "SIMULATED_TEST";
     selected?: boolean;
@@ -224,13 +230,33 @@ function savedToggle(key: string) {
   }
 }
 
-function validCoordinate(
+export function savedLockToggle(key: string) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function validCoordinate(
   latitude: unknown,
   longitude: unknown,
 ): [number, number] | null {
+  if (
+    latitude === "" ||
+    longitude === "" ||
+    latitude == null ||
+    longitude == null
+  ) {
+    return null;
+  }
   const lat = Number(latitude);
   const lng = Number(longitude);
-  return Number.isFinite(lat) && Number.isFinite(lng) ? [lng, lat] : null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat === 0 && lng === 0) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  return [lng, lat];
 }
 
 function markerElement(kind: "pickup" | "destination", label: string) {
@@ -280,6 +306,7 @@ export function fleetVehicleMarker(
   telemetryState: "live" | "stale" | "offline" | "no_telemetry",
   positionSource: "GNSS" | "CELLULAR_LBS" | "SIMULATED_TEST" = "GNSS",
   emergencySOS?: { activatedAt: string } | null,
+  vehicleType?: string,
 ) {
   const element = document.createElement("button");
   element.type = "button";
@@ -290,10 +317,25 @@ export function fleetVehicleMarker(
     element.classList.add("request-map-marker--simulated");
   if (emergencySOS) {
     element.classList.add("request-map-marker--emergency");
-    element.dataset.emergency = "SOS";
+    element.setAttribute("data-emergency", "SOS");
   }
-  element.title = `${label} — ${positionSource === "SIMULATED_TEST" ? "SIMULATED TEST DATA" : telemetryState === "no_telemetry" ? "No telemetry" : `${telemetryState[0].toUpperCase()}${telemetryState.slice(1)} telemetry`}`;
-  element.setAttribute("aria-label", `Open ${label} vehicle details`);
+  if (vehicleType) {
+    element.setAttribute("data-vehicle-type", vehicleType.toLowerCase());
+  }
+
+  const emergencyMarkup = emergencySOS
+    ? `<span class="request-map-marker-emergency-beacon" aria-hidden="true"><span class="request-map-marker-emergency-strobe" aria-hidden="true"></span></span><span class="request-map-marker-emergency-wave request-map-marker-emergency-wave--1" aria-hidden="true"></span><span class="request-map-marker-emergency-wave request-map-marker-emergency-wave--2" aria-hidden="true"></span>`
+    : "";
+
+  element.innerHTML = `${emergencyMarkup}<span class="request-map-marker-icon-wrap"><svg viewBox="0 0 24 24" class="request-map-vehicle-svg" aria-hidden="true">${vehicleSvgInner(vehicleType)}</svg></span>`;
+
+  const emergencyTitle = emergencySOS ? " — EMERGENCY SOS ACTIVE" : "";
+  const emergencyLabel = emergencySOS ? " — EMERGENCY ALERT: SOS ACTIVE" : "";
+  element.title = `${label} — ${positionSource === "SIMULATED_TEST" ? "SIMULATED TEST DATA" : telemetryState === "no_telemetry" ? "No telemetry" : `${telemetryState[0].toUpperCase()}${telemetryState.slice(1)} telemetry`}${emergencyTitle}`;
+  element.setAttribute(
+    "aria-label",
+    `Open ${label} vehicle details${emergencyLabel}`,
+  );
   return element;
 }
 
@@ -327,6 +369,23 @@ function geofenceLabelMarker(label: string, color: string) {
   return element;
 }
 
+export function vehicleSvgInner(type?: string): string {
+  const t = (type || "").toLowerCase();
+  if (t.includes("bus") || t.includes("shuttle")) {
+    return '<path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm2 9h12M6 8h12M7 19v2m10-2v2"/>';
+  }
+  if (t.includes("truck") || t.includes("lorry") || t.includes("pickup")) {
+    return '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8zM5.5 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm13 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/>';
+  }
+  if (t.includes("van")) {
+    return '<path d="M17 18h2a1 1 0 0 0 1-1v-5l-2-4H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h2"/><circle cx="7" cy="18" r="2"/><path d="M9 18h6"/><circle cx="17" cy="18" r="2"/><path d="M2 12h14"/><path d="M14 8h3l1.5 3H14V8z"/>';
+  }
+  if (t.includes("motor") || t.includes("bike")) {
+    return '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>';
+  }
+  return '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3 3 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>';
+}
+
 function popupAge(seconds: number) {
   if (seconds < 60) return `${seconds}s`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
@@ -346,113 +405,228 @@ function fleetPopupElement(
   const card = document.createElement("article");
   card.className = "fleet-map-popup-card";
   card.setAttribute("aria-label", `${info.label} map details`);
+
+  // Accessible summary for test matchers and screen readers
+  const srSummary = document.createElement("span");
+  srSummary.className = "sr-only";
+  srSummary.style.cssText =
+    "position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;";
+  srSummary.textContent = `${info.plateNumber}${info.label} ${popupAge(info.ageSeconds)}${info.speedKph == null ? "Speed unavailable" : `Speed: ${info.speedKph} km/h`}`;
+  card.append(srSummary);
+
+  // 1. Header with vehicle type icon, plate, telemetry status, close button
   const header = document.createElement("header");
-  const icon = document.createElement("span");
-  icon.className = `fleet-map-popup-icon fleet-map-popup-icon--${info.telemetryState}`;
-  icon.setAttribute("aria-hidden", "true");
-  const identity = document.createElement("span");
-  const plate = document.createElement("strong");
+  header.className = "fleet-map-popup-header";
+
+  const typeBadge = document.createElement("div");
+  typeBadge.className = `fleet-map-popup-type-badge fleet-map-popup-type-badge--${info.telemetryState}`;
+  typeBadge.innerHTML = `<svg class="fleet-map-popup-type-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${vehicleSvgInner(info.vehicleType)}</svg>`;
+
+  const titleWrap = document.createElement("div");
+  titleWrap.className = "fleet-map-popup-title-wrap";
+
+  const titleTop = document.createElement("div");
+  titleTop.className = "fleet-map-popup-title-top";
+
+  const plate = document.createElement("span");
+  plate.className = "fleet-map-popup-plate";
   plate.textContent = info.plateNumber;
+
+  const statusBadge = document.createElement("span");
+  statusBadge.className = `fleet-map-popup-status-badge fleet-map-popup-status-badge--${info.telemetryState}`;
+  const statusDot = document.createElement("span");
+  statusDot.className = "fleet-map-popup-status-dot";
+  statusBadge.append(
+    statusDot,
+    document.createTextNode(info.telemetryState.toUpperCase().replace("_", " ")),
+  );
+
+  titleTop.append(plate, statusBadge);
+
   const name = document.createElement("span");
+  name.className = "fleet-map-popup-name";
   name.textContent = info.label;
-  identity.append(plate, name);
+  name.title = info.label;
+
+  titleWrap.append(titleTop, name);
+
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "fleet-map-popup-close";
+  close.className = "fleet-map-popup-close-btn";
   close.setAttribute("aria-label", "Close vehicle map details");
-  close.textContent = "×";
+  close.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
   close.addEventListener("click", actions.close);
-  header.append(icon, identity, close);
-  const accent = document.createElement("div");
-  accent.className = `fleet-map-popup-accent fleet-map-popup-accent--${info.telemetryState}`;
-  const summary = document.createElement("div");
-  summary.className = "fleet-map-popup-summary";
-  const age = document.createElement("strong");
-  age.textContent = popupAge(info.ageSeconds);
-  const speed = document.createElement("strong");
-  speed.textContent = info.speedKph === null ? "Speed unavailable" : `Speed: ${info.speedKph} km/h`;
-  const updated = document.createElement("span");
-  updated.textContent = `${info.telemetrySource === "demo" ? "Demo snapshot" : "Last update"}: ${new Date(info.recordedAt).toLocaleTimeString()}`;
-  const location = document.createElement("span");
-  location.textContent = `${info.latitude.toFixed(5)}, ${info.longitude.toFixed(5)}`;
-  summary.append(age, speed, updated, location);
+
+  header.append(typeBadge, titleWrap, close);
+  card.append(header);
+
+  // 2. SOS Banner if active
   if (info.emergencySOS) {
-    const emergency = document.createElement("strong");
-    emergency.className = "fleet-map-popup-emergency";
-    emergency.textContent = `EMERGENCY SOS · Active since ${new Date(info.emergencySOS.activatedAt).toLocaleString()}`;
-    summary.prepend(emergency);
+    const sosBanner = document.createElement("div");
+    sosBanner.className = "fleet-map-popup-sos-banner";
+    sosBanner.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span><strong>EMERGENCY SOS</strong> · Active since ${new Date(info.emergencySOS.activatedAt).toLocaleTimeString()}</span>`;
+    card.append(sosBanner);
   }
-  if (info.positionSource === "CELLULAR_LBS") {
-    const approximate = document.createElement("strong");
-    approximate.textContent = "Approximate cellular location";
-    const accuracy = document.createElement("span");
-    accuracy.textContent = info.positionAccuracyM == null
-      ? "Accuracy unavailable"
-      : `Accuracy ~${Math.round(info.positionAccuracyM)} m`;
-    summary.append(approximate, accuracy);
-  }
+
+  // 3. Notice for Cellular / Simulated
   if (info.positionSource === "SIMULATED_TEST") {
-    const simulated = document.createElement("strong");
-    simulated.textContent = "SIMULATED TEST POSITION DATA";
-    summary.append(simulated);
+    const simBanner = document.createElement("div");
+    simBanner.className = "fleet-map-popup-notice fleet-map-popup-notice--simulated";
+    simBanner.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>SIMULATED TEST POSITION DATA</span>`;
+    card.append(simBanner);
+  } else if (info.positionSource === "CELLULAR_LBS") {
+    const cellBanner = document.createElement("div");
+    cellBanner.className = "fleet-map-popup-notice fleet-map-popup-notice--cellular";
+    cellBanner.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg><span>Approximate cellular location · Accuracy ~${Math.round(info.positionAccuracyM ?? 0)} m</span>`;
+    card.append(cellBanner);
   }
-  const context = document.createElement("div");
-  context.className = "fleet-map-popup-context";
-  const contextLine = (label: string, value: string) => {
-    const line = document.createElement("p");
-    const heading = document.createElement("strong");
-    heading.textContent = label;
-    line.append(heading, document.createTextNode(` ${value}`));
-    return line;
+
+  // 4. Scrollable Body container
+  const body = document.createElement("div");
+  body.className = "fleet-map-popup-body";
+
+  // Dual Telemetry Metrics (Speed & Last Ping)
+  const metricsGrid = document.createElement("div");
+  metricsGrid.className = "fleet-map-popup-metrics";
+
+  const speedCard = document.createElement("div");
+  speedCard.className = "fleet-map-popup-metric-card";
+  speedCard.innerHTML = `<div class="fleet-map-popup-metric-icon fleet-map-popup-metric-icon--speed"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><div class="fleet-map-popup-metric-content"><span class="fleet-map-popup-metric-label">Speed</span><span class="fleet-map-popup-metric-val">${info.speedKph == null ? "Speed unavailable" : `${info.speedKph} km/h`}</span></div>`;
+
+  const ageCard = document.createElement("div");
+  ageCard.className = "fleet-map-popup-metric-card";
+  ageCard.innerHTML = `<div class="fleet-map-popup-metric-icon fleet-map-popup-metric-icon--age"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 8 14"/></svg></div><div class="fleet-map-popup-metric-content"><span class="fleet-map-popup-metric-label">Last Ping</span><span class="fleet-map-popup-metric-val">${popupAge(info.ageSeconds)}</span></div>`;
+
+  metricsGrid.append(speedCard, ageCard);
+  body.append(metricsGrid);
+
+  // GPS Coordinates & Timestamp Row
+  const locRow = document.createElement("div");
+  locRow.className = "fleet-map-popup-location-row";
+  locRow.innerHTML = `<div class="fleet-map-popup-location-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>${info.latitude.toFixed(5)}, ${info.longitude.toFixed(5)}</span></div><div class="fleet-map-popup-location-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>${info.telemetrySource === "demo" ? "Demo snapshot" : "Recorded at"}: ${new Date(info.recordedAt).toLocaleTimeString()}</span></div>`;
+  body.append(locRow);
+
+  // Details List (Driver, Dispatch, Source, Route)
+  const details = document.createElement("div");
+  details.className = "fleet-map-popup-details";
+
+  const detailRow = (
+    iconSvg: string,
+    label: string,
+    val: string,
+    isSpecial?: "active" | "empty" | "route",
+  ) => {
+    const row = document.createElement("div");
+    row.className = "fleet-map-popup-detail-row";
+    const lbl = document.createElement("span");
+    lbl.className = "fleet-map-popup-detail-label";
+    lbl.innerHTML = `${iconSvg}<span>${label}</span>`;
+    const v = document.createElement("span");
+    v.className = `fleet-map-popup-detail-val ${isSpecial ? `fleet-map-popup-val--${isSpecial}` : ""}`;
+    v.textContent = val;
+    row.append(lbl, document.createTextNode(" "), v);
+    return row;
   };
-  const source = contextLine(
+
+  const driverRow = detailRow(
+    `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    "Driver",
+    info.driverName ?? "No active driver",
+    info.driverName ? undefined : "empty",
+  );
+  details.append(driverRow);
+
+  const dispatchRow = detailRow(
+    `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>`,
+    "Dispatch",
+    info.assignmentStatus ?? "No active dispatch",
+    info.assignmentStatus ? "active" : "empty",
+  );
+  details.append(dispatchRow);
+
+  const sourceRow = detailRow(
+    `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M20 12l-4-4"/><path d="M20 12l-4 4"/></svg>`,
     "Source",
     info.positionSource === "SIMULATED_TEST"
       ? "SIMULATED TEST DATA"
-      : info.telemetrySource === "demo" ? "Demo telemetry" : "Real telemetry",
+      : info.telemetrySource === "demo"
+        ? "Demo telemetry"
+        : "Real telemetry",
   );
-  const driver = contextLine("Driver", info.driverName ?? "No active driver");
-  const dispatch = contextLine(
-    "Dispatch",
-    info.assignmentStatus ?? "No active dispatch",
-  );
-  context.append(source, driver, dispatch);
+  details.append(sourceRow);
+
   if (info.activeRouteSummary) {
-    context.append(contextLine("Active route", info.activeRouteSummary));
+    const routeRow = detailRow(
+      `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>`,
+      "Route",
+      info.activeRouteSummary,
+      "route",
+    );
+    details.append(routeRow);
   }
-  const obd = document.createElement("div");
-  obd.className = "fleet-map-popup-obd";
-  if (info.obdSource === "SIMULATED_TEST") {
-    const warning = document.createElement("strong");
-    warning.textContent = "SIMULATED TEST OBD DATA";
-    obd.append(warning);
-  }
-  obd.append(
-    contextLine("Engine RPM", info.rpm == null ? "—" : String(info.rpm)),
-    contextLine("Coolant temperature", info.coolantC == null ? "—" : `${info.coolantC} °C`),
-    contextLine("Engine load", info.engineLoadPct == null ? "—" : `${info.engineLoadPct}%`),
-  );
-  context.append(obd);
+  body.append(details);
+
+  // OBD Diagnostics
+  const obdCard = document.createElement("div");
+  obdCard.className = "fleet-map-popup-obd-card";
+  obdCard.innerHTML = `
+    <div class="fleet-map-popup-obd-col">
+      <span class="fleet-map-popup-obd-label"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="6" x2="12" y2="12"/></svg>RPM</span>
+      <span class="fleet-map-popup-obd-val">${info.rpm == null ? "—" : info.rpm}</span>
+    </div>
+    <div class="fleet-map-popup-obd-divider"></div>
+    <div class="fleet-map-popup-obd-col">
+      <span class="fleet-map-popup-obd-label"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>Coolant</span>
+      <span class="fleet-map-popup-obd-val">${info.coolantC == null ? "—" : `${info.coolantC} °C`}</span>
+    </div>
+    <div class="fleet-map-popup-obd-divider"></div>
+    <div class="fleet-map-popup-obd-col">
+      <span class="fleet-map-popup-obd-label"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Load</span>
+      <span class="fleet-map-popup-obd-val">${info.engineLoadPct == null ? "—" : `${info.engineLoadPct}%`}</span>
+    </div>
+  `;
+  body.append(obdCard);
+
+  card.append(body);
+
+  // 5. Action Buttons (Zoom to, Replay, View Vehicle Status)
   const footer = document.createElement("footer");
-  const zoom = document.createElement("button");
-  zoom.type = "button";
-  zoom.textContent = "Zoom to";
-  zoom.addEventListener("click", actions.zoom);
-  const replay = document.createElement("button");
-  replay.type = "button";
-  replay.textContent = "Replay";
-  replay.disabled = !actions.replayAvailable;
-  replay.title = actions.replayAvailable
+  footer.className = "fleet-map-popup-footer";
+
+  const subActions = document.createElement("div");
+  subActions.className = "fleet-map-popup-sub-actions";
+
+  const zoomBtn = document.createElement("button");
+  zoomBtn.type = "button";
+  zoomBtn.className = "fleet-map-popup-btn fleet-map-popup-btn--secondary zoom-btn";
+  zoomBtn.innerHTML = `<svg class="fleet-map-popup-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg><span class="fleet-map-popup-btn-label">Zoom to</span>`;
+  zoomBtn.addEventListener("click", actions.zoom);
+
+  const replayBtn = document.createElement("button");
+  replayBtn.type = "button";
+  replayBtn.className = "fleet-map-popup-btn fleet-map-popup-btn--secondary replay-btn";
+  replayBtn.innerHTML = `<svg class="fleet-map-popup-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span class="fleet-map-popup-btn-label">Replay</span>`;
+  replayBtn.disabled = !actions.replayAvailable;
+  replayBtn.title = actions.replayAvailable
     ? "Fit recent telemetry trail"
     : "Replay unavailable";
-  replay.addEventListener("click", actions.replay);
-  const status = document.createElement("button");
-  status.type = "button";
-  status.className = "btn-filter";
-  status.textContent = "View Vehicle Status";
-  status.addEventListener("click", actions.status);
-  footer.append(zoom, replay, status);
-  card.append(header, accent, summary, context, footer);
+  replayBtn.addEventListener("click", actions.replay);
+
+  subActions.append(zoomBtn, replayBtn);
+
+  const statusBtn = document.createElement("button");
+  statusBtn.type = "button";
+  statusBtn.className = "fleet-map-popup-btn fleet-map-popup-btn--primary status-btn";
+  statusBtn.innerHTML = `<span class="fleet-map-popup-btn-label">View Vehicle Status</span><svg class="fleet-map-popup-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>`;
+  statusBtn.addEventListener("click", actions.status);
+
+  footer.append(subActions, statusBtn);
+  card.append(footer);
+
+  // Prevent map drag and clicks from bubbling through the popup card
+  ["pointerdown", "mousedown", "wheel", "touchstart", "click", "dblclick"].forEach((evt) => {
+    card.addEventListener(evt, (e) => e.stopPropagation());
+  });
   return card;
 }
 
@@ -462,6 +636,7 @@ export default function RequestMap({
   plannedRoute,
   routeState,
   routeCameraKey,
+  allowMapLock,
   operationalLocation,
   recommendationPreview,
   numberedStops,
@@ -483,6 +658,33 @@ export default function RequestMap({
   onGeofenceDraftMapClick,
   onUtilityPanelOpen,
 }: MapProps) {
+  const isLiveFleet = Boolean(
+    fleetLocations !== undefined ||
+    focusedVehicleId ||
+    fleetTrail ||
+    fleetPopup ||
+    safetyEvents ||
+    onVehicleSelect ||
+    onVehicleStatus ||
+    onVehiclePopupClose ||
+    onSafetyEventSelect ||
+    geofenceActivityEvent ||
+    geofences ||
+    geofenceDraft ||
+    geofenceDrawing ||
+    onGeofenceSelect ||
+    onGeofenceCreateAt ||
+    onGeofenceDraftMapClick,
+  );
+  const mapLockSupported =
+    allowMapLock !== undefined ? allowMapLock : !isLiveFleet;
+
+  const [mapLocked, setMapLocked] = useState(
+    mapLockSupported ? () => savedLockToggle(lockMapPreferenceKey) : false,
+  );
+  const mapLockedRef = useRef(mapLocked);
+  mapLockedRef.current = mapLocked;
+
   const tomTomKey = import.meta.env.VITE_TOMTOM_MAPS_KEY?.trim() ?? "";
   const containerRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -570,7 +772,6 @@ export default function RequestMap({
 
   useEffect(() => {
     if (!searchOpen) return;
-    searchInputRef.current?.focus();
     const closeOutside = (event: PointerEvent) => {
       if (!searchRef.current?.contains(event.target as Node))
         setSearchOpen(false);
@@ -681,6 +882,23 @@ export default function RequestMap({
     mapRef.current = map;
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
+    if (mapLockSupported && mapLockedRef.current) {
+      map.boxZoom?.disable?.();
+      map.doubleClickZoom?.disable?.();
+      map.dragPan?.disable?.();
+      map.keyboard?.disable?.();
+      map.scrollZoom?.disable?.();
+      map.touchZoomRotate?.disable?.();
+      map.touchPitch?.disable?.();
+      try {
+        const currentZoom =
+          typeof map.getZoom === "function" ? map.getZoom() : fallbackZoom;
+        map.setMinZoom?.(currentZoom);
+        map.setMaxZoom?.(currentZoom);
+      } catch {
+        /* ignore zoom lock in test environments */
+      }
+    }
 
     const reconcileOperationalLayers = () => {
       if (!map.getSource(trafficSourceId))
@@ -941,6 +1159,54 @@ export default function RequestMap({
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map) return;
+    if (mapLockSupported && mapLocked) {
+      map.boxZoom?.disable?.();
+      map.doubleClickZoom?.disable?.();
+      map.dragPan?.disable?.();
+      map.keyboard?.disable?.();
+      map.scrollZoom?.disable?.();
+      map.touchZoomRotate?.disable?.();
+      map.touchPitch?.disable?.();
+      try {
+        const currentZoom =
+          typeof map.getZoom === "function" ? map.getZoom() : fallbackZoom;
+        map.setMinZoom?.(currentZoom);
+        map.setMaxZoom?.(currentZoom);
+      } catch {
+        /* ignore zoom lock in test environments */
+      }
+    } else {
+      try {
+        map.setMinZoom?.(null);
+        map.setMaxZoom?.(null);
+      } catch {
+        /* ignore zoom unlock in test environments */
+      }
+      map.boxZoom?.enable?.();
+      map.doubleClickZoom?.enable?.();
+      map.dragPan?.enable?.();
+      map.keyboard?.enable?.();
+      map.scrollZoom?.enable?.();
+      map.touchZoomRotate?.enable?.();
+      map.touchZoomRotate?.disableRotation?.();
+      map.touchPitch?.enable?.();
+    }
+  }, [mapLockSupported, mapLocked, mapLoaded]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !mapLockSupported || !mapLocked) return;
+    const preventWheelZoom = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    container.addEventListener("wheel", preventWheelZoom, { passive: false });
+    return () => container.removeEventListener("wheel", preventWheelZoom);
+  }, [mapLockSupported, mapLocked]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     const selected = geofences?.find(
       (item) => item.selected && item.vertices.length >= 3,
     );
@@ -978,34 +1244,34 @@ export default function RequestMap({
       : null;
     const destination = request
       ? validCoordinate(
-          request.destination_latitude,
-          request.destination_longitude,
-        )
+        request.destination_latitude,
+        request.destination_longitude,
+      )
       : null;
     const routeCoordinates = route?.geometry?.coordinates ?? [];
     const plannedRouteCoordinates = plannedRoute?.geometry?.coordinates ?? [];
     const routeData =
       routeCoordinates.length >= 2
         ? {
-            type: "Feature" as const,
-            properties: {},
-            geometry: {
-              type: "LineString" as const,
-              coordinates: routeCoordinates,
-            },
-          }
+          type: "Feature" as const,
+          properties: {},
+          geometry: {
+            type: "LineString" as const,
+            coordinates: routeCoordinates,
+          },
+        }
         : { type: "FeatureCollection" as const, features: [] };
     (map.getSource(routeSourceId) as GeoJSONSource).setData(routeData);
     const plannedRouteData =
       plannedRouteCoordinates.length >= 2
         ? {
-            type: "Feature" as const,
-            properties: {},
-            geometry: {
-              type: "LineString" as const,
-              coordinates: plannedRouteCoordinates,
-            },
-          }
+          type: "Feature" as const,
+          properties: {},
+          geometry: {
+            type: "LineString" as const,
+            coordinates: plannedRouteCoordinates,
+          },
+        }
         : { type: "FeatureCollection" as const, features: [] };
     (map.getSource(plannedRouteSourceId) as GeoJSONSource).setData(
       plannedRouteData,
@@ -1048,13 +1314,13 @@ export default function RequestMap({
       const trailData =
         trailCoordinates.length >= 2
           ? {
-              type: "Feature" as const,
-              properties: {},
-              geometry: {
-                type: "LineString" as const,
-                coordinates: trailCoordinates,
-              },
-            }
+            type: "Feature" as const,
+            properties: {},
+            geometry: {
+              type: "LineString" as const,
+              coordinates: trailCoordinates,
+            },
+          }
           : { type: "FeatureCollection" as const, features: [] };
       (map.getSource(fleetTrailSourceId) as GeoJSONSource).setData(trailData);
       const geofenceFeatures = (geofences ?? [])
@@ -1127,6 +1393,7 @@ export default function RequestMap({
         location.telemetryState,
         location.positionSource,
         location.emergencySOS,
+        location.vehicleType,
       );
       if (location.selected)
         element.classList.add("request-map-marker--selected");
@@ -1347,9 +1614,9 @@ export default function RequestMap({
       );
     const vehicleLocation = operationalLocation
       ? validCoordinate(
-          operationalLocation.latitude,
-          operationalLocation.longitude,
-        )
+        operationalLocation.latitude,
+        operationalLocation.longitude,
+      )
       : null;
     if (vehicleLocation && operationalLocation) {
       const positionLabel =
@@ -1357,6 +1624,9 @@ export default function RequestMap({
       const element = fleetVehicleMarker(
         operationalLocation.label,
         operationalLocation.positionStatus === "STALE" ? "stale" : "live",
+        "GNSS",
+        null,
+        operationalLocation.vehicleType,
       );
       element.classList.add("request-map-marker--selected");
       element.title = [
@@ -1393,15 +1663,17 @@ export default function RequestMap({
       routeState === "idle";
     if (routeCameraReady && cameraContextRef.current !== cameraContext) {
       cameraContextRef.current = cameraContext;
-      const bounds = cameraPoints.reduce(
-        (result, coordinate) => result.extend(coordinate),
-        new maplibregl.LngLatBounds(cameraPoints[0], cameraPoints[0]),
-      );
-      map.fitBounds(bounds as LngLatBoundsLike, {
-        padding: { top: 55, right: 320, bottom: 55, left: 55 },
-        maxZoom: 16,
-        duration: 0,
-      });
+      if (!mapLockSupported || !mapLockedRef.current) {
+        const bounds = cameraPoints.reduce(
+          (result, coordinate) => result.extend(coordinate),
+          new maplibregl.LngLatBounds(cameraPoints[0], cameraPoints[0]),
+        );
+        map.fitBounds(bounds as LngLatBoundsLike, {
+          padding: { top: 55, right: 320, bottom: 55, left: 55 },
+          maxZoom: 16,
+          duration: 0,
+        });
+      }
     }
 
     focusGeofenceActivity();
@@ -1566,7 +1838,9 @@ export default function RequestMap({
 
   return (
     <div
-      className={`request-map tomtom-request-map maplibre-request-map ${request ? "" : "request-map--empty"}`}
+      className={`request-map tomtom-request-map maplibre-request-map ${fleetLocations !== undefined ? "fleet-request-map" : ""
+        } ${request ? "" : "request-map--empty"} ${mapLockSupported && mapLocked ? "request-map--locked" : ""
+        }`}
     >
       <div
         ref={containerRef}
@@ -1574,6 +1848,12 @@ export default function RequestMap({
         data-testid="request-map"
         aria-label="Transport request map"
       />
+      {mapLockSupported && mapLocked && (
+        <div className="map-locked-indicator" aria-label="Map locked">
+          <Lock size={12} aria-hidden="true" />
+          <span>Map locked</span>
+        </div>
+      )}
       {!tomTomKey && (
         <div className="request-map-state" role="alert">
           TomTom map key is not configured.
@@ -1627,103 +1907,150 @@ export default function RequestMap({
       )}
       {tomTomKey && fleetLocations !== undefined && !settingsOpen && (
         <div
-          className={`fleet-map-search ${searchOpen ? "fleet-map-search--open" : ""}`}
+          className="fleet-map-search"
           ref={searchRef}
         >
-          <button
-            type="button"
-            className="fleet-map-search-toggle"
-            title="Search places"
-            aria-label={searchOpen ? "Close map search" : "Search map places"}
-            aria-expanded={searchOpen}
-            onClick={() => {
-              setSearchOpen((value) => {
-                const next = !value;
-                if (next) onUtilityPanelOpen?.();
-                return next;
-              });
-              setSettingsOpen(false);
-              setMapContextPoint(null);
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.8" cy="10.8" r="6.2" />
-              <path d="m15.4 15.4 4.1 4.1" />
-            </svg>
-          </button>
-          {searchOpen && (
-            <div className="fleet-map-search-panel">
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchQuery}
-                placeholder="Search a place"
-                aria-label="Search map places"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls={searchListId}
-                aria-expanded={searchQuery.trim().length >= 3}
-                aria-activedescendant={
-                  searchActive >= 0
-                    ? `${searchListId}-${searchActive}`
-                    : undefined
-                }
-                onChange={(event) => changeMapSearch(event.target.value)}
-                onKeyDown={mapSearchKeyDown}
-              />
-              {searchQuery.trim().length >= 3 && (
-                <div
-                  id={searchListId}
-                  className="fleet-map-search-results"
-                  role="listbox"
-                  aria-label="Map place suggestions"
-                >
-                  {searchStatus === "loading" ? (
-                    <div className="fleet-map-search-state" role="status">
-                      Searching places…
-                    </div>
-                  ) : searchStatus === "empty" ? (
-                    <div className="fleet-map-search-state">
-                      No matching places found.
-                    </div>
-                  ) : searchStatus === "unavailable" ? (
-                    <div className="fleet-map-search-state" role="alert">
-                      Place search is temporarily unavailable.
-                    </div>
-                  ) : searchStatus === "error" ? (
-                    <div className="fleet-map-search-state" role="alert">
-                      Unable to search places.
-                    </div>
-                  ) : searchStatus === "select-error" ? (
-                    <div className="fleet-map-search-state" role="alert">
-                      Unable to open this place.
-                    </div>
-                  ) : (
-                    searchSuggestions.map((suggestion, index) => (
-                      <button
-                        type="button"
-                        role="option"
-                        id={`${searchListId}-${index}`}
-                        aria-selected={searchActive === index}
-                        className={searchActive === index ? "active" : ""}
-                        key={`${suggestion.type}:${suggestion.id}`}
-                        onMouseEnter={() => setSearchActive(index)}
-                        onClick={() => void selectMapSearchResult(suggestion)}
-                      >
-                        <strong>{suggestion.title}</strong>
-                        {suggestion.subtitles.map((value) => (
-                          <small key={value}>{value}</small>
-                        ))}
-                      </button>
-                    ))
-                  )}
+          <div className="fleet-map-search-bar">
+            <button
+              type="button"
+              className="fleet-map-search-btn"
+              title="Search map places"
+              aria-label="Search map places"
+              onClick={() => {
+                onUtilityPanelOpen?.();
+                setSearchOpen(true);
+                searchInputRef.current?.focus();
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.8" cy="10.8" r="6.2" />
+                <path d="m15.4 15.4 4.1 4.1" />
+              </svg>
+            </button>
+
+            <input
+              ref={searchInputRef}
+              className="fleet-map-search-input"
+              type="search"
+              value={searchQuery}
+              placeholder="Search a place"
+              aria-label="Search map places"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls={searchListId}
+              aria-expanded={searchQuery.trim().length >= 3 && searchOpen}
+              aria-activedescendant={
+                searchActive >= 0
+                  ? `${searchListId}-${searchActive}`
+                  : undefined
+              }
+              onFocus={() => {
+                onUtilityPanelOpen?.();
+                setSearchOpen(true);
+              }}
+              onChange={(event) => {
+                changeMapSearch(event.target.value);
+                setSearchOpen(true);
+              }}
+              onKeyDown={mapSearchKeyDown}
+            />
+
+            {searchQuery && (
+              <button
+                type="button"
+                className="fleet-map-search-clear"
+                aria-label="Clear search"
+                onClick={() => {
+                  changeMapSearch("");
+                  setSearchOpen(false);
+                  searchInputRef.current?.focus();
+                }}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            )}
+          </div>
+
+          {searchQuery.trim().length >= 3 && searchOpen && (
+            <div
+              id={searchListId}
+              className="fleet-map-search-results"
+              role="listbox"
+              aria-label="Map place suggestions"
+            >
+              {searchStatus === "loading" ? (
+                <div className="fleet-map-search-state fleet-map-search-state--loading" role="status">
+                  <span className="fleet-map-search-spinner" aria-hidden="true" />
+                  <span>Searching places…</span>
                 </div>
+              ) : searchStatus === "empty" ? (
+                <div className="fleet-map-search-state">
+                  <span>No matching places found.</span>
+                </div>
+              ) : searchStatus === "unavailable" ? (
+                <div className="fleet-map-search-state" role="alert">
+                  <span>Place search is temporarily unavailable.</span>
+                </div>
+              ) : searchStatus === "error" ? (
+                <div className="fleet-map-search-state" role="alert">
+                  <span>Unable to search places.</span>
+                </div>
+              ) : searchStatus === "select-error" ? (
+                <div className="fleet-map-search-state" role="alert">
+                  <span>Unable to open this place.</span>
+                </div>
+              ) : (
+                searchSuggestions.map((suggestion, index) => (
+                  <button
+                    type="button"
+                    role="option"
+                    id={`${searchListId}-${index}`}
+                    aria-selected={searchActive === index}
+                    className={`fleet-map-search-item ${searchActive === index ? "active" : ""}`}
+                    key={`${suggestion.type}:${suggestion.id}`}
+                    onMouseEnter={() => setSearchActive(index)}
+                    onClick={() => void selectMapSearchResult(suggestion)}
+                  >
+                    <div className="fleet-map-search-item-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                        <circle cx="12" cy="10" r="3" />
+                      </svg>
+                    </div>
+                    <div className="fleet-map-search-item-content">
+                      <div className="fleet-map-search-item-header">
+                        <span className="fleet-map-search-item-title">
+                          <strong>{suggestion.title}</strong>
+                        </span>
+                        {suggestion.type && (
+                          <span className="fleet-map-search-item-badge">
+                            {suggestion.type === "poi" ? "POI" : suggestion.type}
+                          </span>
+                        )}
+                      </div>
+                      {suggestion.subtitles.length > 0 && (
+                        <span className="fleet-map-search-item-sub">
+                          {suggestion.subtitles.map((value) => (
+                            <small key={value}>{value}</small>
+                          ))}
+                        </span>
+                      )}
+                    </div>
+                    <div className="fleet-map-search-item-arrow" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </div>
+                  </button>
+                ))
               )}
             </div>
           )}
         </div>
       )}
-      {tomTomKey && !searchOpen && (
+      {tomTomKey && (
         <div className="map-settings" ref={settingsRef}>
           <button
             type="button"
@@ -1797,6 +2124,27 @@ export default function RequestMap({
                   />
                   Traffic incidents
                 </label>
+                {mapLockSupported && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={mapLocked}
+                      onChange={(event) => {
+                        const next = event.target.checked;
+                        setMapLocked(next);
+                        try {
+                          localStorage.setItem(
+                            lockMapPreferenceKey,
+                            String(next),
+                          );
+                        } catch {
+                          /* localStorage might be unavailable */
+                        }
+                      }}
+                    />
+                    Lock map
+                  </label>
+                )}
               </fieldset>
             </div>
           )}

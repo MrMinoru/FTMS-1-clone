@@ -834,10 +834,11 @@ class GeofenceEventListView(APIView):
 
 class ActiveAttentionFilterSerializer(serializers.Serializer):
     source = serializers.ChoiceField(
-        choices=("TELEMETRY", "INSPECTION", "MAINTENANCE"), required=False
+        choices=("TELEMETRY", "INSPECTION", "MAINTENANCE", "EMERGENCY_SOS"), required=False
     )
     condition = serializers.ChoiceField(
         choices=(
+            "EMERGENCY_SOS",
             "STALE_TELEMETRY",
             "NO_TELEMETRY",
             "FAILED_INSPECTION",
@@ -1009,6 +1010,40 @@ def active_attention_items(now):
         vehicle__is_active=True, status__in=active_statuses
     ).select_related("vehicle", "inspection")
     items.extend(maintenance_attention_payload(record) for record in records)
+
+    active_sos = (
+        VehicleEmergencySOS.objects.filter(
+            vehicle__isnull=False,
+            vehicle__is_active=True,
+            status=VehicleEmergencySOS.Status.ACTIVE,
+        )
+        .select_related("vehicle", "device", "driver")
+        .order_by("-activated_at")
+    )
+    for sos in active_sos:
+        items.append(
+            {
+                "id": f"sos:{sos.pk}",
+                "condition": "EMERGENCY_SOS",
+                "source": "EMERGENCY_SOS",
+                "current_state": "ACTIVE",
+                "last_updated_at": sos.activated_at,
+                "vehicle": {
+                    "id": sos.vehicle.pk,
+                    "device_id": sos.device.device_id,
+                    "display_name": sos.vehicle.display_name,
+                    "plate_number": sos.vehicle.plate_number,
+                },
+                "details": {
+                    "sos_id": sos.pk,
+                    "source": sos.source,
+                    "activated_at": sos.activated_at,
+                    "driver_name": sos.driver.full_name if sos.driver else None,
+                    "device_id": sos.device.device_id,
+                },
+            }
+        )
+
     items.sort(
         key=lambda item: (
             item["last_updated_at"] is not None,

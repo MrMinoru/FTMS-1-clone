@@ -1,0 +1,56 @@
+/* ==========================================================================
+   Shared: workspace normalization
+   Density/drawer alignment across split-workspace modules.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 14403-14454 (split, nothing removed).
+   ========================================================================== */
+
+/* Normalize implemented modules to the Transport Requests visual density. */
+:is(
+  .vehicle-registry-page--workspace,
+  .drivers-page--workspace,
+  .fuel-analytics-page
+) {
+  width: 100%;
+  max-width: none;
+}
+
+/* Keep split-workspace vehicle registry drawer aligned. */
+@media (min-width: 768px) {
+  .vehicle-registry-workspace--drawer-open .vehicle-details-drawer {
+    position: fixed !important;
+    top: var(--app-navbar-height);
+    right: 0;
+    bottom: 0;
+    left: var(--sidebar-width);
+    width: auto;
+    height: auto;
+    max-height: none;
+  }
+
+  .vehicle-registry-workspace--drawer-open .vehicle-details-drawer {
+    /* Attach the drawer to the right edge of the 30% list panel so neither
+       pane covers the other. */
+    left: calc(var(--sidebar-width) + max(280px, 30vw - 0.3 * var(--sidebar-width)));
+    border-top: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .vehicle-registry-workspace--drawer-open .vehicle-details-drawer {
+    position: fixed !important;
+    top: var(--app-navbar-height);
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: auto;
+    max-height: none;
+  }
+}
+
+/* Modern, estimate-honest Fuel Analytics visualizations. */
+.fuel-trend-plot {
+  display: grid;
+  min-height: 0;
+  gap: 12px;
+}

@@ -11,7 +11,7 @@ export type VehicleIdentity = { id: number; device_id: string; display_name: str
 export type AttentionItem = {
   id: string;
   condition: string;
-  source: "TELEMETRY" | "INSPECTION" | "MAINTENANCE";
+  source: "TELEMETRY" | "INSPECTION" | "MAINTENANCE" | "EMERGENCY_SOS";
   current_state: string;
   last_updated_at: string | null;
   vehicle: VehicleIdentity;
@@ -89,3 +89,9 @@ export const getAlertVehicleOptions = (signal?: AbortSignal) =>
 
 export const getAlertGeofenceOptions = (signal?: AbortSignal) =>
   api<{ results: AlertGeofenceOption[] }>("/api/v1/fleet-live/geofences/", { signal });
+
+export const clearEmergencySOS = (deviceId: string) =>
+  api<{ status: string }>("/api/v1/sos/", {
+    method: "POST",
+    body: JSON.stringify({ device_id: deviceId, action: "CLEAR" }),
+  });

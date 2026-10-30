@@ -1,4 +1,15 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+  type RefObject,
+  FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Link,
   Redirect,
@@ -7,6 +18,75 @@ import {
   useHistory,
   useParams,
 } from "react-router-dom";
+import {
+  Activity,
+  Banknote,
+  Building2,
+  CalendarClock,
+  CalendarDays,
+  Camera,
+  Check,
+  ChevronDown,
+  Coins,
+  Factory,
+  Fuel,
+  Gauge,
+  Hash,
+  Palette,
+  Settings2,
+  Tag,
+  Wrench,
+  AlertCircle,
+  AlertTriangle,
+  Bike,
+  Briefcase,
+  Bus,
+  Car,
+  CheckCircle2,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  Cog,
+  Download,
+  Eye,
+  FileText,
+  Fingerprint,
+  FilterX,
+  History,
+  Inbox,
+  Info,
+  LayoutDashboard,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Plus,
+  Power,
+  Receipt,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Truck,
+  Upload,
+  Users,
+  Weight,
+  X,
+  XCircle,
+  type LucideIcon,
+  Armchair,
+  CalendarCheck,
+  CalendarX,
+  CircleDot,
+  Disc,
+  Droplets,
+  FileUp,
+  LifeBuoy,
+  Lightbulb,
+  Paperclip,
+  StickyNote,
+} from "lucide-react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import LiveVehicleMap from "../../components/LiveVehicleMap";
 import LoadingIndicator from "../../components/common/LoadingIndicator";
@@ -50,6 +130,246 @@ import {
 const canEdit = (role: Role) =>
   role === "FLEET_ADMIN" || role === "FLEET_MANAGER";
 
+const vehicleTypeIcon = (type: string): LucideIcon =>
+  /truck|pickup|lorry/i.test(type)
+    ? Truck
+    : /van|bus|shuttle/i.test(type)
+      ? Bus
+      : /motor|bike/i.test(type)
+        ? Bike
+        : Car;
+const inspectionIcon = (result: string): LucideIcon => {
+  const key = result.toLowerCase();
+  return key === "passed"
+    ? CheckCircle2
+    : key === "failed"
+      ? XCircle
+      : AlertTriangle;
+};
+const healthIcon = (health: string): LucideIcon => {
+  const key = health.toLowerCase();
+  return key === "current"
+    ? ShieldCheck
+    : key === "expiring_soon"
+      ? Clock
+      : key === "expired"
+        ? ShieldAlert
+        : Info;
+};
+const TAB_ICONS: Record<string, LucideIcon> = {
+  overview: LayoutDashboard,
+  acquisition: Receipt,
+  compliance: ShieldCheck,
+  inspections: ClipboardCheck,
+  documents: FileText,
+  activity: Activity,
+};
+/** Positions drawers to the right of the sidebar (same approach as Drivers). */
+function useContentLeft(active: boolean, anchor: RefObject<HTMLElement | null>) {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const host = anchor.current?.closest(".content") as HTMLElement | null;
+    if (!host) return;
+    const update = () =>
+      setLeft(Math.max(0, Math.round(host.getBoundingClientRect().left)));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(host);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [active, anchor]);
+  return left;
+}
+
+type DropdownOption = { value: string; label: string };
+
+/** Animated replacement for the native <select> (same behavior as Drivers). */
+function Dropdown({
+  options,
+  value,
+  defaultValue = "",
+  onChange,
+  icon: Icon,
+  name,
+  ariaLabel,
+  disabled = false,
+  className = "",
+}: {
+  options: DropdownOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  icon?: LucideIcon;
+  name?: string;
+  ariaLabel: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [up, setUp] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const timer = useRef<number | null>(null);
+  const selected = options.find((option) => option.value === current);
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === current),
+  );
+
+  const openMenu = () => {
+    if (disabled) return;
+    if (timer.current) window.clearTimeout(timer.current);
+    const rect = rootRef.current?.getBoundingClientRect();
+    setUp(!!rect && window.innerHeight - rect.bottom < 280 && rect.top > 280);
+    setActive(selectedIndex);
+    setClosing(false);
+    setOpen(true);
+  };
+  const closeMenu = () => {
+    if (!open) return;
+    setOpen(false);
+    setClosing(true);
+    timer.current = window.setTimeout(() => setClosing(false), 140);
+  };
+  const choose = (next: string) => {
+    setInner(next);
+    onChange?.(next);
+    closeMenu();
+  };
+
+  useEffect(
+    () => () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) closeMenu();
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    menuRef.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active, open]);
+
+  const onKeyDown = (event: ReactKeyboardEvent) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+        event.preventDefault();
+        openMenu();
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMenu();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((index) => Math.min(options.length - 1, index + 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((index) => Math.max(0, index - 1));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActive(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActive(options.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      if (options[active]) choose(options[active].value);
+    } else if (event.key === "Tab") {
+      closeMenu();
+    }
+  };
+
+  return (
+    <div
+      ref={rootRef}
+      className={`drv-dd${open ? " is-open" : ""}${up ? " drv-dd--up" : ""}${disabled ? " is-disabled" : ""} ${className}`}
+    >
+      {name && <input type="hidden" name={name} value={current} />}
+      <button
+        type="button"
+        className="drv-dd__trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        disabled={disabled}
+        onClick={() => (open ? closeMenu() : openMenu())}
+        onKeyDown={onKeyDown}
+      >
+        {Icon && <Icon size={15} className="drv-dd__icon" aria-hidden="true" />}
+        <span className="drv-dd__value">{selected?.label ?? ""}</span>
+        <ChevronDown size={15} className="drv-dd__chevron" aria-hidden="true" />
+      </button>
+      {(open || closing) && (
+        <ul
+          ref={menuRef}
+          className={`drv-dd__menu${closing ? " is-closing" : ""}`}
+          role="listbox"
+          aria-label={ariaLabel}
+        >
+          {options.map((option, index) => (
+            <li
+              key={option.value || "__all"}
+              role="option"
+              aria-selected={option.value === current}
+              className={`drv-dd__option${index === active ? " is-active" : ""}${option.value === current ? " is-selected" : ""}`}
+              style={{ animationDelay: `${Math.min(index, 8) * 14}ms` }}
+              onMouseEnter={() => setActive(index)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault();
+                choose(option.value);
+              }}
+            >
+              <span>{option.label}</span>
+              {option.value === current && <Check size={14} aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function VhField({
+  label,
+  icon: FieldIcon,
+  className = "",
+  children,
+}: {
+  label: string;
+  icon: LucideIcon;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`vh-field ${className}`}>
+      <span className="vh-field__label">
+        <FieldIcon size={12} aria-hidden="true" />
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 function VehicleList() {
   const { user } = useAuth();
   const canInspect = Boolean(user?.capabilities?.includes("INSPECTIONS.CREATE"));
@@ -67,6 +387,78 @@ function VehicleList() {
   >("overview");
   const [menuDeviceId, setMenuDeviceId] = useState("");
   const [creating, setCreating] = useState(false);
+  const pageRef = useRef<HTMLElement>(null);
+  const drawerLeft = useContentLeft(
+    creating || selectedDeviceId !== "",
+    pageRef,
+  );
+  const [menuPos, setMenuPos] = useState<{
+    top?: number;
+    bottom?: number;
+    right: number;
+    up: boolean;
+  } | null>(null);
+  const [menuClosing, setMenuClosing] = useState(false);
+  const menuTimer = useRef<number | null>(null);
+  const closeMenu = () => {
+    if (!menuDeviceId || menuClosing) return;
+    setMenuClosing(true);
+    menuTimer.current = window.setTimeout(() => {
+      setMenuDeviceId("");
+      setMenuClosing(false);
+    }, 130);
+  };
+  const toggleMenu = (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    deviceId: string,
+  ) => {
+    if (menuTimer.current) window.clearTimeout(menuTimer.current);
+    setMenuClosing(false);
+    if (menuDeviceId === deviceId) {
+      setMenuDeviceId("");
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    const up = window.innerHeight - rect.bottom < 240 && rect.top > 240;
+    setMenuPos({
+      right: Math.max(8, window.innerWidth - rect.right),
+      up,
+      ...(up
+        ? { bottom: window.innerHeight - rect.top + 6 }
+        : { top: rect.bottom + 6 }),
+    });
+    setMenuDeviceId(deviceId);
+  };
+  useEffect(
+    () => () => {
+      if (menuTimer.current) window.clearTimeout(menuTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!menuDeviceId) return;
+    const outside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest(".vh-menu") || target.closest(".vehicle-row-menu-toggle"))
+        return;
+      closeMenu();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenu();
+    };
+    const dismiss = () => setMenuDeviceId("");
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", escape);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuDeviceId, menuClosing]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [nextPageError, setNextPageError] = useState(false);
   const [statusBusy, setStatusBusy] = useState("");
@@ -298,107 +690,149 @@ function VehicleList() {
     observer.observe(target);
     return () => observer.disconnect();
   }, [loadMore, page?.next]);
+  const statusOptions: DropdownOption[] = [
+    { value: "", label: "All" },
+    { value: "true", label: "Active" },
+    { value: "false", label: "Inactive" },
+  ];
+  const typeOptions: DropdownOption[] = [
+    { value: "", label: "All" },
+    ...vehicleTypes.map((value) => ({ value, label: readableType(value) })),
+  ];
+  const menuVehicle = page?.results.find(
+    (item) => item.device_id === menuDeviceId,
+  );
+
   return (
     <>
       {ConfirmModalComponent}
-      <section className="vehicle-registry-page vehicle-registry-page--workspace">
-        <div className="vehicle-registry-header">
-          <div>
-            <p className="breadcrumb">Fleet &amp; Safety / Vehicles</p>
-            <h1>Vehicles</h1>
+      <section
+        ref={pageRef}
+        className="vehicle-registry-page vehicle-registry-page--workspace vh-page"
+      >
+        <div className="transport-sticky-header">
+          <div className="page-banner-sticky">
+            <header className="page-banner">
+              <div className="page-banner__icon">
+                <Car />
+              </div>
+              <div className="page-banner__text">
+                <p className="page-banner__crumb">Fleet &amp; Safety / Vehicles</p>
+                <h1 className="page-banner__title">Vehicles</h1>
+              </div>
+              {user?.role === "FLEET_ADMIN" && (
+                <button
+                  type="button"
+                  className="btn btn-primary drivers-add-btn"
+                  onClick={() => {
+                    setSelectedDeviceId("");
+                    setCreating(true);
+                  }}
+                >
+                  + Add Vehicle
+                </button>
+              )}
+            </header>
           </div>
-          {user?.role === "FLEET_ADMIN" && (
-            <button
-              type="button"
-              className="btn-action--filled vehicle-add-button"
-              onClick={() => {
-                setSelectedDeviceId("");
-                setCreating(true);
-              }}
-            >
-              + Add Vehicle
-            </button>
-          )}
         </div>
-        <div className="vehicle-toolbar">
-          <div className="vehicle-toolbar-primary">
-            <label className="vehicle-search">
-              Search vehicles
+        <div className="vh-toolbar">
+          <VhField label="Search vehicles" icon={Search} className="vh-search">
+            <span className="vh-control">
+              <Search size={15} aria-hidden="true" />
               <input
+                className="form-control"
                 aria-label="Search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Name, device ID, plate, VIN, supplier or PO"
               />
-            </label>
-            <div className="vehicle-toolbar-actions">
-              <button
-                type="button"
-                className="btn-action--filled"
-                disabled={!page?.results.length}
-                onClick={exportLoadedVehicles}
-              >
-                Export Loaded Vehicles
-              </button>
-            </div>
-          </div>
-          <div className="vehicle-toolbar-filters">
-            <label>
-              Status
-              <select
-                name="is_active"
-                value={activeFilter}
-                onChange={(event) =>
-                  updateFilters(event.target.value, typeFilter)
-                }
-              >
-                <option value="">All</option>
-                <option value="true">Active</option>
-                <option value="false">Inactive</option>
-              </select>
-            </label>
-            <label>
-              Vehicle Type
-              <select
-                name="vehicle_type"
-                value={typeFilter}
-                onChange={(event) =>
-                  updateFilters(activeFilter, event.target.value)
-                }
-              >
-                <option value="">All</option>
-                {vehicleTypes.map((value) => (
-                  <option key={value} value={value}>
-                    {readableType(value)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+              {search && (
+                <button
+                  type="button"
+                  className="vh-control__clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </span>
+          </VhField>
+          <VhField label="Status" icon={Activity}>
+            <Dropdown
+              ariaLabel="Status"
+              icon={Activity}
+              options={statusOptions}
+              value={activeFilter}
+              onChange={(next) => updateFilters(next, typeFilter)}
+            />
+          </VhField>
+          <VhField label="Vehicle Type" icon={Car}>
+            <Dropdown
+              ariaLabel="Vehicle Type"
+              icon={Car}
+              options={typeOptions}
+              value={typeFilter}
+              onChange={(next) => updateFilters(activeFilter, next)}
+            />
+          </VhField>
+          {(search || activeFilter || typeFilter) && (
+            <button
+              type="button"
+              className="vh-reset"
+              onClick={() => {
+                setSearch("");
+                updateFilters("", "");
+              }}
+            >
+              <FilterX size={14} aria-hidden="true" />
+              Reset
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary vh-export"
+            disabled={!page?.results.length}
+            onClick={exportLoadedVehicles}
+          >
+            <Download size={14} aria-hidden="true" />
+            Export Loaded Vehicles
+          </button>
         </div>
         {statusError && (
-          <p role="alert" className="message message--error">
+          <p role="alert" className="message message--error vh-alert">
+            <AlertCircle size={16} aria-hidden="true" />
             {statusError}
           </p>
         )}
         <div
-          className={`vehicle-registry-workspace${selectedVehicle ? " vehicle-registry-workspace--drawer-open" : ""}`}
+          className="vehicle-registry-workspace"
         >
           <div className="vehicle-registry-list-panel">
-            <div ref={tableWrapRef} className="vehicle-table-wrap">
-              <table className="vehicle-table">
+            <div className="vh-list-head">
+              <strong>
+                <Car size={15} aria-hidden="true" />
+                Vehicle registry
+              </strong>
+              <span>
+                <Info size={12} aria-hidden="true" />
+                Select a vehicle to open its record
+              </span>
+            </div>
+            <div ref={tableWrapRef} className="vehicle-table-wrap table-responsive">
+              <table className="vehicle-table table">
                 <thead>
                   <tr>
-                    <th scope="col">Vehicle</th>
-                    <th scope="col">Plate</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Make / Model</th>
-                    <th scope="col">Capacity</th>
-                    <th scope="col">Inspection</th>
-                    <th scope="col">Compliance Records</th>
-                    <th scope="col">Documents</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col"><span className="vh-th"><Car size={12} aria-hidden="true" />Vehicle</span></th>
+                    <th scope="col"><span className="vh-th"><Fingerprint size={12} aria-hidden="true" />Plate</span></th>
+                    <th scope="col"><span className="vh-th"><Truck size={12} aria-hidden="true" />Type</span></th>
+                    <th scope="col"><span className="vh-th"><Cog size={12} aria-hidden="true" />Make / Model</span></th>
+                    <th scope="col"><span className="vh-th"><Users size={12} aria-hidden="true" />Capacity</span></th>
+                    <th scope="col"><span className="vh-th"><ClipboardCheck size={12} aria-hidden="true" />Inspection</span></th>
+                    <th scope="col"><span className="vh-th"><ShieldCheck size={12} aria-hidden="true" />Compliance Records</span></th>
+                    <th scope="col"><span className="vh-th"><FileText size={12} aria-hidden="true" />Documents</span></th>
+                    <th scope="col"><span className="vh-th"><Activity size={12} aria-hidden="true" />Status</span></th>
+                    <th scope="col"><span className="vh-th"><MoreVertical size={12} aria-hidden="true" />Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -418,191 +852,169 @@ function VehicleList() {
                         colSpan={10}
                         className="vehicle-table-state vehicle-table-state--error"
                       >
-                        <span role="alert">Unable to load vehicles.</span>
+                        <div className="vh-state vh-state--danger">
+                          <span className="vh-state__icon">
+                            <AlertCircle size={22} aria-hidden="true" />
+                          </span>
+                          <strong role="alert">Unable to load vehicles.</strong>
+                          <p>Check your connection and try again.</p>
+                        </div>
                       </td>
                     </tr>
                   )}
                   {page?.results.length === 0 && (
                     <tr>
                       <td colSpan={10} className="vehicle-table-state">
-                        No vehicles match these filters.
-                      </td>
-                    </tr>
-                  )}
-                  {page?.results.map((vehicle, index) => (
-                    <tr
-                      key={vehicle.device_id}
-                      className={
-                        selectedDeviceId === vehicle.device_id
-                          ? "selected"
-                          : undefined
-                      }
-                    >
-                      <td>
-                        <button
-                          type="button"
-                          className="vehicle-table-name"
-                          onClick={() => openDrawer(vehicle.device_id)}
-                        >
-                          {vehicle.display_name}
-                        </button>
-                        <small>{vehicle.device_id}</small>
-                      </td>
-                      <td>{vehicle.plate_number}</td>
-                      <td>{readableType(vehicle.vehicle_type)}</td>
-                      <td>
-                        {makeModel(vehicle) || (
-                          <span className="vehicle-table-unavailable">
-                            Unavailable
+                        <div className="vh-state">
+                          <span className="vh-state__icon">
+                            <Inbox size={22} aria-hidden="true" />
                           </span>
-                        )}
-                        {vehicle.model_year && (
-                          <small>{vehicle.model_year}</small>
-                        )}
-                      </td>
-                      <td>
-                        <span>Pax: {vehicle.passenger_capacity ?? "—"}</span>
-                        <small>
-                          Payload:{" "}
-                          {vehicle.payload_capacity_kg
-                            ? `${vehicle.payload_capacity_kg} kg`
-                            : "—"}
-                        </small>
-                      </td>
-                      <td>
-                        {vehicle.latest_inspection ? (
-                          <>
-                            <span
-                              className={`inspection-result inspection-result--${vehicle.latest_inspection.result.toLowerCase()}`}
-                            >
-                              {humanize(vehicle.latest_inspection.result)}
-                            </span>
-                            <small>
-                              {new Date(
-                                `${vehicle.latest_inspection.inspection_date}T00:00:00`,
-                              ).toLocaleDateString()}
-                            </small>
-                          </>
-                        ) : (
-                          <span className="vehicle-table-unavailable">
-                            No inspections
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`document-health document-health--${vehicle.document_health.toLowerCase()}`}
-                          title="Based only on compliance records stored in FTMS"
-                        >
-                          {humanize(vehicle.document_health)}
-                        </span>
-                      </td>
-                      <td>
-                        {vehicle.document_count ? (
-                          `${vehicle.document_count} doc${vehicle.document_count === 1 ? "" : "s"}`
-                        ) : (
-                          <span className="vehicle-table-unavailable">
-                            No documents
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <StatusBadge
-                          status={vehicle.is_active ? "active" : "inactive"}
-                          tone={
-                            vehicleStatusTone[
-                              vehicle.is_active ? "active" : "inactive"
-                            ]
-                          }
-                        />
-                      </td>
-                      <td>
-                        <div className="vehicle-row-menu">
-                          <button
-                            type="button"
-                            className="vehicle-row-menu-toggle"
-                            aria-label={`More actions for ${vehicle.display_name}`}
-                            aria-haspopup="menu"
-                            aria-expanded={menuDeviceId === vehicle.device_id}
-                            onClick={() =>
-                              setMenuDeviceId((current) =>
-                                current === vehicle.device_id
-                                  ? ""
-                                  : vehicle.device_id,
-                              )
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === "Escape") setMenuDeviceId("");
-                            }}
-                          >
-                            ⋮
-                          </button>
-                          {menuDeviceId === vehicle.device_id && (
-                            <div
-                              role="menu"
-                              className={`vehicle-row-menu-popover${index === page.results.length - 1 ? " vehicle-row-menu-popover--above" : ""}`}
-                            >
-                              <button
-                                role="menuitem"
-                                type="button"
-                                onClick={() => openDrawer(vehicle.device_id)}
-                              >
-                                View vehicle
-                              </button>
-                              {user && canEdit(user.role) && (
-                                <>
-                                  <button
-                                    role="menuitem"
-                                    type="button"
-                                    onClick={() =>
-                                      openDrawer(vehicle.device_id, "edit")
-                                    }
-                                  >
-                                    Edit vehicle
-                                  </button>
-                                  <button
-                                    role="menuitem"
-                                    type="button"
-                                    onClick={() =>
-                                      openDrawer(vehicle.device_id, "documents")
-                                    }
-                                  >
-                                    Upload document
-                                  </button>
-                                </>
-                              )}
-                              {canInspect && (
-                                <button
-                                  role="menuitem"
-                                  type="button"
-                                  onClick={() => openDrawer(vehicle.device_id, "add")}
-                                >
-                                  Add inspection
-                                </button>
-                              )}
-                              {user?.role === "FLEET_ADMIN" && (
-                                <button
-                                  role="menuitem"
-                                  type="button"
-                                  disabled={Boolean(statusBusy)}
-                                  onClick={() => {
-                                    setMenuDeviceId("");
-                                    void toggleStatus(vehicle);
-                                  }}
-                                >
-                                  {statusBusy === vehicle.device_id
-                                    ? "Updating…"
-                                    : vehicle.is_active
-                                      ? "Deactivate"
-                                      : "Reactivate"}
-                                </button>
-                              )}
-                            </div>
-                          )}
+                          <strong>No vehicles match these filters.</strong>
+                          <p>Try changing or resetting the filters.</p>
                         </div>
                       </td>
                     </tr>
-                  ))}
+                  )}
+                  {page?.results.map((vehicle, index) => {
+                    const TypeIcon = vehicleTypeIcon(vehicle.vehicle_type);
+                    const InspIcon = vehicle.latest_inspection
+                      ? inspectionIcon(vehicle.latest_inspection.result)
+                      : null;
+                    const HealthIcon = healthIcon(vehicle.document_health);
+                    return (
+                      <tr
+                        key={vehicle.device_id}
+                        className={`vh-row${selectedDeviceId === vehicle.device_id ? " selected" : ""}`}
+                        style={
+                          { "--i": Math.min(index, 12) } as CSSProperties
+                        }
+                      >
+                        <td>
+                          <div className="vh-vehicle">
+                            <span
+                              className={`vh-vehicle__icon vh-vehicle__icon--${vehicle.is_active ? "active" : "inactive"}`}
+                            >
+                              <TypeIcon size={18} aria-hidden="true" />
+                            </span>
+                            <div className="vh-vehicle__text">
+                              <button
+                                type="button"
+                                className="btn btn-outline-secondary vehicle-table-name"
+                                onClick={() => openDrawer(vehicle.device_id)}
+                              >
+                                {vehicle.display_name}
+                              </button>
+                              <small>{vehicle.device_id}</small>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span className="vh-plate">{vehicle.plate_number}</span>
+                        </td>
+                        <td>
+                          <span className="vh-type">
+                            {readableType(vehicle.vehicle_type)}
+                          </span>
+                        </td>
+                        <td>
+                          {makeModel(vehicle) || (
+                            <span className="vehicle-table-unavailable">
+                              Unavailable
+                            </span>
+                          )}
+                          {vehicle.model_year && (
+                            <small>{vehicle.model_year}</small>
+                          )}
+                        </td>
+                        <td>
+                          <span className="vh-cap">
+                            <Users size={13} aria-hidden="true" />
+                            <span>Pax: {vehicle.passenger_capacity ?? "—"}</span>
+                          </span>
+                          <span className="vh-cap vh-cap--sub">
+                            <Weight size={13} aria-hidden="true" />
+                            <span>
+                              Payload:{" "}
+                              {vehicle.payload_capacity_kg
+                                ? `${vehicle.payload_capacity_kg} kg`
+                                : "—"}
+                            </span>
+                          </span>
+                        </td>
+                        <td>
+                          {vehicle.latest_inspection && InspIcon ? (
+                            <>
+                              <span
+                                className={`inspection-result inspection-result--${vehicle.latest_inspection.result.toLowerCase()}`}
+                              >
+                                <InspIcon size={13} aria-hidden="true" />
+                                {humanize(vehicle.latest_inspection.result)}
+                              </span>
+                              <small>
+                                {new Date(
+                                  `${vehicle.latest_inspection.inspection_date}T00:00:00`,
+                                ).toLocaleDateString()}
+                              </small>
+                            </>
+                          ) : (
+                            <span className="vehicle-table-unavailable">
+                              No inspections
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`document-health document-health--${vehicle.document_health.toLowerCase()}`}
+                            title="Based only on compliance records stored in FTMS"
+                          >
+                            <HealthIcon size={13} aria-hidden="true" />
+                            {humanize(vehicle.document_health)}
+                          </span>
+                        </td>
+                        <td>
+                          {vehicle.document_count ? (
+                            <span className="vh-docs">
+                              <FileText size={13} aria-hidden="true" />
+                              {`${vehicle.document_count} doc${vehicle.document_count === 1 ? "" : "s"}`}
+                            </span>
+                          ) : (
+                            <span className="vehicle-table-unavailable">
+                              No documents
+                            </span>
+                          )}
+                        </td>
+                        <td>
+                          <StatusBadge
+                            status={vehicle.is_active ? "active" : "inactive"}
+                            tone={
+                              vehicleStatusTone[
+                                vehicle.is_active ? "active" : "inactive"
+                              ]
+                            }
+                          />
+                        </td>
+                        <td>
+                          <div className="vehicle-row-menu">
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary vehicle-row-menu-toggle"
+                              aria-label={`More actions for ${vehicle.display_name}`}
+                              aria-haspopup="menu"
+                              aria-expanded={menuDeviceId === vehicle.device_id}
+                              onClick={(event) =>
+                                toggleMenu(event, vehicle.device_id)
+                              }
+                              onKeyDown={(event) => {
+                                if (event.key === "Escape") closeMenu();
+                              }}
+                            >
+                              <MoreVertical size={16} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
               <div ref={loadMoreRef} className="vehicle-load-more-sentinel">
@@ -617,9 +1029,10 @@ function VehicleList() {
                     <span role="alert">Unable to load more vehicles.</span>
                     <button
                       type="button"
-                      className="btn-cancel"
+                      className="btn btn-outline-secondary"
                       onClick={loadMore}
                     >
+                      <RefreshCw size={12} aria-hidden="true" />
                       Retry
                     </button>
                   </>
@@ -628,33 +1041,46 @@ function VehicleList() {
             </div>
             {page && (
               <div className="vehicle-pagination vehicle-list-summary">
-                <span>
+                <span className="vh-summary">
+                  <Car size={13} aria-hidden="true" />
                   {page.count} vehicle{page.count === 1 ? "" : "s"}
                 </span>
               </div>
             )}
           </div>
-          {selectedVehicle &&
-            (drawerMode === "edit" ? (
+        </div>
+        {selectedVehicle && (
+          <div
+            className="vh-backdrop"
+            style={{ left: drawerLeft }}
+            onMouseDown={(event) => {
+              if (drawerMode !== "edit" && event.target === event.currentTarget)
+                setSelectedDeviceId("");
+            }}
+          >
+            {drawerMode === "edit" ? (
               <aside
-                className="vehicle-details-drawer vehicle-edit-drawer"
+                className="vehicle-details-drawer vehicle-edit-drawer vh-drawer"
                 role="dialog"
                 aria-modal="true"
                 aria-label={`Edit ${selectedVehicle.display_name}`}
               >
                 <header>
-                  <div>
+                  <span className="vh-drawer__icon" style={{ color: "#fffaf4" }}>
+                    <Pencil size={20} color="#fffaf4" aria-hidden="true" />
+                  </span>
+                  <div className="vh-drawer__title">
                     <small>Vehicle record</small>
                     <h2>Edit Vehicle</h2>
                     <span>{selectedVehicle.device_id}</span>
                   </div>
                   <button
                     type="button"
-                    className="btn-cancel"
+                    className="btn btn-outline-secondary vh-drawer__close"
                     aria-label="Close Edit Vehicle"
                     onClick={() => setSelectedDeviceId("")}
                   >
-                    ×
+                    <X size={18} aria-hidden="true" />
                   </button>
                 </header>
                 <div className="vehicle-drawer-body">
@@ -707,28 +1133,32 @@ function VehicleList() {
                 onClose={() => setSelectedDeviceId("")}
                 onToggle={() => void toggleStatus(selectedVehicle)}
               />
-            ))}
-        </div>
+            )}
+          </div>
+        )}
         {creating && (
-          <div className="vehicle-create-backdrop">
+          <div className="vh-backdrop" style={{ left: drawerLeft }}>
             <aside
-              className="vehicle-details-drawer vehicle-create-drawer"
+              className="vehicle-details-drawer vehicle-create-drawer vh-drawer"
               role="dialog"
               aria-modal="true"
               aria-label="Add Vehicle"
             >
               <header>
-                <div>
-                  <small>Fleet registry</small>
+                <span className="vh-drawer__icon" style={{ color: "#fffaf4" }}>
+                  <Plus size={20} color="#fffaf4" aria-hidden="true" />
+                </span>
+                <div className="vh-drawer__title">
                   <h2>Add Vehicle</h2>
+                  <small>Register a vehicle and its compliance records.</small>
                 </div>
                 <button
                   type="button"
-                  className="btn-cancel"
+                  className="btn btn-outline-secondary vh-drawer__close"
                   aria-label="Close Add Vehicle"
                   onClick={() => setCreating(false)}
                 >
-                  ×
+                  <X size={18} aria-hidden="true" />
                 </button>
               </header>
               <div className="vehicle-drawer-body">
@@ -755,6 +1185,87 @@ function VehicleList() {
           </div>
         )}
       </section>
+      {menuVehicle &&
+        menuPos &&
+        createPortal(
+          <div
+            role="menu"
+            className={`vh-menu${menuPos.up ? " vh-menu--up" : ""}${menuClosing ? " is-closing" : ""}`}
+            style={{
+              top: menuPos.top,
+              bottom: menuPos.bottom,
+              right: menuPos.right,
+            }}
+          >
+            <button
+              className="vh-menu__item"
+              role="menuitem"
+              type="button"
+              style={{ animationDelay: "0ms" }}
+              onClick={() => openDrawer(menuVehicle.device_id)}
+            >
+              <Eye size={14} aria-hidden="true" />
+              View vehicle
+            </button>
+            {user && canEdit(user.role) && (
+              <>
+                <button
+                  className="vh-menu__item"
+                  role="menuitem"
+                  type="button"
+                  style={{ animationDelay: "14ms" }}
+                  onClick={() => openDrawer(menuVehicle.device_id, "edit")}
+                >
+                  <Pencil size={14} aria-hidden="true" />
+                  Edit vehicle
+                </button>
+                <button
+                  className="vh-menu__item"
+                  role="menuitem"
+                  type="button"
+                  style={{ animationDelay: "28ms" }}
+                  onClick={() => openDrawer(menuVehicle.device_id, "documents")}
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  Upload document
+                </button>
+              </>
+            )}
+            {canInspect && (
+              <button
+                className="vh-menu__item"
+                role="menuitem"
+                type="button"
+                style={{ animationDelay: "42ms" }}
+                onClick={() => openDrawer(menuVehicle.device_id, "add")}
+              >
+                <ClipboardCheck size={14} aria-hidden="true" />
+                Add inspection
+              </button>
+            )}
+            {user?.role === "FLEET_ADMIN" && (
+              <button
+                className={`vh-menu__item${menuVehicle.is_active ? " vh-menu__item--danger" : ""}`}
+                role="menuitem"
+                type="button"
+                style={{ animationDelay: "56ms" }}
+                disabled={Boolean(statusBusy)}
+                onClick={() => {
+                  setMenuDeviceId("");
+                  void toggleStatus(menuVehicle);
+                }}
+              >
+                <Power size={14} aria-hidden="true" />
+                {statusBusy === menuVehicle.device_id
+                  ? "Updating…"
+                  : menuVehicle.is_active
+                    ? "Deactivate"
+                    : "Reactivate"}
+              </button>
+            )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -841,12 +1352,18 @@ export function VehicleDrawer({
   };
   return (
     <aside
-      className="vehicle-details-drawer"
+      className="vehicle-details-drawer vh-drawer"
       role="dialog"
       aria-labelledby="vehicle-drawer-title"
     >
       <header>
-        <div>
+        <span className="vh-drawer__icon" style={{ color: "#fffaf4" }}>
+          {(() => {
+            const HeaderIcon = vehicleTypeIcon(vehicle.vehicle_type);
+            return <HeaderIcon size={22} color="#fffaf4" aria-hidden="true" />;
+          })()}
+        </span>
+        <div className="vh-drawer__title">
           <small>Vehicle record</small>
           <h2 id="vehicle-drawer-title">{vehicle.display_name}</h2>
           <span>{vehicle.device_id}</span>
@@ -854,11 +1371,11 @@ export function VehicleDrawer({
         <button
           ref={closeRef}
           type="button"
-          className="btn-cancel"
+          className="btn btn-outline-secondary vh-drawer__close"
           aria-label="Close vehicle details"
           onClick={onClose}
         >
-          ×
+          <X size={18} aria-hidden="true" />
         </button>
       </header>
       <div className="nav nav-pills vehicle-tabs" role="tablist">
@@ -880,15 +1397,19 @@ export function VehicleDrawer({
             aria-selected={tab === item}
             onClick={() => selectTab(item)}
           >
+            {(() => {
+              const TabIcon = TAB_ICONS[item];
+              return <TabIcon size={14} aria-hidden="true" />;
+            })()}
             {humanize(item)}
           </button>
         ))}
       </div>
-      <div className="vehicle-drawer-body">
+      <div className="vehicle-drawer-body" key={tab}>
         {tab === "overview" && (
           <>
             <section>
-              <h3>Registry</h3>
+              <h3><span className="vh-h3-icon"><ClipboardList size={13} aria-hidden="true" /></span>Registry</h3>
               <dl>
                 <div>
                   <dt>Display Name</dt>
@@ -918,7 +1439,7 @@ export function VehicleDrawer({
               </dl>
             </section>
             <section>
-              <h3>Identity</h3>
+              <h3><span className="vh-h3-icon"><Fingerprint size={13} aria-hidden="true" /></span>Identity</h3>
               <dl>
                 <div className="wide">
                   <dt>Device ID</dt>
@@ -939,7 +1460,7 @@ export function VehicleDrawer({
               </dl>
             </section>
             <section>
-              <h3>Specifications</h3>
+              <h3><span className="vh-h3-icon"><Cog size={13} aria-hidden="true" /></span>Specifications</h3>
               <dl>
                 <div>
                   <dt>Manufacturer</dt>
@@ -1002,7 +1523,7 @@ export function VehicleDrawer({
               </dl>
             </section>
             <section>
-              <h3>Record</h3>
+              <h3><span className="vh-h3-icon"><History size={13} aria-hidden="true" /></span>Record</h3>
               <dl>
                 <div>
                   <dt>Created At</dt>
@@ -1018,7 +1539,7 @@ export function VehicleDrawer({
         )}
         {tab === "acquisition" && (
           <section>
-            <h3>Ownership &amp; Acquisition</h3>
+            <h3><span className="vh-h3-icon"><Briefcase size={13} aria-hidden="true" /></span>Ownership &amp; Acquisition</h3>
             <dl>
               <div>
                 <dt>Ownership Type</dt>
@@ -1066,7 +1587,7 @@ export function VehicleDrawer({
         {tab === "compliance" && (
           <>
             <section>
-              <h3>Compliance Records</h3>
+              <h3><span className="vh-h3-icon"><ShieldCheck size={13} aria-hidden="true" /></span>Compliance Records</h3>
               <dl>
                 <div>
                   <dt>Document Health</dt>
@@ -1122,7 +1643,7 @@ export function VehicleDrawer({
                   {canInspect && (
                     <button
                       type="button"
-                      className="btn-action--filled"
+                      className="btn btn-primary"
                       onClick={() => setAdding(true)}
                     >
                       + Add Inspection
@@ -1183,7 +1704,7 @@ export function VehicleDrawer({
                           </div>
                           <button
                             type="button"
-                            className="btn-filter"
+                            className="btn btn-outline-secondary"
                             onClick={() => setInspectionDetail(inspection)}
                           >
                             View Inspection
@@ -1204,7 +1725,7 @@ export function VehicleDrawer({
                     <div>
                       <button
                         type="button"
-                        className="btn-filter"
+                        className="btn btn-outline-secondary"
                         disabled={!inspectionPage.previous}
                         onClick={() =>
                           changeInspectionPage(inspectionPage.previous!)
@@ -1214,7 +1735,7 @@ export function VehicleDrawer({
                       </button>
                       <button
                         type="button"
-                        className="btn-filter"
+                        className="btn btn-outline-secondary"
                         disabled={!inspectionPage.next}
                         onClick={() =>
                           changeInspectionPage(inspectionPage.next!)
@@ -1234,7 +1755,7 @@ export function VehicleDrawer({
         )}
         {tab === "activity" && (
           <section>
-            <h3>Registry Activity</h3>
+            <h3><span className="vh-h3-icon"><Activity size={13} aria-hidden="true" /></span>Registry Activity</h3>
             <div className="vehicle-activity">
               <p>
                 <strong>Vehicle created</strong>
@@ -1252,31 +1773,34 @@ export function VehicleDrawer({
         {role && canEdit(role) && (
             <button
               type="button"
-              className="btn-action--filled"
+              className="btn btn-primary"
               onClick={onEdit}
             >
+              <Pencil size={13} aria-hidden="true" />
               Edit
             </button>
         )}
         {canInspect && tab === "overview" && (
               <button
                 type="button"
-                className="btn-action--filled"
+                className="btn btn-primary"
                 onClick={() => {
                   setTab("inspections");
                   setAdding(true);
                 }}
               >
+                <ClipboardCheck size={13} aria-hidden="true" />
                 Add Inspection
               </button>
         )}
         {role === "FLEET_ADMIN" && (
           <button
             type="button"
-            className="btn-action--filled"
+            className="btn btn-primary"
             disabled={busy}
             onClick={onToggle}
           >
+            <Power size={13} aria-hidden="true" />
             {busy
               ? "Updating…"
               : vehicle.is_active
@@ -1351,19 +1875,26 @@ function VehicleDocuments({
     return (
       <form className="vehicle-document-form" onSubmit={submit}>
         <header>
-          <strong>Upload document</strong>
+          <strong>
+            <span className="vh-form-title-icon">
+              <FileUp size={15} aria-hidden="true" />
+            </span>
+            Upload document
+          </strong>
           <button
             type="button"
-            className="btn-cancel"
+            className="btn btn-outline-secondary"
             aria-label="Cancel document upload"
             onClick={() => setUploading(false)}
           >
             ×
           </button>
         </header>
-        <label>
-          Document Type
-          <select name="document_type" required defaultValue="">
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Document Type</span>
+          <span className="vh-ff__control">
+            <Tag size={14} aria-hidden="true" />
+          <select className="form-select" name="document_type" required defaultValue="">
             <option value="" disabled>
               Select type
             </option>
@@ -1373,33 +1904,52 @@ function VehicleDocuments({
               </option>
             ))}
           </select>
+          </span>
         </label>
-        <label>
-          Title
-          <input name="title" required />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Title</span>
+          <span className="vh-ff__control">
+            <FileText size={14} aria-hidden="true" />
+          <input className="form-control" name="title" required />
+          </span>
         </label>
-        <label>
-          Reference Number
-          <input name="reference_number" />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Reference Number</span>
+          <span className="vh-ff__control">
+            <Hash size={14} aria-hidden="true" />
+          <input className="form-control" name="reference_number" />
+          </span>
         </label>
-        <label>
-          Issuer / Provider
-          <input name="issuer_name" />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Issuer / Provider</span>
+          <span className="vh-ff__control">
+            <Building2 size={14} aria-hidden="true" />
+          <input className="form-control" name="issuer_name" />
+          </span>
         </label>
-        <label>
-          Issued Date
-          <input name="issued_date" type="date" />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Issued Date</span>
+          <span className="vh-ff__control">
+            <CalendarDays size={14} aria-hidden="true" />
+          <input className="form-control" name="issued_date" type="date" />
+          </span>
         </label>
-        <label>
-          Effective Date
-          <input name="effective_date" type="date" />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Effective Date</span>
+          <span className="vh-ff__control">
+            <CalendarCheck size={14} aria-hidden="true" />
+          <input className="form-control" name="effective_date" type="date" />
+          </span>
         </label>
-        <label>
-          Expiry Date
-          <input name="expiry_date" type="date" />
+        <label className="form-label vh-ff">
+          <span className="vh-ff__label">Expiry Date</span>
+          <span className="vh-ff__control">
+            <CalendarX size={14} aria-hidden="true" />
+          <input className="form-control" name="expiry_date" type="date" />
+          </span>
         </label>
-        <label className="wide">
-          File
+        <label className="wide vh-ff">
+          <span className="vh-ff__label vh-ff__label--icon"><Paperclip size={13} aria-hidden="true" />File</span>
           <input
             name="file"
             type="file"
@@ -1415,12 +1965,14 @@ function VehicleDocuments({
         <footer>
           <button
             type="button"
-            className="btn-cancel"
+            className="btn btn-outline-secondary"
             onClick={() => setUploading(false)}
           >
+            <X size={14} aria-hidden="true" />
             Cancel
           </button>
-          <button className="btn-action--filled" disabled={busy}>
+          <button className="btn btn-primary" disabled={busy}>
+            <Upload size={14} aria-hidden="true" />
             {busy ? "Uploading…" : "Upload Document"}
           </button>
         </footer>
@@ -1447,7 +1999,7 @@ function VehicleDocuments({
         {role && canEdit(role) && (
           <button
             type="button"
-            className="btn-action--filled"
+            className="btn btn-primary"
             onClick={() => setUploading(true)}
           >
             + Upload Document
@@ -1499,7 +2051,7 @@ function VehicleDocuments({
                 )}
               </div>
               <a
-                className="button btn-filter"
+                className="button btn btn-outline-secondary"
                 href={`${apiBaseUrl}${document.download_url}`}
                 target="_blank"
                 rel="noreferrer"
@@ -1518,7 +2070,7 @@ function VehicleDocuments({
           <div>
             <button
               type="button"
-              className="btn-filter"
+              className="btn btn-outline-secondary"
               disabled={!page.previous}
               onClick={() => changePage(page.previous!)}
             >
@@ -1526,7 +2078,7 @@ function VehicleDocuments({
             </button>
             <button
               type="button"
-              className="btn-filter"
+              className="btn btn-outline-secondary"
               disabled={!page.next}
               onClick={() => changePage(page.next!)}
             >
@@ -1538,6 +2090,17 @@ function VehicleDocuments({
     </>
   );
 }
+
+
+const conditionIcons: Record<string, LucideIcon> = {
+  exterior: Car,
+  interior: Armchair,
+  tires: CircleDot,
+  lights: Lightbulb,
+  brakes: Disc,
+  fluids: Droplets,
+  safety_equipment: LifeBuoy,
+};
 
 function InspectionForm({
   vehicle,
@@ -1595,25 +2158,33 @@ function InspectionForm({
     <form className="inspection-form" onSubmit={submit}>
       <header>
         <div>
-          <small>New inspection</small>
+          <small>
+            <ClipboardCheck size={11} aria-hidden="true" />
+            New inspection
+          </small>
           <strong>{vehicle.display_name}</strong>
         </div>
         <button
           type="button"
-          className="btn-cancel"
+          className="btn btn-outline-secondary"
           aria-label="Cancel inspection"
           onClick={onCancel}
         >
           ×
         </button>
       </header>
-      <label>
-        Inspection Date
-        <input name="inspection_date" type="date" required />
+      <label className="form-label vh-ff">
+        <span className="vh-ff__label">Inspection Date</span>
+        <span className="vh-ff__control">
+          <CalendarDays size={14} aria-hidden="true" />
+        <input className="form-control" name="inspection_date" type="date" required />
+        </span>
       </label>
-      <label>
-        Inspection Type
-        <select name="inspection_type" required defaultValue="">
+      <label className="form-label vh-ff">
+        <span className="vh-ff__label">Inspection Type</span>
+        <span className="vh-ff__control">
+          <ClipboardList size={14} aria-hidden="true" />
+        <select className="form-select" name="inspection_type" required defaultValue="">
           <option value="" disabled>
             Select type
           </option>
@@ -1623,10 +2194,13 @@ function InspectionForm({
             </option>
           ))}
         </select>
+        </span>
       </label>
-      <label>
-        Result
-        <select name="result" required defaultValue="">
+      <label className="form-label vh-ff">
+        <span className="vh-ff__label">Result</span>
+        <span className="vh-ff__control">
+          <CheckCircle2 size={14} aria-hidden="true" />
+        <select className="form-select" name="result" required defaultValue="">
           <option value="" disabled>
             Select result
           </option>
@@ -1636,17 +2210,24 @@ function InspectionForm({
             </option>
           ))}
         </select>
+        </span>
       </label>
-      <label>
-        Odometer (km)
-        <input name="odometer_km" type="number" min="0" />
+      <label className="form-label vh-ff">
+        <span className="vh-ff__label">Odometer (km)</span>
+        <span className="vh-ff__control">
+          <Gauge size={14} aria-hidden="true" />
+        <input className="form-control" name="odometer_km" type="number" min="0" />
+        </span>
       </label>
-      <label>
-        Fuel Level (%)
-        <input name="fuel_level_percent" type="number" min="0" max="100" />
+      <label className="form-label vh-ff">
+        <span className="vh-ff__label">Fuel Level (%)</span>
+        <span className="vh-ff__control">
+          <Fuel size={14} aria-hidden="true" />
+        <input className="form-control" name="fuel_level_percent" type="number" min="0" max="100" />
+        </span>
       </label>
       <fieldset>
-        <legend>Condition checks</legend>
+        <legend><ClipboardCheck size={14} aria-hidden="true" />Condition checks</legend>
         {[
           "exterior",
           "interior",
@@ -1656,25 +2237,37 @@ function InspectionForm({
           "fluids",
           "safety_equipment",
         ].map((item) => (
-          <label key={item}>
-            {humanize(item)}
-            <select name={`${item}_condition`} defaultValue="NOT_CHECKED">
-              {inspectionConditions.map((value) => (
-                <option key={value} value={value}>
-                  {humanize(value)}
-                </option>
-              ))}
-            </select>
+          <label className="form-label vh-ff" key={item}>
+            <span className="vh-ff__label">{humanize(item)}</span>
+            <span className="vh-ff__control">
+              {(() => {
+                const Icon = conditionIcons[item];
+                return <Icon size={14} aria-hidden="true" />;
+              })()}
+              <select className="form-select" name={`${item}_condition`} defaultValue="NOT_CHECKED">
+                {inspectionConditions.map((value) => (
+                  <option key={value} value={value}>
+                    {humanize(value)}
+                  </option>
+                ))}
+              </select>
+            </span>
           </label>
         ))}
       </fieldset>
-      <label className="wide">
-        Issues Found
-        <textarea name="issues_found" rows={2} />
+      <label className="wide vh-ff">
+        <span className="vh-ff__label">Issues Found</span>
+        <span className="vh-ff__control vh-ff__control--area">
+          <AlertTriangle size={14} aria-hidden="true" />
+        <textarea className="form-control" name="issues_found" rows={2} />
+        </span>
       </label>
-      <label className="wide">
-        Notes
-        <textarea name="notes" rows={2} />
+      <label className="wide vh-ff">
+        <span className="vh-ff__label">Notes</span>
+        <span className="vh-ff__control vh-ff__control--area">
+          <StickyNote size={14} aria-hidden="true" />
+        <textarea className="form-control" name="notes" rows={2} />
+        </span>
       </label>
       {error && (
         <p role="alert" className="message message--error">
@@ -1682,10 +2275,12 @@ function InspectionForm({
         </p>
       )}
       <footer>
-        <button type="button" className="btn-cancel" onClick={onCancel}>
+        <button type="button" className="btn btn-outline-secondary" onClick={onCancel}>
+          <X size={14} aria-hidden="true" />
           Cancel
         </button>
-        <button className="btn-confirm" disabled={busy}>
+        <button className="btn btn-primary" disabled={busy}>
+          <Save size={14} aria-hidden="true" />
           {busy ? "Saving…" : "Save Inspection"}
         </button>
       </footer>
@@ -1715,7 +2310,7 @@ function InspectionDetail({
   ];
   return (
     <div className="inspection-detail">
-      <button type="button" className="inspection-back" onClick={onBack}>
+      <button type="button" className="btn btn-outline-secondary inspection-back" onClick={onBack}>
         ← Inspection history
       </button>
       <header>
@@ -1734,7 +2329,7 @@ function InspectionDetail({
         </div>
       </header>
       <section>
-        <h3>Vehicle</h3>
+        <h3><span className="vh-h3-icon"><Car size={13} aria-hidden="true" /></span>Vehicle</h3>
         <dl>
           <div>
             <dt>Display Name</dt>
@@ -1751,7 +2346,7 @@ function InspectionDetail({
         </dl>
       </section>
       <section>
-        <h3>Inspection Details</h3>
+        <h3><span className="vh-h3-icon"><ClipboardCheck size={13} aria-hidden="true" /></span>Inspection Details</h3>
         <dl>
           <div>
             <dt>Odometer</dt>
@@ -1790,7 +2385,7 @@ function InspectionDetail({
         </dl>
       </section>
       <section>
-        <h3>Record</h3>
+        <h3><span className="vh-h3-icon"><History size={13} aria-hidden="true" /></span>Record</h3>
         <dl>
           <div>
             <dt>Created At</dt>
@@ -2087,10 +2682,12 @@ export function VehicleForm({
         onSubmit={submit}
       >
         <fieldset>
-          <legend>Identity</legend>
-          <label>
-            Device ID
-            <input
+          <legend><Fingerprint size={14} aria-hidden="true" />Identity</legend>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Device ID</span>
+            <span className="vh-ff__control">
+              <Hash size={14} aria-hidden="true" />
+              <input className="form-control"
               name="device_id"
               required={!editing}
               disabled={editing}
@@ -2098,57 +2695,76 @@ export function VehicleForm({
               pattern="[A-Z0-9][A-Z0-9._-]{0,63}"
               aria-describedby="device_id-error"
             />
+            </span>
             {fieldErrors.device_id && (
               <span id="device_id-error" role="alert">
                 {fieldErrors.device_id}
               </span>
             )}
           </label>
-          <label>
-            Display name
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Display name</span>
+            <span className="vh-ff__control">
+              <Car size={14} aria-hidden="true" />
+              <input className="form-control"
               name="display_name"
               required
               defaultValue={vehicle?.display_name}
               aria-describedby="display_name-error"
             />
+            </span>
             {fieldErrors.display_name && (
               <span id="display_name-error" role="alert">
                 {fieldErrors.display_name}
               </span>
             )}
           </label>
-          <label>
-            Plate number
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Plate number</span>
+            <span className="vh-ff__control">
+              <Tag size={14} aria-hidden="true" />
+              <input className="form-control"
               name="plate_number"
               required
               defaultValue={vehicle?.plate_number}
               aria-describedby="plate_number-error"
             />
+            </span>
             {fieldErrors.plate_number && (
               <span id="plate_number-error" role="alert">
                 {fieldErrors.plate_number}
               </span>
             )}
           </label>
-          <label>
-            VIN
-            <input name="vin" defaultValue={vehicle?.vin} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">VIN</span>
+            <span className="vh-ff__control">
+              <Fingerprint size={14} aria-hidden="true" />
+              <input className="form-control" name="vin" defaultValue={vehicle?.vin} />
+            </span>
           </label>
-          <label>
-            Engine Number
-            <input name="engine_number" defaultValue={vehicle?.engine_number} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Engine Number</span>
+            <span className="vh-ff__control">
+              <Cog size={14} aria-hidden="true" />
+              <input className="form-control" name="engine_number" defaultValue={vehicle?.engine_number} />
+            </span>
           </label>
-          <label>
-            Chassis Number
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Chassis Number</span>
+            <span className="vh-ff__control">
+              <Wrench size={14} aria-hidden="true" />
+              <input className="form-control"
               name="chassis_number"
               defaultValue={vehicle?.chassis_number}
             />
+            </span>
           </label>
           <label className="vehicle-photo-field">
-            Vehicle photo
+            <span className="vh-photo-title">
+              <Camera size={14} aria-hidden="true" />
+              Vehicle photo
+            </span>
             <input
               name="photo"
               type="file"
@@ -2177,208 +2793,255 @@ export function VehicleForm({
           </label>
         </fieldset>
         <fieldset>
-          <legend>Vehicle Specifications</legend>
-          <label>
-            Vehicle type
-            <select
-              name="vehicle_type"
-              defaultValue={vehicle?.vehicle_type ?? "OTHER"}
-            >
-              {vehicleTypes.map((v) => (
-                <option key={v} value={v}>
-                  {humanize(v)}
-                </option>
-              ))}
-            </select>
+          <legend><Cog size={14} aria-hidden="true" />Vehicle Specifications</legend>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Vehicle type</span>
+            <span className="vh-ff__control">
+              <Dropdown
+                ariaLabel="Vehicle type"
+                name="vehicle_type"
+                icon={Truck}
+                defaultValue={vehicle?.vehicle_type ?? "OTHER"}
+                options={vehicleTypes.map((v) => ({ value: v, label: humanize(v) }))}
+              />
+            </span>
           </label>
-          <label>
-            Manufacturer
-            <input name="manufacturer" defaultValue={vehicle?.manufacturer} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Manufacturer</span>
+            <span className="vh-ff__control">
+              <Factory size={14} aria-hidden="true" />
+              <input className="form-control" name="manufacturer" defaultValue={vehicle?.manufacturer} />
+            </span>
           </label>
-          <label>
-            Model
-            <input name="model" defaultValue={vehicle?.model} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Model</span>
+            <span className="vh-ff__control">
+              <Car size={14} aria-hidden="true" />
+              <input className="form-control" name="model" defaultValue={vehicle?.model} />
+            </span>
           </label>
-          <label>
-            Model year
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Model year</span>
+            <span className="vh-ff__control">
+              <CalendarDays size={14} aria-hidden="true" />
+              <input className="form-control"
               name="model_year"
               type="number"
               min="1980"
               max={new Date().getUTCFullYear() + 1}
               defaultValue={vehicle?.model_year ?? ""}
             />
+            </span>
           </label>
-          <label>
-            Color
-            <input name="color" defaultValue={vehicle?.color} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Color</span>
+            <span className="vh-ff__control">
+              <Palette size={14} aria-hidden="true" />
+              <input className="form-control" name="color" defaultValue={vehicle?.color} />
+            </span>
           </label>
-          <label>
-            Fuel Type
-            <select
-              name="fuel_type"
-              value={fuelType}
-              onChange={(event) => {
-                const nextType = event.currentTarget.value as FuelType;
-                setFuelType(nextType);
-                if (
-                  !nextType ||
-                  !fuelGradesByType[nextType].includes(fuelGrade)
-                )
-                  setFuelGrade("");
-              }}
-            >
-              <option value="">Not recorded</option>
-              {fuelTypes.map((value) => (
-                <option key={value} value={value}>
-                  {humanize(value)}
-                </option>
-              ))}
-            </select>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Fuel Type</span>
+            <span className="vh-ff__control">
+              <Dropdown
+                ariaLabel="Fuel Type"
+                name="fuel_type"
+                icon={Fuel}
+                value={fuelType}
+                onChange={(next) => {
+                  const nextType = next as FuelType;
+                  setFuelType(nextType);
+                  if (!nextType || !fuelGradesByType[nextType].includes(fuelGrade))
+                    setFuelGrade("");
+                }}
+                options={[
+                  { value: "", label: "Not recorded" },
+                  ...fuelTypes.map((value) => ({ value, label: humanize(value) })),
+                ]}
+              />
+            </span>
           </label>
-          <label>
-            Fuel Grade
-            <select
-              name="fuel_grade"
-              value={fuelGrade}
-              disabled={!fuelType}
-              onChange={(event) =>
-                setFuelGrade(event.currentTarget.value as FuelGrade)
-              }
-            >
-              <option value="">Not recorded</option>
-              {fuelType &&
-                fuelGradesByType[fuelType].map((value) => (
-                  <option key={value} value={value}>
-                    {humanize(value)}
-                  </option>
-                ))}
-            </select>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Fuel Grade</span>
+            <span className="vh-ff__control">
+              <Dropdown
+                ariaLabel="Fuel Grade"
+                name="fuel_grade"
+                icon={Gauge}
+                value={fuelGrade}
+                disabled={!fuelType}
+                onChange={(next) => setFuelGrade(next as FuelGrade)}
+                options={[
+                  { value: "", label: "Not recorded" },
+                  ...(fuelType
+                    ? fuelGradesByType[fuelType].map((value) => ({
+                        value,
+                        label: humanize(value),
+                      }))
+                    : []),
+                ]}
+              />
+            </span>
           </label>
-          <label>
-            Transmission
-            <select
-              name="transmission_type"
-              defaultValue={vehicle?.transmission_type ?? ""}
-            >
-              <option value="">Not recorded</option>
-              {transmissionTypes.map((value) => (
-                <option key={value} value={value}>
-                  {humanize(value)}
-                </option>
-              ))}
-            </select>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Transmission</span>
+            <span className="vh-ff__control">
+              <Dropdown
+                ariaLabel="Transmission"
+                name="transmission_type"
+                icon={Settings2}
+                defaultValue={vehicle?.transmission_type ?? ""}
+                options={[
+                  { value: "", label: "Not recorded" },
+                  ...transmissionTypes.map((value) => ({ value, label: humanize(value) })),
+                ]}
+              />
+            </span>
           </label>
-          <label>
-            Passenger Capacity
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Passenger Capacity</span>
+            <span className="vh-ff__control">
+              <Users size={14} aria-hidden="true" />
+              <input className="form-control"
               name="passenger_capacity"
               type="number"
               min="1"
               max="100"
               defaultValue={vehicle?.passenger_capacity ?? ""}
             />
+            </span>
           </label>
-          <label>
-            Payload Capacity (kg)
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Payload Capacity (kg)</span>
+            <span className="vh-ff__control">
+              <Weight size={14} aria-hidden="true" />
+              <input className="form-control"
               name="payload_capacity_kg"
               type="number"
               min="0"
               step="0.01"
               defaultValue={vehicle?.payload_capacity_kg ?? ""}
             />
+            </span>
           </label>
-          <label>
-            GVWR (kg)
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">GVWR (kg)</span>
+            <span className="vh-ff__control">
+              <Weight size={14} aria-hidden="true" />
+              <input className="form-control"
               name="gvwr_kg"
               type="number"
               min="0"
               step="0.01"
               defaultValue={vehicle?.gvwr_kg ?? ""}
             />
+            </span>
           </label>
         </fieldset>
         <fieldset>
-          <legend>Ownership &amp; Acquisition</legend>
-          <label>
-            Ownership Type
-            <select
-              name="ownership_type"
-              defaultValue={vehicle?.ownership_type ?? ""}
-            >
-              <option value="">Not recorded</option>
-              {ownershipTypes.map((value) => (
-                <option key={value} value={value}>
-                  {humanize(value)}
-                </option>
-              ))}
-            </select>
+          <legend><Briefcase size={14} aria-hidden="true" />Ownership &amp; Acquisition</legend>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Ownership Type</span>
+            <span className="vh-ff__control">
+              <Dropdown
+                ariaLabel="Ownership Type"
+                name="ownership_type"
+                icon={Briefcase}
+                defaultValue={vehicle?.ownership_type ?? ""}
+                options={[
+                  { value: "", label: "Not recorded" },
+                  ...ownershipTypes.map((value) => ({ value, label: humanize(value) })),
+                ]}
+              />
+            </span>
           </label>
-          <label>
-            Supplier Name
-            <input name="supplier_name" defaultValue={vehicle?.supplier_name} />
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Supplier Name</span>
+            <span className="vh-ff__control">
+              <Building2 size={14} aria-hidden="true" />
+              <input className="form-control" name="supplier_name" defaultValue={vehicle?.supplier_name} />
+            </span>
           </label>
-          <label>
-            Purchase Order Number
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Purchase Order Number</span>
+            <span className="vh-ff__control">
+              <Receipt size={14} aria-hidden="true" />
+              <input className="form-control"
               name="purchase_order_number"
               defaultValue={vehicle?.purchase_order_number}
             />
+            </span>
           </label>
-          <label>
-            Acquisition Date
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Acquisition Date</span>
+            <span className="vh-ff__control">
+              <CalendarDays size={14} aria-hidden="true" />
+              <input className="form-control"
               name="acquisition_date"
               type="date"
               defaultValue={vehicle?.acquisition_date ?? ""}
             />
+            </span>
           </label>
-          <label>
-            Purchase Price
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Purchase Price</span>
+            <span className="vh-ff__control">
+              <Banknote size={14} aria-hidden="true" />
+              <input className="form-control"
               name="purchase_price"
               type="number"
               min="0"
               step="0.01"
               defaultValue={vehicle?.purchase_price ?? ""}
             />
+            </span>
           </label>
-          <label>
-            Currency
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Currency</span>
+            <span className="vh-ff__control">
+              <Coins size={14} aria-hidden="true" />
+              <input className="form-control"
               name="purchase_currency"
               maxLength={3}
               defaultValue={vehicle?.purchase_currency}
             />
+            </span>
           </label>
-          <label>
-            Warranty Expiry
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Warranty Expiry</span>
+            <span className="vh-ff__control">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <input className="form-control"
               name="warranty_expiry_date"
               type="date"
               defaultValue={vehicle?.warranty_expiry_date ?? ""}
             />
+            </span>
           </label>
         </fieldset>
         <fieldset>
-          <legend>Registration &amp; Insurance</legend>
-          <label>
-            Registration Expiry
-            <input
+          <legend><ShieldCheck size={14} aria-hidden="true" />Registration &amp; Insurance</legend>
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Registration Expiry</span>
+            <span className="vh-ff__control">
+              <CalendarClock size={14} aria-hidden="true" />
+              <input className="form-control"
               name="registration_expiry_date"
               type="date"
               defaultValue={vehicle?.registration_expiry_date ?? ""}
             />
+            </span>
           </label>
-          <label>
-            Insurance Expiry
-            <input
+          <label className="form-label vh-ff">
+            <span className="vh-ff__label">Insurance Expiry</span>
+            <span className="vh-ff__control">
+              <ShieldCheck size={14} aria-hidden="true" />
+              <input className="form-control"
               name="insurance_expiry_date"
               type="date"
               defaultValue={vehicle?.insurance_expiry_date ?? ""}
             />
+            </span>
           </label>
         </fieldset>
         <VehicleFormErrors errors={fieldErrors} />
@@ -2389,11 +3052,17 @@ export function VehicleForm({
         )}
         <div className="vehicle-form-actions">
           {embedded && (
-            <button type="button" className="btn-cancel" onClick={onCancel}>
+            <button type="button" className="btn btn-outline-secondary" onClick={onCancel}>
+              <X size={14} aria-hidden="true" />
               Cancel
             </button>
           )}
-          <button className="btn-confirm" disabled={busy}>
+          <button className="btn btn-primary" disabled={busy}>
+            {busy ? (
+              <Loader2 size={14} className="vh-spin" aria-hidden="true" />
+            ) : (
+              <Save size={14} aria-hidden="true" />
+            )}
             {busy ? "Saving…" : "Save vehicle"}
           </button>
         </div>
@@ -2577,13 +3246,13 @@ function VehicleDetail() {
           <h1>{vehicle.display_name}</h1>
         </div>
         {user && canEdit(user.role) && (
-          <Link className="btn-action--filled" to="edit">
+          <Link className="btn btn-primary" to="edit">
             Edit
           </Link>
         )}
         {user?.role === "FLEET_ADMIN" && (
           <button
-            className="btn-action--filled"
+            className="btn btn-primary"
             disabled={actionBusy}
             onClick={() => void toggle()}
           >

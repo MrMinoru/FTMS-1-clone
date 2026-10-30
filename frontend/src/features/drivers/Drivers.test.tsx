@@ -3,12 +3,12 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import App from "../../App";
 
-const auth=vi.hoisted(()=>({user:{id:1,username:"dispatch",display_name:"Dispatcher",role:"DISPATCHER"},loading:false,signIn:vi.fn(),signOut:vi.fn(),expire:vi.fn()}));
+const auth=vi.hoisted(()=>({user:{id:1,username:"dispatch",display_name:"Dispatcher",role:"DISPATCHER",capabilities:["DRIVERS.VIEW"]},loading:false,signIn:vi.fn(),signOut:vi.fn(),expire:vi.fn()}));
 vi.mock("../../contexts/AuthContext",()=>({useAuth:()=>auth}));
-const driver={id:1,driver_code:"DRV-001",external_hr_id:null,first_name:"Juan",middle_name:"",last_name:"Dela Cruz",full_name:"Juan Dela Cruz",contact_number:"0917",email:"juan@example.test",photo_url:null,employment_status:"ACTIVE",date_hired:null,linked_user:null,linked_user_display:null,license_number:"N01",license_category:"",license_codes:"",license_issue_date:null,license_expiry_date:"2027-08-13",medical_certificate_expiry_date:"2027-08-13",work_shift:"DAY",shift_label:"Day Shift",shift_hours:"06:00 AM – 06:00 PM",weekly_rest_days:["MONDAY","THURSDAY"],schedule_status:"ON_SHIFT",eligibility_status:"ELIGIBLE",eligibility_reasons:[],safety_score:null,safety_score_status:"NOT_SCORED",created_at:"2026-08-13T00:00:00Z",updated_at:"2026-08-13T00:00:00Z"};
+const driver={id:1,driver_code:"DRV-001",external_hr_id:null,first_name:"Juan",middle_name:"",last_name:"Dela Cruz",full_name:"Juan Dela Cruz",contact_number:"0917",email:"juan@example.test",photo_url:null,employment_status:"ACTIVE",date_hired:null,linked_user:null,linked_user_display:null,license_number:"N01",license_category:"",license_codes:"",license_issue_date:null,license_expiry_date:"2027-08-13",medical_certificate_expiry_date:"2027-08-13",work_shift:"DAY",shift_label:"Day Shift",shift_hours:"06:00 AM – 06:00 PM",weekly_rest_days:["MONDAY","THURSDAY"],schedule_status:"ON_SHIFT",eligibility_status:"ELIGIBLE",eligibility_reasons:[],safety_score:null,safety_score_status:"NOT_SCORED",safety_score_source:null,safety_completed_trips:0,safety_driving_hours:0,safety_event_count:0,safety_events_per_hour:null,safety_event_counts:{},safety_history:[],created_at:"2026-08-13T00:00:00Z",updated_at:"2026-08-13T00:00:00Z"};
 const json=(value:unknown,status=200)=>Promise.resolve(new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json"}}));
 const renderPage=()=>render(<MemoryRouter initialEntries={["/drivers"]}><App/></MemoryRouter>);
-beforeEach(()=>{auth.user={id:1,username:"dispatch",display_name:"Dispatcher",role:"DISPATCHER"};vi.restoreAllMocks()});
+beforeEach(()=>{auth.user={id:1,username:"dispatch",display_name:"Dispatcher",role:"DISPATCHER",capabilities:["DRIVERS.VIEW"]};vi.restoreAllMocks()});
 
 test("renders real driver split view and honest safety/eligibility details",async()=>{
  vi.spyOn(globalThis,"fetch").mockImplementation(input=>String(input).includes("documents")?json({count:0,next:null,previous:null,results:[]}):json({count:1,next:null,previous:null,results:[driver]}));renderPage();

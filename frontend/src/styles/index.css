@@ -1,0 +1,133 @@
+/* stylelint-disable comment-empty-line-before */
+/* stylelint-disable import-notation */
+/* ==========================================================================
+   FTMS stylesheet entry point
+   The former single src/styles.css, split into one file per screen/shared
+   concern. The @import order below is the ORIGINAL cascade order — keep it
+   when adding files (shared/base first, screens later).
+   ========================================================================== */
+
+/* tokens.css */
+@import "./tokens.css";
+
+/* base.css */
+@import "./base.css";
+
+/* components/buttons.css */
+@import "./components/buttons.css";
+
+/* components/forms.css */
+@import "./components/forms.css";
+
+/* screens/vehicles/registry.css */
+@import "./screens/vehicles/registry.css";
+
+/* layout/app-shell.css */
+@import "./layout/app-shell.css";
+
+/* screens/transport-requests/page.css */
+@import "./screens/transport-requests/page.css";
+
+/* components/shared.css */
+@import "./components/shared.css";
+
+/* screens/auth/session.css */
+@import "./screens/auth/session.css";
+
+/* layout/responsive.css */
+@import "./layout/responsive.css";
+
+/* screens/transport-requests/workspace.css */
+@import "./screens/transport-requests/workspace.css";
+
+/* screens/calendar.css */
+@import "./screens/calendar.css";
+
+/* screens/vehicles/workspace.css */
+@import "./screens/vehicles/workspace.css";
+
+/* screens/transport-requests/form.css */
+@import "./screens/transport-requests/form.css";
+
+/* screens/vehicles/load-more.css */
+@import "./screens/vehicles/load-more.css";
+
+/* screens/drivers.css */
+@import "./screens/drivers.css";
+
+/* components/row-status.css */
+@import "./components/row-status.css";
+
+/* screens/dispatch.css */
+@import "./screens/dispatch.css";
+
+/* screens/auth/login.css */
+@import "./screens/auth/login.css";
+
+/* components/status-badge.css */
+@import "./components/status-badge.css";
+
+/* components/confirm-modal.css */
+@import "./components/confirm-modal.css";
+
+/* screens/live-fleet/base.css */
+@import "./screens/live-fleet/base.css";
+
+/* screens/devices.css */
+@import "./screens/devices.css";
+
+/* screens/alerts.css */
+@import "./screens/alerts.css";
+
+/* screens/live-fleet/workspace.css */
+@import "./screens/live-fleet/workspace.css";
+
+/* screens/fuel-analytics.css */
+@import "./screens/fuel-analytics.css";
+
+/* components/workspace-normalization.css */
+@import "./components/workspace-normalization.css";
+
+/* screens/vehicles/drawer-form.css */
+@import "./screens/vehicles/drawer-form.css";
+
+/* components/loading-indicator.css */
+@import "./components/loading-indicator.css";
+
+/* screens/dashboard.css */
+@import "./screens/dashboard.css";
+
+/* screens/live-fleet/vehicle-status.css */
+@import "./screens/live-fleet/vehicle-status.css";
+
+/* screens/maintenance.css */
+@import "./screens/maintenance.css";
+
+/* screens/reports.css */
+@import "./screens/reports.css";
+
+/* screens/settings/index.css */
+@import "./screens/settings/index.css";
+
+/* screens/settings/roles-permissions.css */
+@import "./screens/settings/roles-permissions.css";
+
+/* screens/staff-setup.css */
+@import "./screens/staff-setup.css";
+
+/* screens/users/access-layout.css */
+@import "./screens/users/access-layout.css";
+
+/* screens/users/users.css */
+@import "./screens/users/users.css";
+
+/* layout/bootstrap-overrides.css */
+@import "./layout/bootstrap-overrides.css";
+
+/* screens/vehicles-redesign.css */
+@import "./screens/vehicles-redesign.css";
+
+/* components/segmented-tabs.css
+   Imported LAST so the unified tab design wins the cascade over the legacy
+   per-module tab rules. Keep this at the bottom of the entry point. */
+@import "./components/segmented-tabs.css";

@@ -1,0 +1,574 @@
+/* ==========================================================================
+   Screen: Vehicles (dense asset workspace)
+   Create drawer, documents, activity, workspace panels.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 5303-5869 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   DENSE VEHICLE ASSET WORKSPACE (Create Drawer, Documents, Activity)
+   ========================================================================== */
+.vehicle-registry-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12px);
+  padding: 0;
+}
+
+.vehicle-registry-header > div:first-child {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.vehicle-registry-header h1 {
+  font-size: var(--fs-25px);
+}
+
+.content .vehicle-add-button {
+  padding: 0.42rem var(--space-10px);
+  font-size: var(--fs-11px);
+}
+
+.vehicle-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6px);
+}
+
+.vehicle-header-actions button {
+  width: auto;
+  min-height: 32px;
+  padding: var(--space-6px) 0.58rem;
+  font-size: var(--fs-10px);
+  white-space: nowrap;
+}
+
+.vehicle-toolbar {
+  grid-template-columns: minmax(260px, 520px) 120px 150px auto;
+  justify-content: start;
+  padding: var(--space-8px) var(--space-10px);
+  border-color: #d7cec2;
+  border-radius: var(--radius-sm);
+  background: #fdfbf8;
+  box-shadow: 0 1px 2px #3d2e2510;
+}
+
+.vehicle-toolbar .vehicle-search {
+  width: 100%;
+}
+
+.vehicle-toolbar label {
+  color: #6c6057;
+  font-size: var(--fs-9px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vehicle-toolbar input,
+.vehicle-toolbar select {
+  border-radius: var(--radius-sm);
+}
+
+.vehicle-toolbar-actions {
+  align-self: end;
+}
+
+.vehicle-toolbar-actions button:first-child {
+  font-weight: 700;
+}
+
+.vehicle-registry-workspace--drawer-open {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 430px);
+}
+
+.vehicle-create-backdrop,
+.request-create-backdrop {
+  position: fixed;
+  z-index: 900;
+  inset: var(--app-navbar-height) 0 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0;
+  overflow: hidden;
+  background: rgba(25, 18, 16, 0.42);
+  animation: drawer-fade-in 0.16s ease-out;
+}
+
+.vehicle-create-drawer {
+  width: min(50vw);
+  height: 100%;
+  min-width: 0;
+  box-shadow: var(--shadow-drawer);
+  animation: drawer-slide-in 0.2s ease-out;
+}
+
+.vehicle-create-drawer > header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: var(--space-12px) var(--space-16px);
+}
+
+.vehicle-create-drawer .vehicle-drawer-body {
+  padding: 0.7rem var(--space-16px) 0;
+}
+
+.vehicle-form-actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  grid-column: 1/-1;
+  justify-content: flex-end;
+  gap: var(--space-6px);
+  margin: 0 -1rem;
+  padding: var(--space-10px) var(--space-16px);
+  border-top: 1px solid var(--border);
+  background: var(--bg-drawer);
+}
+
+.vehicle-form-actions button {
+  width: auto;
+  padding: 0.42rem var(--space-10px);
+  font-size: var(--fs-10px);
+}
+
+.vehicle-document-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.vehicle-document-list article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6px);
+  padding: 0.45rem;
+  border: 1px solid #e2d9cf;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.vehicle-document-list article > div {
+  display: grid;
+  gap: var(--space-2px);
+  min-width: 0;
+}
+
+.vehicle-document-list strong {
+  font-size: var(--fs-10px);
+}
+
+.vehicle-document-list small {
+  color: var(--color-secondary-text);
+  font-size: var(--fs-9px);
+}
+
+.vehicle-document-list .button {
+  padding: 0.3rem var(--space-6px);
+  font-size: var(--fs-9px);
+}
+
+.vehicle-document-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-6px);
+}
+
+.vehicle-document-form > header,
+.vehicle-document-form > .wide,
+.vehicle-document-form > [role="alert"],
+.vehicle-document-form > footer {
+  grid-column: 1/-1;
+}
+
+.vehicle-document-form > header,
+.vehicle-document-form > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6px);
+}
+
+.vehicle-document-form > header button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-icon);
+}
+
+.vehicle-document-form label {
+  gap: var(--space-2px);
+  font-size: var(--fs-9px);
+}
+
+.vehicle-document-form :is(input, select) {
+  padding: var(--space-6px);
+  font-size: var(--fs-10px);
+}
+
+.vehicle-document-form > footer {
+  justify-content: flex-end;
+}
+
+.vehicle-document-form > footer button {
+  width: auto;
+  padding: var(--space-6px) 0.45rem;
+  font-size: var(--fs-10px);
+}
+
+.vehicle-activity {
+  display: grid;
+  gap: var(--space-6px);
+}
+
+.vehicle-activity p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8px);
+  margin: 0;
+  padding: 0.45rem;
+  background: var(--surface);
+  font-size: var(--fs-10px);
+}
+
+.vehicle-activity time {
+  color: var(--color-secondary-text);
+}
+
+.vehicle-asset-form {
+  display: grid;
+  gap: var(--space-10px);
+}
+
+.vehicle-create-drawer .vehicle-asset-form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.vehicle-asset-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-8px);
+  margin: 0;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #fbf9f5;
+}
+
+.vehicle-create-drawer .vehicle-asset-form fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+}
+
+.vehicle-create-drawer .vehicle-asset-form fieldset:nth-of-type(3) {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.vehicle-create-drawer .vehicle-asset-form fieldset:nth-of-type(4) {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vehicle-asset-form legend {
+  padding: 0 var(--space-4px);
+  color: var(--color-section-heading);
+  font-size: var(--fs-10px);
+  font-weight: 700;
+}
+
+.vehicle-asset-form label {
+  gap: 0.2rem;
+  font-size: var(--fs-10px);
+}
+
+.vehicle-asset-form :is(input, select) {
+  height: 32px;
+  padding: var(--space-6px) 0.45rem;
+  font-size: var(--fs-11px);
+}
+
+.vehicle-asset-form .vehicle-photo-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2fr;
+  align-items: center;
+  gap: var(--space-6px) 0.7rem;
+}
+
+.vehicle-photo-field > input {
+  padding: var(--space-4px);
+}
+.vehicle-photo-field > small,
+.vehicle-photo-field > span {
+  grid-column: 1;
+}
+.vehicle-photo-field > img {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  width: 100%;
+  height: 96px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  object-fit: contain;
+}
+
+.vehicle-form-error-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-10px);
+}
+.vehicle-form-section-error {
+  padding: var(--space-10px) var(--space-12px);
+  border: 1px solid #dc9a9a;
+  border-radius: var(--radius-md);
+  color: #9f252f;
+  background: #fff4f4;
+}
+.vehicle-form-section-error strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: var(--fs-11px);
+}
+.vehicle-form-section-error ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding-left: var(--space-16px);
+  font-size: var(--fs-10px);
+}
+.vehicle-form-section-error li span {
+  font-weight: 700;
+}
+
+.vehicle-asset-form > button,
+.vehicle-asset-form > [role="alert"] {
+  grid-column: 1/-1;
+}
+
+.vehicle-registry-header {
+  padding-inline: 0;
+}
+
+.content .vehicle-row-menu-popover :is(button, a) {
+  border: 0;
+  background: var(--surface);
+  color: #4c423b;
+}
+
+.content .vehicle-row-menu-popover :is(button, a):hover,
+.content .vehicle-row-menu-popover :is(button, a):focus-visible {
+  background: var(--hover-surface);
+  color: var(--hover-primary);
+}
+
+.app-layout .vehicle-table-wrap {
+  scrollbar-gutter: auto;
+}
+
+@media (min-width: 768px) {
+  .vehicle-registry-workspace--drawer-open {
+    grid-template-columns: minmax(280px, 30%) minmax(0, 70%);
+  }
+
+  .vehicle-registry-workspace--drawer-open .vehicle-registry-list-panel {
+    position: relative;
+  }
+
+  .vehicle-registry-workspace--drawer-open .vehicle-registry-list-panel::after {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    pointer-events: none;
+    background: #f5efe84d;
+    content: "";
+  }
+
+  .app-layout .vehicle-registry-workspace--drawer-open .vehicle-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .app-layout .vehicle-registry-workspace--drawer-open
+    .vehicle-table
+    :is(th, td):nth-child(n + 4) {
+    display: none;
+  }
+
+  .app-layout .vehicle-registry-workspace--drawer-open
+    .vehicle-table
+    :is(th, td):first-child {
+    width: 48%;
+  }
+
+  .app-layout .vehicle-registry-workspace--drawer-open
+    .vehicle-table
+    :is(th, td):nth-child(2) {
+    width: 28%;
+  }
+
+  .app-layout .vehicle-registry-workspace--drawer-open
+    .vehicle-table
+    :is(th, td):nth-child(3) {
+    width: 24%;
+  }
+
+  .vehicle-registry-workspace--drawer-open .vehicle-details-drawer {
+    position: relative;
+    z-index: 4;
+  }
+}
+
+@media (min-width: 992px) {
+  .vehicle-toolbar {
+    grid-template-columns:
+      minmax(260px, 520px) minmax(1rem, 1fr)
+      120px 170px auto;
+  }
+
+  .vehicle-toolbar > .vehicle-search {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .vehicle-toolbar > label:nth-of-type(2) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .vehicle-toolbar > label:nth-of-type(3) {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .vehicle-toolbar > .vehicle-toolbar-actions {
+    grid-column: 5;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .vehicle-toolbar > .vehicle-toolbar-actions {
+    grid-column: 5;
+    justify-content: flex-end;
+  }
+}
+
+/* Vehicle toolbar: keep the primary actions beside the search field. */
+.vehicle-toolbar {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.vehicle-toolbar-primary {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-end;
+  gap: var(--space-10px);
+}
+
+.vehicle-toolbar-primary > .vehicle-search {
+  width: min(65%, 900px);
+  min-width: 0;
+  flex: 0 1 900px;
+}
+
+.vehicle-toolbar-primary > .vehicle-toolbar-actions {
+  margin-left: auto;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.vehicle-toolbar-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.vehicle-toolbar-filters label:first-child {
+  width: 120px;
+}
+
+.vehicle-toolbar-filters label:last-child {
+  width: 170px;
+}
+
+@media (max-width: 575px) {
+  .vehicle-toolbar-primary {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .vehicle-toolbar-primary > .vehicle-toolbar-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .vehicle-toolbar-primary > .vehicle-search {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .vehicle-toolbar-primary > .vehicle-toolbar-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+.content :is(.badge, .inspection-result, .document-health, .status-badge) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: #211c19 !important;
+  box-shadow: none;
+  font-weight: 700;
+  font-size: var(--fs-sm);
+}
+
+.request-queue-indicators .status-badge--warning {
+  border-color: #f5e6c8;
+  background: #fdf6e8 !important;
+  color: #9a6b1a !important;
+}
+
+.request-queue-indicators .status-badge--attention {
+  border-color: #e4d0ef;
+  background: #f8f0fc !important;
+  color: #7b3e90 !important;
+}
+
+.request-queue-indicators .status-badge--success {
+  border-color: #c3e5d3;
+  background: #eef8f2 !important;
+  color: #2d6b4a !important;
+}
+
+.request-queue-indicators .status-badge--info {
+  border-color: #b8dde5;
+  background: #eaf5f8 !important;
+  color: #266a75 !important;
+}
+
+.request-queue-indicators .status-badge--danger {
+  border-color: #f0c5c1;
+  background: #fdf2f0 !important;
+  color: #983530 !important;
+}
+
+.request-queue-indicators .status-badge--neutral {
+  border-color: #d5cec9;
+  background: #f3f0ed !important;
+  color: #6e6460 !important;
+}
+

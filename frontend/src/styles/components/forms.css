@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Forms
+   App hooks on top of Bootstrap form controls.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 241-280 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   FORMS — Bootstrap 5 supplies .form-control/.form-select/.form-label; these
+   app-scoped hooks keep them on the 14px type scale and the maroon focus
+   color. Scoped under :is(.app-layout, .setup-password-page, .staff-setup-page) so the auth/login pages keep their own
+   form rendering untouched.
+   ========================================================================== */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-control,
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-select {
+  font-size: var(--fs-md);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-control::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-control:focus,
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-select:focus {
+  border-color: var(--color-maroon);
+  box-shadow: 0 0 0 3px rgb(134 26 43 / 0.12);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) label.form-label {
+  margin-bottom: 0;
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-control:disabled,
+:is(.app-layout, .setup-password-page, .staff-setup-page) .form-select:disabled {
+  background-color: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-16px);
+  align-items: end;
+  margin: var(--space-24px) 0;
+}
+

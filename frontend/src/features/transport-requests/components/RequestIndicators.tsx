@@ -1,5 +1,15 @@
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Minus,
+  type LucideIcon,
+} from "lucide-react";
 import type { RequestStatus } from "../types";
-import { StatusBadge, workflowStatusTone } from "../../../components/common/StatusBadge";
+import {
+  StatusBadge,
+  workflowStatusTone,
+} from "../../../components/common/StatusBadge";
 import { humanize as words } from "../../../utils/text";
 
 const statusLabel: Record<RequestStatus, string> = {
@@ -11,8 +21,24 @@ const statusLabel: Record<RequestStatus, string> = {
   CANCELLED: "Cancelled",
 };
 
+const priorityIcon: Record<string, LucideIcon> = {
+  low: ArrowDown,
+  normal: Minus,
+  high: ArrowUp,
+  urgent: AlertTriangle,
+};
+
 export function PriorityChip({ value }: { value: string }) {
-  return <span className={`badge priority-chip priority-chip--${value.toLowerCase()}`} data-indicator="priority">{words(value)}</span>;
+  const Icon = priorityIcon[value.toLowerCase()];
+  return (
+    <span
+      className={`badge priority-chip priority-chip--${value.toLowerCase()}`}
+      data-indicator="priority"
+    >
+      {Icon && <Icon aria-hidden="true" />}
+      {words(value)}
+    </span>
+  );
 }
 
 export function WorkflowStatusBadge({ value }: { value: RequestStatus }) {

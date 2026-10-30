@@ -1,10 +1,33 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { getCalendar } from "../api";
 import type { CalendarRequest, CalendarResponse } from "../types";
 import { PriorityChip, WorkflowStatusBadge } from "./RequestIndicators";
 import { humanize as label } from "../../../utils/text";
 import LoadingIndicator from "../../../components/common/LoadingIndicator";
-import { X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
+  CalendarRange,
+  Car,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  MapPin,
+  Sun,
+  Tag,
+  X,
+} from "lucide-react";
 
 type Mode = "daily" | "weekly" | "monthly";
 const MANILA_TIME_ZONE = "Asia/Manila";
@@ -52,6 +75,13 @@ const monthFetchRange = (anchor: Date): { start: string; end: string } => {
 };
 const todayKey = manilaDateKey(new Date());
 const isWeekend = (d: Date) => d.getDay() === 0 || d.getDay() === 6;
+const modeMeta = {
+  daily: { label: "Daily", Icon: Sun },
+  weekly: { label: "Weekly", Icon: CalendarRange },
+  monthly: { label: "Monthly", Icon: CalendarDays },
+} as const;
+const priorityColor = (value: string) =>
+  ({ "--prio": priorityDot[value.toLowerCase()] ?? "#999" }) as CSSProperties;
 const priorityDot: Record<string, string> = {
   low: "#8b9a7b",
   normal: "#788ba1",
@@ -118,6 +148,15 @@ export default function CalendarView({
     return () => controller.abort();
   }, [start, end]);
 
+  useEffect(() => {
+    if (!selectedDay) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedDay(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedDay]);
+
   const navigateTo = useCallback(
     (target: Date) => {
       const nextKey = dateKey(target);
@@ -146,7 +185,11 @@ export default function CalendarView({
     const focusedDay = next.getDate();
     next.setDate(1);
     next.setMonth(next.getMonth() + amount);
-    const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate();
+    const lastDay = new Date(
+      next.getFullYear(),
+      next.getMonth() + 1,
+      0,
+    ).getDate();
     next.setDate(Math.min(focusedDay, lastDay));
     navigateTo(next);
   };
@@ -207,83 +250,93 @@ export default function CalendarView({
       aria-label="Transport request calendar"
     >
       <header className="calendar-header d-flex align-items-center justify-content-between flex-wrap">
-        <div>
-          <strong>Vehicle Schedule</strong>
-          <span>{rangeLabel}</span>
+        <div className="calendar-title">
+          <span className="calendar-title-icon" aria-hidden="true">
+            <CalendarClock />
+          </span>
+          <div>
+            <strong>Vehicle Schedule</strong>
+            <span className="calendar-range">
+              <CalendarDays aria-hidden="true" />
+              {rangeLabel}
+            </span>
+          </div>
         </div>
         <div className="calendar-actions d-flex align-items-center gap-2">
           <div className="view-toggle btn-group" aria-label="Calendar view">
-            {(["daily", "weekly", "monthly"] as const).map((m) => (
-              <button
-                className={`btn btn-sm ${mode === m ? " is-selected" : ""}`}
-                aria-pressed={mode === m}
-                onClick={() => changeMode(m)}
-                key={m}
-              >
-                {m === "daily"
-                  ? "Daily"
-                  : m === "weekly"
-                    ? "Weekly"
-                    : "Monthly"}
-              </button>
-            ))}
+            {(["daily", "weekly", "monthly"] as const).map((m) => {
+              const { label: modeLabel, Icon } = modeMeta[m];
+              return (
+                <button
+                  type="button"
+                  className={`btn btn-sm${mode === m ? " is-selected" : ""}`}
+                  aria-pressed={mode === m}
+                  onClick={() => changeMode(m)}
+                  key={m}
+                >
+                  <Icon aria-hidden="true" />
+                  {modeLabel}
+                </button>
+              );
+            })}
           </div>
           <div className="calendar-nav-group d-flex align-items-center gap-1">
             <button
-              className="btn-filter"
+              className="btn btn-outline-secondary"
               onClick={() => (mode === "monthly" ? moveMonth(-1) : move(-1))}
               aria-label="Previous period"
             >
-              ‹
+              <ChevronLeft aria-hidden="true" />
             </button>
             <button
-              className="btn-filter"
+              className="btn btn-outline-secondary"
               onClick={() => {
                 navigateTo(new Date());
                 setSelectedDay(null);
               }}
             >
+              <CalendarCheck aria-hidden="true" />
               Today
             </button>
             <button
-              className="btn-filter"
+              className="btn btn-outline-secondary"
               onClick={() => (mode === "monthly" ? moveMonth(1) : move(1))}
               aria-label="Next period"
             >
-              ›
+              <ChevronRight aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {mode !== "daily" && (
-        <div
-          className={`calendar-scroll-region calendar-scroll-region--${mode}`}
-          data-testid="calendar-scroll-region"
-          role="region"
-          aria-label="Calendar schedule grid"
-        >
-          {state === "loading" && (
-            <div className="calendar-state">
-              <LoadingIndicator
-                variant="card"
-                message="Loading scheduled requests…"
-              />
-            </div>
-          )}
-          {state === "error" && (
-            <div className="calendar-state calendar-state--error" role="alert">
-              Unable to load the calendar range.
-            </div>
-          )}
-          {state === "ready" && data?.results.length === 0 && (
-            <p className="calendar-period-empty">
-              No scheduled requests this {mode === "monthly" ? "month" : "week"}.
-            </p>
-          )}
-          {mode === "weekly" &&
-            state === "ready" &&
-            data && (
+      <div className="calendar-body">
+        {mode !== "daily" && (
+          <div
+            className={`calendar-scroll-region calendar-scroll-region--${mode}`}
+            data-testid="calendar-scroll-region"
+            role="region"
+            aria-label="Calendar schedule grid"
+          >
+            {state === "loading" && (
+              <div className="calendar-state">
+                <LoadingIndicator
+                  variant="card"
+                  message="Loading scheduled requests…"
+                />
+              </div>
+            )}
+            {state === "error" && (
+              <div className="calendar-state calendar-state--error" role="alert">
+                Unable to load the calendar range.
+              </div>
+            )}
+            {state === "ready" && data?.results.length === 0 && (
+              <p className="calendar-period-empty">
+                No scheduled requests this {mode === "monthly" ? "month" : "week"}
+                .
+              </p>
+            )}
+            {mode === "weekly" && state === "ready" && data && (
               <div className="calendar-week-cols">
                 {days.map((day) => {
                   const key = dateKey(day);
@@ -310,6 +363,7 @@ export default function CalendarView({
                         <div className="calendar-week-col-body">
                           {items.length === 0 ? (
                             <p className="calendar-week-col-empty">
+                              <CalendarDays aria-hidden="true" />
                               No requests
                             </p>
                           ) : (
@@ -329,9 +383,7 @@ export default function CalendarView({
                 })}
               </div>
             )}
-          {mode === "monthly" &&
-            state === "ready" &&
-            data && (
+            {mode === "monthly" && state === "ready" && data && (
               <div className={`calendar-grid calendar-grid--${mode}`}>
                 {mode === "monthly" && (
                   <div className="calendar-grid-weekdays" role="row">
@@ -360,28 +412,34 @@ export default function CalendarView({
                     ...new Set(items.map((i) => i.priority.toLowerCase())),
                   ];
                   return (
-                    <div
-                      className={cls.join(" ")}
-                      key={key}
-                      data-date={key}
-                    >
+                    <div className={cls.join(" ")} key={key} data-date={key}>
                       <button
                         type="button"
-                        className="calendar-cell-date-button"
+                        className="btn btn-outline-secondary calendar-cell-date-button"
                         onClick={() => selectDay(key)}
                         aria-pressed={selected}
                         aria-label={`View ${key}`}
                       >
-                        <span className="calendar-cell-date">{day.getDate()}</span>
+                        <span className="calendar-cell-date">
+                          {day.getDate()}
+                        </span>
                         {items.length > 0 && (
-                          <span className="calendar-cell-dots" aria-hidden="true">
-                            {priorities.map((p) => (
-                              <span
-                                className="calendar-cell-dot"
-                                style={{ background: priorityDot[p] ?? "#999" }}
-                                key={p}
-                              />
-                            ))}
+                          <span
+                            className="calendar-cell-indicators-row"
+                            aria-hidden="true"
+                          >
+                            <span className="calendar-cell-dots">
+                              {priorities.map((p) => (
+                                <span
+                                  className="calendar-cell-dot"
+                                  style={{ background: priorityDot[p] ?? "#999" }}
+                                  key={p}
+                                />
+                              ))}
+                            </span>
+                            <span className="calendar-cell-count-chip">
+                              {items.length}
+                            </span>
                           </span>
                         )}
                       </button>
@@ -397,7 +455,7 @@ export default function CalendarView({
                         {items.length > 3 && (
                           <button
                             type="button"
-                            className="calendar-cell-more"
+                            className="btn btn-outline-secondary calendar-cell-more"
                             onClick={() => selectDay(key)}
                           >
                             +{items.length - 3} more
@@ -409,116 +467,147 @@ export default function CalendarView({
                 })}
               </div>
             )}
-        </div>
-      )}
-
-      {mode === "daily" && state === "ready" && data && (
-        <div className="calendar-day-view" role="region" aria-label="Daily schedule timeline">
-          <div className="calendar-schedule-header">
-            <h3>
-              {days[0].toLocaleDateString(undefined, {
-                timeZone: MANILA_TIME_ZONE,
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </h3>
-            <span className="calendar-schedule-count">
-              {panelItems.length} request{panelItems.length !== 1 ? "s" : ""}
-            </span>
           </div>
-          {panelItems.length === 0 && (
-            <p className="calendar-period-empty">No scheduled requests today.</p>
-          )}
-          <div className="calendar-day-timeline">
-            {Array.from({ length: 24 }, (_, hour) => {
-              const hourItems = panelItems.filter(
-                (item) => Number(new Intl.DateTimeFormat("en-US", {
-                  timeZone: data.timezone,
-                  hour: "2-digit",
-                  hourCycle: "h23",
-                }).format(new Date(item.scheduled_pickup_at))) === hour,
-              );
-              return (
-                <div className="calendar-hour-row" key={hour}>
-                  <time>{String(hour).padStart(2, "0")}:00</time>
-                  <div>
-                    {hourItems.map((item) => (
-                      <ScheduleRow
-                        item={item}
-                        timeZone={data.timezone}
-                        onViewRequest={onViewRequest}
-                        key={item.id}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
+        )}
 
-      {mode === "monthly" && showPanel && state === "ready" && data && (
-        <div
-          className="calendar-schedule-panel calendar-schedule-panel--fade"
-          key={`${panelKey}-${showPanel}`}
-        >
-          <div className="calendar-schedule-header">
-            <h3>
-              {(() => {
-                const d = new Date(showPanel + "T12:00:00");
-                return d.toLocaleDateString(undefined, {
+        {mode === "daily" && state === "ready" && data && (
+          <div
+            className="calendar-day-view"
+            role="region"
+            aria-label="Daily schedule timeline"
+          >
+            <div className="calendar-schedule-header">
+              <CalendarDays
+                className="calendar-schedule-icon"
+                aria-hidden="true"
+              />
+              <h3>
+                {days[0].toLocaleDateString(undefined, {
                   timeZone: MANILA_TIME_ZONE,
                   weekday: "long",
                   month: "long",
                   day: "numeric",
                   year: "numeric",
-                });
-              })()}
-            </h3>
-            <span className="calendar-schedule-count">
-              {panelItems.length} request{panelItems.length !== 1 ? "s" : ""}
-            </span>
-            <button
-              className="calendar-schedule-close"
-              onClick={dismissPanel}
-              aria-label="Close schedule panel"
-            >
-              <X size={14} />
-            </button>
-          </div>
-          <div className="calendar-schedule-list">
-            {panelItems.length === 0 ? (
-              <p className="calendar-schedule-empty">
-                No requests scheduled for this day.
+                })}
+              </h3>
+              <span className="calendar-schedule-count">
+                {panelItems.length} request{panelItems.length !== 1 ? "s" : ""}
+              </span>
+            </div>
+            {panelItems.length === 0 && (
+              <p className="calendar-period-empty">
+                No scheduled requests today.
               </p>
-            ) : (
-              panelItems.map((item) => (
-                <ScheduleRow
-                  item={item}
-                  timeZone={data.timezone}
-                  onViewRequest={onViewRequest}
-                  key={item.id}
-                />
-              ))
             )}
-          </div>
-        </div>
-      )}
-
-      {mode === "monthly" &&
-        !showPanel &&
-        state === "ready" &&
-        data &&
-        data.results.length > 0 && (
-          <div className="calendar-schedule-panel calendar-schedule-panel--empty">
-            <p className="calendar-schedule-empty">
-              Select a day to view its schedule.
-            </p>
+            <div className="calendar-day-timeline">
+              {Array.from({ length: 24 }, (_, hour) => {
+                const hourItems = panelItems.filter(
+                  (item) =>
+                    Number(
+                      new Intl.DateTimeFormat("en-US", {
+                        timeZone: data.timezone,
+                        hour: "2-digit",
+                        hourCycle: "h23",
+                      }).format(new Date(item.scheduled_pickup_at)),
+                    ) === hour,
+                );
+                const isNowRow =
+                  dateKey(days[0]) === todayKey &&
+                  Number(
+                    new Intl.DateTimeFormat("en-US", {
+                      timeZone: data.timezone,
+                      hour: "2-digit",
+                      hourCycle: "h23",
+                    }).format(new Date()),
+                  ) === hour;
+                return (
+                  <div
+                    className={`calendar-hour-row${isNowRow ? " calendar-hour-row--now" : ""}`}
+                    key={hour}
+                  >
+                    <time>{String(hour).padStart(2, "0")}:00</time>
+                    <div>
+                      {hourItems.map((item) => (
+                        <ScheduleRow
+                          item={item}
+                          timeZone={data.timezone}
+                          onViewRequest={onViewRequest}
+                          key={item.id}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
+
+        {mode === "monthly" && showPanel && state === "ready" && data && (
+          <div
+            className="calendar-schedule-panel calendar-schedule-panel--fade"
+            key={`${panelKey}-${showPanel}`}
+          >
+            <div className="calendar-schedule-header">
+              <CalendarDays
+                className="calendar-schedule-icon"
+                aria-hidden="true"
+              />
+              <h3>
+                {(() => {
+                  const d = new Date(showPanel + "T12:00:00");
+                  return d.toLocaleDateString(undefined, {
+                    timeZone: MANILA_TIME_ZONE,
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  });
+                })()}
+              </h3>
+              <span className="calendar-schedule-count">
+                {panelItems.length} request{panelItems.length !== 1 ? "s" : ""}
+              </span>
+              <button
+                className="btn btn-outline-secondary calendar-schedule-close"
+                onClick={dismissPanel}
+                aria-label="Close schedule panel"
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="calendar-schedule-list">
+              {panelItems.length === 0 ? (
+                <p className="calendar-schedule-empty">
+                  No requests scheduled for this day.
+                </p>
+              ) : (
+                panelItems.map((item) => (
+                  <ScheduleRow
+                    expandable
+                    item={item}
+                    timeZone={data.timezone}
+                    onViewRequest={onViewRequest}
+                    key={item.id}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {mode === "monthly" &&
+          !showPanel &&
+          state === "ready" &&
+          data &&
+          data.results.length > 0 && (
+            <div className="calendar-schedule-panel calendar-schedule-panel--empty">
+              <p className="calendar-schedule-empty">
+                Select a day to view its schedule.
+              </p>
+            </div>
+          )}
+      </div>
     </section>
   );
 }
@@ -527,45 +616,101 @@ function ScheduleRow({
   item,
   timeZone,
   onViewRequest,
+  expandable = false,
 }: {
   item: CalendarRequest;
   timeZone: string;
   onViewRequest?: (requestId: string) => void;
+  expandable?: boolean;
 }) {
-  return (
-    <button className="schedule-row" type="button" onClick={() => onViewRequest?.(item.id)}>
-      <span className="schedule-row-time">
-        {new Date(item.scheduled_pickup_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone,
-        })}
-        –
-        {new Date(item.planning_end_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          timeZone,
-        })}
+  const time = (value: string) =>
+    new Date(value).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone,
+    });
+
+  const timeRange = (
+    <span className="schedule-row-time">
+      <Clock aria-hidden="true" />
+      {time(item.scheduled_pickup_at)}
+      <ArrowRight className="schedule-row-time-arrow" aria-hidden="true" />
+      {time(item.planning_end_at)}
+    </span>
+  );
+
+  const typeAndVehicle = (
+    <>
+      <span className="schedule-row-type">
+        <Tag aria-hidden="true" />
+        {label(item.request_type)}
       </span>
+      <span className="schedule-row-vehicle">
+        <Car aria-hidden="true" />
+        {item.assigned_vehicle?.display_name ?? "Unassigned"}
+      </span>
+    </>
+  );
+
+  const badges = (
+    <span className="schedule-row-badges">
+      <PriorityChip value={item.priority} />
+      <WorkflowStatusBadge value={item.status} />
+      {item.vehicle_conflict && (
+        <span
+          className="conflict-badge"
+          title={`Conflicts with ${item.conflicting_requests.join(", ")}`}
+        >
+          <AlertTriangle aria-hidden="true" />
+          Conflict
+        </span>
+      )}
+    </span>
+  );
+
+  // Collapsed: time + request number. Hover / focus slides the details down.
+  if (expandable) {
+    return (
+      <button
+        className="btn btn-outline-secondary schedule-row schedule-row--expandable"
+        type="button"
+        style={priorityColor(item.priority)}
+        onClick={() => onViewRequest?.(item.id)}
+      >
+        <span className="schedule-row-head">
+          {timeRange}
+          <ChevronDown className="schedule-row-chevron" aria-hidden="true" />
+        </span>
+        <span className="schedule-row-number">{item.request_number}</span>
+        <span className="schedule-row-expand">
+          <span className="schedule-row-expand-inner">
+            <span className="schedule-row-route">
+              <MapPin aria-hidden="true" />
+              <span>
+                {item.pickup_name} → {item.destination_name}
+              </span>
+            </span>
+            <span className="schedule-row-details">{typeAndVehicle}</span>
+            {badges}
+          </span>
+        </span>
+      </button>
+    );
+  }
+
+  return (
+    <button
+      className="btn btn-outline-secondary schedule-row"
+      type="button"
+      style={priorityColor(item.priority)}
+      onClick={() => onViewRequest?.(item.id)}
+    >
+      {timeRange}
       <span className="schedule-row-details">
         <strong>{item.request_number}</strong>
-        <span className="schedule-row-type">{label(item.request_type)}</span>
-        <span className="schedule-row-vehicle">
-          {item.assigned_vehicle?.display_name ?? "Unassigned"}
-        </span>
+        {typeAndVehicle}
       </span>
-      <span className="schedule-row-badges">
-        <PriorityChip value={item.priority} />
-        <WorkflowStatusBadge value={item.status} />
-        {item.vehicle_conflict && (
-          <span
-            className="conflict-badge"
-            title={`Conflicts with ${item.conflicting_requests.join(", ")}`}
-          >
-            Conflict
-          </span>
-        )}
-      </span>
+      {badges}
     </button>
   );
 }
@@ -581,11 +726,13 @@ function ScheduleRowCompact({
 }) {
   return (
     <button
-      className="schedule-row-compact"
+      className="btn btn-outline-secondary schedule-row-compact"
       type="button"
+      style={priorityColor(item.priority)}
       onClick={() => onViewRequest?.(item.id)}
     >
       <span className="schedule-row-compact-time">
+        <Clock aria-hidden="true" />
         {new Date(item.scheduled_pickup_at).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -598,9 +745,15 @@ function ScheduleRowCompact({
         </span>
       </div>
       <span className="schedule-row-compact-route">
-        {item.pickup_name} → {item.destination_name}
+        <MapPin aria-hidden="true" />
+        <span>
+          {item.pickup_name} → {item.destination_name}
+        </span>
       </span>
-      <span className="schedule-row-compact-status">{label(item.status)}</span>
+      <span className="schedule-row-compact-status">
+        <i aria-hidden="true" />
+        {label(item.status)}
+      </span>
     </button>
   );
 }

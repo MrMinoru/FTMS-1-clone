@@ -20,12 +20,19 @@ route optimization, analytics, device authentication, and physical IoT integrati
 
 ## Local setup
 
-Copy `.env.example` to `.env` and keep the local-only defaults or replace them with your own development values. Never commit `.env`.
+1. Copy `.env.example` to `.env` and keep the local-only defaults or replace them with your own development values. Never commit `.env`.
+2. Generate a local-only two-factor encryption key and set it as `TWO_FACTOR_ENCRYPTION_KEY` in `.env`. The bootstrap admin cannot be created without it:
 
-```bash
-cp .env.example .env
-docker compose up --build
-```
+   ```bash
+   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+
+3. Optionally set `DJANGO_BOOTSTRAP_ADMIN_PASSWORD` in `.env`; otherwise a strong password is generated and printed once in the bootstrap logs.
+4. Start the stack:
+
+   ```bash
+   docker compose up --build
+   ```
 
 Stop the stack without deleting the database volume:
 
@@ -44,12 +51,38 @@ Services:
 - MQTT: `localhost:1883` (anonymous access is development-only)
 - WebSocket: `ws://localhost:8000/ws/v1/vehicles/LILYGO-001/status/`
 
-Prepare the database state and run the REST simulator:
+### Startup bootstrap, seeds, and the local admin
+
+The one-shot `bootstrap` service runs on every `docker compose up`. It applies all
+migrations, creates the local admin account with an enabled TOTP credential, and then
+runs the idempotent development seeds in dependency order: demo vehicle, vehicle
+registry, fleet reference fuel, preserved drivers, professional drivers, driver safety,
+transport requests, transport demo, dispatch demo, consolidation demo, and fuel demo.
+Backend, Celery, and the MQTT ingestor start only after it completes, and a failing seed
+is logged as a warning instead of blocking the stack.
+
+Read the one-time admin credentials (username, password, TOTP provisioning URI, manual
+setup key, and recovery codes) from the bootstrap logs:
 
 ```bash
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py seed_demo_vehicle
-docker compose exec backend python manage.py seed_transport_requests
+docker compose logs bootstrap
+```
+
+Add the printed `otpauth://totp/...` URI or manual key to an authenticator app, then
+sign in at http://localhost:5173 and enter the 6-digit code when prompted. Reprint the
+same setup block (without rotating the secret) with:
+
+```bash
+docker compose run --rm bootstrap python manage.py bootstrap_admin --show-totp
+```
+
+Set `FTMS_SEED_DEMO_DATA=false` in `.env` to start with migrations and the admin only,
+or apply everything manually with
+`docker compose run --rm bootstrap python manage.py bootstrap_stack`.
+
+Run the REST simulator against the seeded stack:
+
+```bash
 python simulator/telemetry_simulator.py \
   --api-base-url http://localhost:8000 \
   --device-id LILYGO-001 \
@@ -57,11 +90,10 @@ python simulator/telemetry_simulator.py \
   --interval 0.1
 ```
 
-The seed commands idempotently reconcile the demo vehicle and create realistic development
-Transport Request records. The vehicle command reconciles `LILYGO-001`, plate `DEMO-001`, display name
-`Sprint 1 Demo Vehicle`, and active status. Local MQTT is anonymous and the REST and
-Registry, latest-status, and WebSocket access require an authorized staff session.
-REST/MQTT ingestion remains anonymous and local-development-only pending device security.
+The seed commands idempotently reconcile the demo vehicle, fleet, driver, and
+Transport Request development records, so repeated startups never duplicate them.
+Local MQTT is anonymous and the Registry, latest-status, and WebSocket access require an
+authorized staff session. REST/MQTT ingestion remains anonymous and local-development-only pending device security.
 
 Sprint 4 uses `Asia/Manila` as its default operational timezone while retaining
 timezone-aware timestamps (stored instants may remain UTC). Calendar grouping and the
