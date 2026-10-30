@@ -17,3 +17,5 @@ pyotp==2.9.0
 cryptography==44.0.2
 Pillow==11.3.0
 pytesseract==0.3.13
+reportlab==5.1.0
+openpyxl==3.1.5

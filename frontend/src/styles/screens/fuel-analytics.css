@@ -1,0 +1,2010 @@
+/* stylelint-disable comment-empty-line-before, color-hex-length, no-descending-specificity */
+/* ==========================================================================
+   Screen: Fuel Analytics
+   Standardized fleet fuel predictions and analytics workspace.
+   Part of src/styles/ -- edit only this file to redesign this screen.
+   ========================================================================== */
+
+.content:has(> .fuel-analytics-page) {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fuel-analytics-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: auto;
+  padding: var(--module-page-top, 12px) var(--module-page-inline, 16px) 1.5rem;
+  color: #30292a;
+  gap: 12px;
+  overflow: visible;
+}
+
+.fuel-analytics-page .transport-sticky-header {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+.fuel-analytics-page .page-banner-sticky {
+  padding: var(--space-10px, 10px) var(--space-10px, 10px) var(--space-6px, 6px);
+}
+
+/* Alert Banners */
+.fuel-dashboard-alert {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-left: 4px solid #a83e42;
+  border-radius: 8px;
+  background: #fceceb;
+  color: #813438;
+  font-size: 12.5px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.fuel-demo-data-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #f97316;
+  border-radius: 8px;
+  background: #fffaf5;
+  color: #9a3412;
+  font-size: 12px;
+  flex: 0 0 auto;
+}
+
+.fuel-demo-note-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fuel-demo-note-left strong {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.fuel-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: #ffedd5;
+  color: #c2410c;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* KPIs Strip */
+.fuel-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.fuel-kpi-card {
+  --tone: #8f1d35;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 58px;
+  padding: 10px 14px 10px 12px;
+  overflow: hidden;
+  border: 1px solid #e6dad0;
+  border-left: 4px solid var(--tone, #8f1d35);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(70 35 42 / 5%);
+  text-align: left;
+  cursor: default;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.fuel-kpi-card:hover {
+  box-shadow: 0 4px 12px rgb(70 35 42 / 10%);
+  transform: translateY(-1px);
+}
+
+.fuel-kpi-icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--tone, #8f1d35) 12%, #fff);
+  color: var(--tone, #8f1d35);
+}
+
+.fuel-kpi-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.fuel-kpi-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+.fuel-kpi-body strong {
+  margin: 0;
+  color: #25202a;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.fuel-kpi-body span {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: #655a5f;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fuel-kpi-card {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Workspace Frame & Tabs Bar
+   ========================================================================== */
+.fuel-workspace {
+  display: flex;
+  min-height: 520px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e6dad0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgb(61 46 37 / 7%);
+}
+
+/* ---------------- Tab Navigation Bar (identical to maintenance-tabs) ---------------- */
+.fuel-tabs-bar {
+  flex: 0 0 auto;
+  padding: 10px 14px 6px;
+  border-bottom: 1px solid #f0e8e0;
+  background: #fff;
+}
+
+.fuel-workspace .fuel-dashboard-tabs,
+.fuel-tabs-bar .fuel-dashboard-tabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  border: 1px solid #e8ded4 !important;
+  border-radius: 12px !important;
+  background: #fbf8f5 !important;
+  box-shadow: none !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .nav-link,
+.fuel-tabs-bar .fuel-dashboard-tabs .nav-link {
+  display: inline-flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-height: 38px !important;
+  padding: 6px 16px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: #655952 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .nav-link::before,
+.fuel-tabs-bar .fuel-dashboard-tabs .nav-link::before {
+  display: none !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .nav-link:hover:not(.active),
+.fuel-tabs-bar .fuel-dashboard-tabs .nav-link:hover:not(.active) {
+  background: #f1eae2 !important;
+  color: #8f1d35 !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .nav-link.active,
+.fuel-tabs-bar .fuel-dashboard-tabs .nav-link.active {
+  background: linear-gradient(135deg, #8f1d35 0%, #6f1326 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(143, 29, 53, 0.28) !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .tab-icon,
+.fuel-tabs-bar .fuel-dashboard-tabs .tab-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .tab-pill,
+.fuel-tabs-bar .fuel-dashboard-tabs .tab-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background: #ece3da !important;
+  color: #55473f !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+
+.fuel-workspace .fuel-dashboard-tabs .nav-link.active .tab-pill,
+.fuel-tabs-bar .fuel-dashboard-tabs .nav-link.active .tab-pill {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+.fuel-dashboard-tab-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+/* ==========================================================================
+   Cards & Headers
+   ========================================================================== */
+.fuel-dashboard-card {
+  border: 1px solid #e6dad0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 18px 20px;
+  box-shadow: 0 1px 4px rgb(70 35 42 / 4%);
+}
+
+.fuel-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fuel-card-eyebrow {
+  display: flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #8a7c72;
+}
+
+.fuel-card-header h2 {
+  margin: 3px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #25202a;
+  display: flex;
+  align-items: center;
+}
+
+/* Primary Grid (Trend + Readiness Donut) */
+.fuel-dashboard-primary-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 991px) {
+  .fuel-dashboard-primary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fuel-chart-filters {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+}
+
+.fuel-filter-vehicle {
+  width: 185px !important;
+  min-width: 150px !important;
+  max-width: 220px !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+}
+
+.fuel-chart-dropdown {
+  position: relative !important;
+  width: 100% !important;
+}
+
+.fuel-chart-dropdown .drv-dd__trigger {
+  height: 34px !important;
+  padding: 0 10px !important;
+  border: 1px solid #ddd2c6 !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #25202a !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.fuel-chart-dropdown .drv-dd__trigger:hover {
+  border-color: #c8b9aa !important;
+}
+
+.fuel-chart-dropdown .drv-dd__menu {
+  top: calc(100% + 4px) !important;
+  min-width: 200px !important;
+  max-height: 240px !important;
+  z-index: 100 !important;
+}
+
+.fuel-range-pills {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  background: #f1eae2 !important;
+  padding: 3px !important;
+  border-radius: 8px !important;
+  height: 34px !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+}
+
+.fuel-range-pills button {
+  height: 28px !important;
+  padding: 0 9px !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #6b5f58 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s !important;
+}
+
+.fuel-range-pills button.active {
+  background: #fff !important;
+  color: #8f1d35 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+}
+
+.fuel-range-pills button svg {
+  width: 11px !important;
+  height: 11px !important;
+  flex-shrink: 0 !important;
+}
+
+/* ==========================================================================
+   Trend Chart & Sub-KPIs
+   ========================================================================== */
+.fuel-trend-plot {
+  display: grid;
+  gap: 12px;
+}
+
+.fuel-trend-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.fuel-trend-stats article {
+  padding: 12px 14px;
+  background: #fdfaf7;
+  border: 1px solid #ebdcd0;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fuel-trend-stats article:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(70, 35, 42, 0.08);
+}
+
+.fuel-stat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fuel-stat-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  max-width: 26px;
+  max-height: 26px;
+  border-radius: 7px;
+  flex: 0 0 26px;
+}
+
+.fuel-stat-icon-wrap--primary {
+  background: rgba(49, 130, 206, 0.12);
+  color: #2b6cb0;
+}
+
+.fuel-stat-icon-wrap--success {
+  background: rgba(39, 103, 73, 0.12);
+  color: #276749;
+}
+
+.fuel-stat-icon-wrap--warning {
+  background: rgba(184, 134, 53, 0.14);
+  color: #9c6c1e;
+}
+
+.fuel-stat-icon-wrap svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.fuel-trend-stats article span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #8a7c72;
+}
+
+.fuel-trend-stats article span svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+
+.fuel-trend-stats small {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #8a7c72;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fuel-trend-stats strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  color: #25202a;
+  margin-top: 1px;
+  line-height: 1.2;
+}
+
+.fuel-trend-stats span {
+  font-size: 11px;
+  color: #8a7c72;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.fuel-trend-stats span svg {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  max-width: 12px !important;
+  max-height: 12px !important;
+  flex-shrink: 0;
+}
+
+.fuel-trend-chart-svg {
+  width: 100% !important;
+  height: 220px !important;
+  min-height: 220px;
+  max-height: 260px;
+  overflow: visible;
+  display: block;
+}
+
+.fuel-chart-grid {
+  stroke: #f1eae2;
+  stroke-dasharray: 3 3;
+}
+
+.fuel-chart-y-label,
+.fuel-chart-unit {
+  font-size: 10px;
+  fill: #8a7c72;
+}
+
+.fuel-trend-line {
+  fill: none;
+  stroke: #8f1d35;
+  stroke-width: 2.5;
+}
+
+.fuel-trend-line-glow {
+  fill: none;
+  stroke: #c86d80;
+  stroke-width: 6;
+  opacity: 0.3;
+}
+
+.fuel-trend-point {
+  fill: #fff;
+  stroke: #8f1d35;
+  stroke-width: 2.2;
+  cursor: pointer;
+  transition: r 0.15s ease, stroke-width 0.15s ease;
+}
+
+.fuel-trend-point:hover,
+.fuel-trend-point.active {
+  fill: #8f1d35;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.fuel-chart-tooltip rect {
+  fill: #25202a;
+}
+
+.fuel-chart-tooltip text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fuel-chart-tooltip .fuel-chart-tooltip-time {
+  fill: #d1c7bd;
+  font-size: 9px;
+}
+
+.fuel-chart-axis {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 8px 6px 4px !important;
+  margin-top: 4px !important;
+  border-top: 1px solid #f0e8e0 !important;
+  font-size: 11px !important;
+  color: #7d6f66 !important;
+}
+
+.fuel-chart-axis strong,
+.fuel-chart-axis .fuel-axis-label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #4a3e36 !important;
+}
+
+.fuel-chart-axis span,
+.fuel-chart-axis .fuel-axis-time {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 11px !important;
+  color: #8a7c72 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.fuel-chart-axis svg {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  max-width: 12px !important;
+  max-height: 12px !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+}
+
+.fuel-trend-disclosure {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 12px !important;
+  margin: 6px 0 0 !important;
+  border-radius: 8px !important;
+  background: #fdfaf6 !important;
+  border: 1px solid #ebdcd0 !important;
+  color: #6c5e55 !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+.fuel-trend-disclosure svg {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+  color: #b45309 !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+}
+
+.fuel-chart-note {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 4px 6px 0 !important;
+  margin: 4px 0 0 !important;
+  font-size: 11px !important;
+  color: #8a7c72 !important;
+}
+
+.fuel-chart-note svg {
+  width: 12px !important;
+  height: 12px !important;
+  min-width: 12px !important;
+  min-height: 12px !important;
+  max-width: 12px !important;
+  max-height: 12px !important;
+  flex-shrink: 0 !important;
+  display: inline-block !important;
+}
+
+.fuel-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: #8a7c72;
+  background: #fdfbf9;
+  border: 1px dashed #e6dad0;
+  border-radius: 10px;
+}
+
+.fuel-chart-empty--short {
+  padding: 24px 20px;
+}
+
+.fuel-chart-empty strong {
+  color: #4a3e36;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.fuel-chart-empty span {
+  font-size: 12px;
+  max-width: 360px;
+}
+
+/* ==========================================================================
+   Donut Chart (Fleet Readiness)
+   ========================================================================== */
+.fuel-readiness-chart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.fuel-donut-wrap {
+  position: relative;
+  width: 130px;
+  height: 130px;
+}
+
+.fuel-donut-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fuel-ring-base {
+  fill: none;
+  stroke: #f1eae2;
+  stroke-width: 10;
+}
+
+.fuel-ring-segment {
+  fill: none;
+  stroke-width: 10;
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.fuel-ring-segment--ready {
+  stroke: #276749;
+}
+
+.fuel-ring-segment--demo {
+  stroke: #3182ce;
+}
+
+.fuel-ring-segment--blocked {
+  stroke: #dd6b20;
+}
+
+.fuel-ring-segment--no-telemetry {
+  stroke: #e53e3e;
+}
+
+.fuel-ring-segment--unavailable {
+  stroke: #718096;
+}
+
+.fuel-donut-wrap text {
+  fill: #25202a;
+  font-size: 20px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.fuel-donut-wrap .fuel-ring-caption {
+  fill: #8a7c72;
+  font-size: 10px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.fuel-donut-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 7px;
+  width: 100%;
+}
+
+.fuel-donut-legend li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #fbf9f7;
+  font-size: 12px;
+  color: #4a3e36;
+}
+
+.fuel-legend-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.fuel-legend-value {
+  font-weight: 800;
+  color: #25202a;
+}
+
+/* ==========================================================================
+   Vehicle Comparison Horizontal Bars
+   ========================================================================== */
+.fuel-comparison-bars {
+  display: grid;
+  gap: 8px;
+}
+
+.fuel-comparison-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 14px;
+  background: #fdfaf7;
+  border: 1px solid #eee5dc;
+  border-radius: 9px;
+  transition: background 0.15s ease;
+}
+
+.fuel-comparison-row:hover {
+  background: #f9f4ee;
+}
+
+.fuel-comparison-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ede3da;
+  color: #6b5f58;
+  font-size: 11px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.fuel-comparison-veh-info {
+  width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.fuel-veh-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fuel-comparison-veh-info strong {
+  font-size: 13px;
+  color: #2b2420;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fuel-comparison-veh-info small {
+  font-size: 11px;
+  color: #8a7c72;
+  display: flex;
+  align-items: center;
+}
+
+.fuel-comparison-track {
+  flex: 1 1 auto;
+  height: 8px;
+  background: #eee5dc;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fuel-comparison-track i {
+  display: block;
+  height: 100%;
+  background: #8f1d35;
+  border-radius: 999px;
+}
+
+.fuel-comparison-track i.demo {
+  background: #3182ce;
+}
+
+.fuel-comparison-value {
+  font-size: 14px;
+  font-weight: 800;
+  color: #2b2420;
+  width: 80px;
+  text-align: right;
+  flex: 0 0 auto;
+}
+
+.fuel-comparison-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: #f0e6dd;
+  color: #6b5f58;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.fuel-comparison-badge.demo {
+  background: #ebf8ff;
+  color: #2b6cb0;
+}
+
+/* ==========================================================================
+   Fleet Status Tab Toolbar & Table
+   ========================================================================== */
+.fuel-toolbar {
+  position: relative !important;
+  z-index: 10 !important;
+  display: grid !important;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(140px, 0.9fr) minmax(150px, 1fr) minmax(160px, 1fr) auto !important;
+  align-items: end !important;
+  gap: 12px !important;
+  padding: 12px 16px !important;
+  margin-bottom: 14px !important;
+  background: linear-gradient(180deg, #fffefd 0%, #fbf8f4 100%) !important;
+  border: 1px solid #ebdcd0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 8px rgba(61, 46, 37, 0.05) !important;
+}
+
+@media (max-width: 1280px) {
+  .fuel-toolbar {
+    grid-template-columns: minmax(200px, 1.2fr) minmax(130px, 0.9fr) minmax(140px, 1fr) minmax(150px, 1fr) auto !important;
+  }
+}
+
+@media (max-width: 991px) {
+  .fuel-toolbar {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .fuel-toolbar {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.fuel-toolbar .drivers-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.fuel-toolbar .drivers-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6c6057;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fuel-toolbar .drivers-field__label svg {
+  color: #8f1d35;
+  flex-shrink: 0;
+}
+
+.fuel-toolbar .fuel-search {
+  max-width: 100%;
+}
+
+.fuel-search {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 440px;
+}
+
+.fuel-field__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #655a5f;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.fuel-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.fuel-control svg {
+  position: absolute;
+  left: 12px;
+  color: #8a7c72;
+  pointer-events: none;
+}
+
+.fuel-control input.form-control {
+  width: 100%;
+  height: 40px;
+  padding: 0 34px 0 36px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  color: #25202a;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fuel-control input.form-control:focus {
+  border-color: #8f1d35;
+  box-shadow: 0 0 0 3px rgba(143, 29, 53, 0.1);
+  outline: none;
+}
+
+.fuel-control__clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: #efe7df;
+  color: #7a6d63;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.fuel-control__clear:hover {
+  background: #8f1d35;
+  color: #fff;
+}
+
+.fuel-toolbar-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.fuel-toolbar-dropdown .drv-dd__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background-color: #fff;
+  color: #2b2420;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fuel-toolbar-dropdown.is-open .drv-dd__trigger,
+.fuel-toolbar-dropdown .drv-dd__trigger:focus-visible {
+  border-color: #8f1d35;
+  box-shadow: 0 0 0 3px rgba(143, 29, 53, 0.1);
+  outline: 0;
+}
+
+.fuel-toolbar-dropdown .drv-dd__icon {
+  flex-shrink: 0;
+  color: #8f1d35;
+}
+
+.fuel-toolbar-dropdown .drv-dd__chevron {
+  flex-shrink: 0;
+  color: #8a7c72;
+}
+
+.fuel-toolbar-dropdown .drv-dd__value {
+  flex: 1 1 auto;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fuel-toolbar-dropdown .drv-dd__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #e6dad0;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(61, 46, 37, 0.14);
+  max-height: 240px;
+  overflow-y: auto;
+  min-width: 100%;
+}
+
+.fuel-toolbar-dropdown .drv-dd__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #3b302a;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.fuel-toolbar-dropdown .drv-dd__option.is-active {
+  background: #f5ebe6;
+  color: #8f1d35;
+}
+
+.fuel-toolbar-dropdown .drv-dd__option.is-selected {
+  font-weight: 700;
+  color: #8f1d35;
+  background: #fdf3f1;
+}
+
+.fuel-toolbar-dropdown .drv-dd__option.is-selected.is-active {
+  background: #fae8e4;
+}
+
+.fuel-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+}
+
+.fuel-reset-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: 40px !important;
+  padding: 0 14px !important;
+  border: 1px dashed #cdbfb1 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #8f1d35 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.fuel-reset-btn:hover {
+  background: #f8eeee !important;
+  border-color: #8f1d35 !important;
+}
+
+.fuel-count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #f4eee7;
+  color: #65584e;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fuel-count-badge svg {
+  color: #8f1d35;
+}
+
+.fuel-vehicle-search-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  margin-top: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #d8ccc0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.fuel-suggestion-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px solid #f6f0ea;
+}
+
+.fuel-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.fuel-suggestion-item:hover {
+  background: #fdfaf7;
+}
+
+.fuel-suggestion-item strong {
+  font-size: 13px;
+  color: #25202a;
+}
+
+.fuel-suggestion-item small {
+  font-size: 11px;
+  color: #8a7c72;
+}
+
+/* Table Workspace */
+.fuel-table-workspace {
+  position: relative;
+  display: flex;
+  min-height: 480px;
+  flex: 1 1 auto;
+  overflow: visible;
+  gap: 16px;
+}
+
+.fuel-table-list-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px;
+  flex: 1 1 auto;
+  border: 1px solid #e6dad0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(61, 46, 37, 0.06);
+  overflow: hidden;
+}
+
+.app-layout .fuel-table-wrap {
+  flex: 1 1 auto;
+  min-height: 420px;
+  max-height: calc(100vh - 340px);
+  overflow-y: auto;
+  border: none;
+  border-radius: 0;
+  background: #fff;
+}
+
+.app-layout .fuel-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.app-layout .fuel-table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 10px 14px;
+  background: #f8f4f0;
+  border-bottom: 1px solid #e6dad0;
+  color: #554840;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.app-layout .fuel-table-wrap th .th-ic {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: #8a7c72;
+}
+
+.app-layout .fuel-table-wrap td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f2ece6;
+  color: #30292a;
+  vertical-align: middle;
+}
+
+.app-layout .fuel-table-wrap tbody tr {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.app-layout .fuel-table-wrap tbody tr:hover {
+  background: #fdf8f4;
+}
+
+.app-layout .fuel-table-wrap tbody tr.selected {
+  background: #f8eef1;
+}
+
+.fuel-vehicle-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fuel-vehicle-name-row {
+  display: flex;
+  align-items: center;
+}
+
+.fuel-vehicle-col strong {
+  font-size: 13px;
+  color: #25202a;
+}
+
+.fuel-vehicle-col small {
+  font-size: 11px;
+  color: #8a7c72;
+}
+
+.fuel-plate-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: #f4eee8;
+  color: #4a3e36;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.fuel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fuel-status--prediction_available,
+.fuel-status--ready,
+.fuel-status--available {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.fuel-status--demo_ready {
+  background: #e8f0fe;
+  color: #1a73e8;
+}
+
+.fuel-status--prediction_blocked,
+.fuel-status--blocked,
+.fuel-status--invalid_input {
+  background: #fef7e0;
+  color: #b06000;
+}
+
+.fuel-status--no_telemetry,
+.fuel-status--no-telemetry {
+  background: #fce8e6;
+  color: #c5221f;
+}
+
+.fuel-status--model_unavailable,
+.fuel-status--unavailable {
+  background: #f1f3f4;
+  color: #5f6368;
+}
+
+.fuel-rate-val {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.fuel-rate-val strong {
+  font-size: 13px;
+  color: #25202a;
+  display: flex;
+  align-items: center;
+}
+
+.fuel-rate-val small {
+  font-size: 10px;
+  color: #8a7c72;
+}
+
+.fuel-rate-empty {
+  color: #a2958b;
+  font-weight: normal;
+}
+
+.fuel-source-sub {
+  margin-top: 2px;
+  font-size: 10px;
+}
+
+.fuel-date-cell {
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  color: #554840;
+}
+
+.fuel-readiness-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fuel-readiness-cell strong {
+  font-size: 12px;
+  color: #25202a;
+}
+
+.fuel-readiness-cell small {
+  font-size: 10.5px;
+  color: #b06000;
+  font-weight: 600;
+}
+
+.fuel-view-btn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fuel-table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #655a5f;
+  background: #fff;
+  border-top: 1px solid #f0e8e0;
+}
+
+/* ==========================================================================
+   Vehicle Detail Drawer (Slide-in Panel & Backdrop)
+   Matches FTMS driver-form-drawer and driver-data conventions
+   ========================================================================== */
+.driver-drawer-backdrop.fuel-drawer-backdrop,
+.fuel-drawer-backdrop {
+  position: fixed !important;
+  z-index: 920;
+  top: var(--app-navbar-height, 60px);
+  right: 0;
+  bottom: 0;
+  left: var(--sidebar-width, 220px);
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(25, 18, 16, 0.45);
+  animation: drv-fade-in 0.2s ease-out;
+}
+
+.driver-form-drawer.fuel-vehicle-drawer,
+.fuel-details-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 92vw);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 18px 0 0 18px;
+  background: #fbf9f6;
+  border-left: 1px solid #e6dad0;
+  box-shadow: -16px 0 40px rgba(45, 33, 29, 0.28);
+  animation: drv-slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 921;
+}
+
+.fuel-vehicle-drawer .driver-drawer-header,
+.fuel-details-drawer .driver-drawer-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, #7a1226 0%, #9c2540 100%);
+  color: #fff;
+}
+
+.fuel-vehicle-drawer .driver-drawer__icon,
+.fuel-details-drawer .driver-drawer__icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.fuel-vehicle-drawer .driver-drawer__title,
+.fuel-details-drawer .driver-drawer__title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.fuel-vehicle-drawer .driver-drawer-eyebrow,
+.fuel-details-drawer .driver-drawer-eyebrow {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #f7d2d9;
+}
+
+.fuel-vehicle-drawer h2,
+.fuel-details-drawer h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fuel-vehicle-drawer .driver-drawer-meta-pills,
+.fuel-details-drawer .driver-drawer-meta-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.fuel-vehicle-drawer .driver-meta-pill,
+.fuel-details-drawer .driver-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fuel-vehicle-drawer .driver-meta-pill--demo,
+.fuel-details-drawer .driver-meta-pill--demo {
+  background: rgba(251, 191, 36, 0.28);
+  color: #fef3c7;
+  font-weight: 700;
+}
+
+.fuel-vehicle-drawer .driver-drawer__close,
+.fuel-details-drawer .driver-drawer__close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.fuel-vehicle-drawer .driver-drawer__close:hover,
+.fuel-details-drawer .driver-drawer__close:hover {
+  background: rgba(255, 255, 255, 0.28);
+  transform: rotate(90deg);
+}
+
+/* Drawer body matching driver-data sections */
+.fuel-details-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.fuel-vehicle-drawer .driver-data {
+  margin-bottom: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--drv-line, #e8ded4);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(61, 46, 37, 0.05);
+}
+
+.fuel-vehicle-drawer .driver-data h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  color: #2d211d;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fuel-vehicle-drawer .driver-data__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #8f1d3514;
+  color: #8f1d35;
+  flex-shrink: 0;
+}
+
+.fuel-vehicle-drawer .driver-data dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.fuel-vehicle-drawer .driver-data dl>div {
+  padding: 9px 12px;
+  border: 1px solid #f0e9e1;
+  border-radius: 10px;
+  background: #fbf8f5;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.fuel-vehicle-drawer .driver-data dl>div:hover {
+  border-color: #e2d3c6;
+  background: #fff;
+}
+
+.fuel-tile-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #6c6057;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.fuel-tile-label svg {
+  color: #8f1d35;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.fuel-tile-val {
+  margin: 0;
+  color: #25202a;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fuel-estimate-highlight {
+  font-size: 15px;
+  font-weight: 800;
+  color: #8f1d35;
+}
+
+.fuel-demo-inline-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #fffaf0;
+  border: 1px solid #feebc8;
+  color: #c05621;
+  font-size: 11px;
+}
+
+.fuel-model-input-list {
+  display: grid;
+  gap: 6px;
+}
+
+.fuel-input-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid #eee5dc;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.fuel-input-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.fuel-input-meta strong {
+  font-size: 12px;
+  color: #25202a;
+}
+
+.fuel-input-meta small {
+  font-size: 10px;
+  color: #8a7c72;
+}
+
+.fuel-input-val {
+  font-size: 12px;
+  color: #8f1d35;
+}
+
+/* Input Readiness Section in Drawer */
+.fuel-readiness-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fuel-readiness-fraction {
+  font-size: 11.5px;
+  color: #655a5f;
+  font-weight: 600;
+}
+
+.fuel-readiness-fraction strong {
+  color: #8f1d35;
+}
+
+.fuel-readiness-progress-track {
+  width: 100%;
+  height: 6px;
+  background: #eee5dc;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.fuel-readiness-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.fuel-readiness-progress-fill.complete {
+  background: #276749;
+}
+
+.fuel-readiness-progress-fill.partial {
+  background: #b88635;
+}
+
+.fuel-readiness-progress-fill.empty {
+  background: #dd6b20;
+}
+
+.fuel-detail-readiness {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.fuel-readiness-box {
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #eee5dc;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fuel-box-heading {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #554840;
+}
+
+.fuel-feature-chips {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fuel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.fuel-chip--missing {
+  background: #f7fafc;
+  border: 1px solid #e2e8f0;
+  color: #718096;
+}
+
+.fuel-chip--unverified {
+  background: #fffaf0;
+  border: 1px solid #feebc8;
+  color: #dd6b20;
+}
+
+/* ==========================================================================
+   Input Readiness Tab Grid
+   ========================================================================== */
+.fuel-ready-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #e6f4ea;
+  color: #137333;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fuel-readiness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.fuel-readiness-card-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  background: #fdfaf7;
+  border: 1px solid #eee5dc;
+  border-radius: 9px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.fuel-readiness-card-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgb(70 35 42 / 6%);
+}
+
+.fuel-readiness-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fuel-feat-name {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #25202a;
+}
+
+.fuel-readiness-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.fuel-readiness-status--available {
+  background: #e6f4ea;
+  color: #137333;
+}
+
+.fuel-readiness-status--unverified {
+  background: #fffaf0;
+  color: #dd6b20;
+  border: 1px solid #feebc8;
+}
+
+.fuel-readiness-status--missing {
+  background: #f7fafc;
+  color: #718096;
+  border: 1px solid #e2e8f0;
+}
+
+.fuel-feat-source small {
+  font-size: 11px;
+  color: #8a7c72;
+}
+
+/* ==========================================================================
+   State Wrap & Error Card
+   ========================================================================== */
+.fuel-analytics-state-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 360px;
+}
+
+.fuel-analytics-error-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid #fed7d7;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.fuel-analytics-error-card h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #9b2c2c;
+}
+
+.fuel-analytics-error-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #742a2a;
+}
