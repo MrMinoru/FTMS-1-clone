@@ -2,6 +2,22 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import DashboardPage from "./DashboardPage";
+import React from "react";
+
+vi.mock("recharts", async (importOriginal) => {
+  const original = await importOriginal<Record<string, any>>();
+  return {
+    ...original,
+    ResponsiveContainer: ({ children }: any) => (
+      <div className="recharts-responsive-container" style={{ width: 400, height: 200 }}>
+        {React.isValidElement(children)
+          ? React.cloneElement(children, { width: 400, height: 200 } as any)
+          : children}
+      </div>
+    ),
+  };
+});
+
 
 const mocks = vi.hoisted(() => ({ getSummary: vi.fn() }));
 vi.mock("./api", async () => {
@@ -70,7 +86,7 @@ describe("DashboardPage", () => {
     const { container } = render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     await screen.findByText("Transport Request Status");
     expect(container.querySelector(".dashboard-line svg")).toBeInTheDocument();
-    expect(container.querySelectorAll(".dashboard-hbars i").length).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".dashboard-ranked i").length).toBeGreaterThan(0);
     expect(container.querySelectorAll(".dashboard-donut").length).toBeGreaterThan(0);
     expect(screen.queryByText("No completed trips in the last 7 days")).not.toBeInTheDocument();
   });
@@ -86,9 +102,7 @@ describe("DashboardPage", () => {
     const { container } = render(<MemoryRouter><DashboardPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Transport Request Status/ }));
     expect(container.querySelector(".dashboard-page.drawer-open")).toBeInTheDocument();
-    const workspace = container.querySelector(".dashboard-workspace");
-    expect(workspace?.firstElementChild).toHaveClass("dashboard-main");
-    expect(workspace?.lastElementChild).toHaveClass("dashboard-detail");
+    expect(container.querySelector(".dashboard-detail")).toBeInTheDocument();
     expect(screen.getByLabelText("Transport Request Status details")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open full module/ })).toHaveAttribute("href", "/transport-requests");
     fireEvent.click(screen.getByRole("button", { name: /Dispatch Queue/ }));

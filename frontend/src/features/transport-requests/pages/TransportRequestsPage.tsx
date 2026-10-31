@@ -16,6 +16,7 @@ import {
   ListOrdered,
   MapPin,
   Package,
+  RefreshCw,
   Route,
   Search,
   Tag,
@@ -210,7 +211,12 @@ export default function TransportRequestsPage() {
     },
     [buildQuery],
   );
+  const isInitialSearch = useRef(true);
   useEffect(() => {
+    if (isInitialSearch.current) {
+      isInitialSearch.current = false;
+      return;
+    }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       updateQuery(searchValue, filters);
@@ -473,7 +479,7 @@ export default function TransportRequestsPage() {
                   <TabIcon className="tab-icon" aria-hidden="true" />
                   {item}
                   {typeof count === "number" && (
-                    <b className="tab-pill">{count}</b>
+                    <b className="tab-pill tab-count">{count}</b>
                   )}
                 </button>
               );
@@ -552,6 +558,20 @@ export default function TransportRequestsPage() {
                         {page.count} matching request
                         {page.count === 1 ? "" : "s"}
                       </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm"
+                        onClick={() => {
+                          setPage(null);
+                          setState("loading");
+                          void load();
+                        }}
+                        aria-label="Refresh"
+                        title="Refresh queue"
+                      >
+                        <RefreshCw size={13} className="btn-icon" aria-hidden="true" />
+                        Refresh
+                      </button>
                       {queueFilter}
                     </div>
                   </div>
@@ -692,8 +712,7 @@ export default function TransportRequestsPage() {
                           Previous
                         </button>
                         <span>
-                          Page {pageNumber} of{" "}
-                          {Math.max(1, Math.ceil(page.count / 15))}
+                          {`Page ${pageNumber} of ${Math.max(1, Math.ceil(page.count / 15))}`}
                         </span>
                         <button
                           type="button"

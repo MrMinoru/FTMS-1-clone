@@ -295,13 +295,37 @@ function Dropdown({
       ref={rootRef}
       className={`drv-dd${open ? " is-open" : ""}${up ? " drv-dd--up" : ""} ${className}`}
     >
-      {name && <input type="hidden" name={name} value={current} />}
+      <select
+        aria-label={ariaLabel}
+        name={name}
+        value={current}
+        onChange={(e) => choose(e.target.value)}
+        tabIndex={-1}
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
       <button
         type="button"
         className="drv-dd__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={onKeyDown}
       >
@@ -349,13 +373,13 @@ function FilterField({
   children: ReactNode;
 }) {
   return (
-    <div className={`drivers-field ${className}`}>
+    <label className={`drivers-field ${className}`}>
       <span className="drivers-field__label">
         <Icon size={12} aria-hidden="true" />
         {label}
       </span>
       {children}
-    </div>
+    </label>
   );
 }
 

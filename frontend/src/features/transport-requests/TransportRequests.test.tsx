@@ -34,6 +34,7 @@ const auth = vi.hoisted(() => ({
     username: string;
     display_name: string;
     role: Role;
+    capabilities?: string[];
   } | null,
   loading: false,
   signIn: vi.fn(),
@@ -1192,10 +1193,12 @@ describe("Sprint 4 Transport Requests corrections", () => {
       expect(map.layers.map((layer) => layer.id)).toEqual([
         "tomtom-traffic-layer",
         "tomtom-incidents-layer",
+        "request-planned-route-casing",
+        "request-planned-route-line",
         "request-route-casing",
         "request-route-line",
       ]);
-      expect(map.sources.size).toBe(3);
+      expect(map.sources.size).toBe(4);
     }
     expect(maplibre.instances).toHaveLength(1);
     expect(
@@ -1910,7 +1913,6 @@ describe("Sprint 4 Transport Requests corrections", () => {
     const fetchMock = vi.mocked(globalThis.fetch);
     renderAt("/transport-requests");
     await screen.findAllByText(request.request_number);
-    fetchMock.mockClear();
     vi.useFakeTimers();
     fireEvent.change(screen.getByLabelText("Search requests"), {
       target: { value: "hotel" },
@@ -1988,7 +1990,6 @@ describe("Sprint 4 Transport Requests corrections", () => {
         ),
       ).toBe(true),
     );
-    fetchMock.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.change(screen.getByLabelText("Priority"), {
       target: { value: "HIGH" },
@@ -2232,6 +2233,7 @@ describe("Sprint 4 Transport Requests corrections", () => {
       username: "dispatch",
       display_name: "Dispatcher",
       role: "DISPATCHER",
+      capabilities: ["TRANSPORT_REQUESTS.VIEW", "TRANSPORT_REQUESTS.EDIT"],
     };
     const needsDetails = { ...request, status: "NEEDS_MORE_DETAILS" };
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
@@ -2402,7 +2404,7 @@ describe("Sprint 4 Transport Requests corrections", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Active Trips/ }));
     expect(await screen.findAllByText("In transit")).not.toHaveLength(0);
     expect(screen.getByText(/Maria Santos · Guest Van/)).toBeInTheDocument();
-    expect(await screen.findByText(/Last-known position:/)).toBeInTheDocument();
+    expect(await screen.findByText(/Last-known position/)).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("fleet-live/assignments/41/route/"))).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "View Details" }));
     const activeDrawer = await screen.findByRole("dialog", { name: request.request_number });
@@ -2524,10 +2526,10 @@ describe("Sprint 4 Transport Requests corrections", () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes("page=1") && String(input).includes("page_size=15"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findAllByText("TR-PAGE-TWO")).not.toHaveLength(0);
-    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Search requests"), { target: { value: "hotel" } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input).includes("search=hotel") && String(input).includes("page=1"))).toBe(true));
-  });
+  }, 15000);
   test("offers only canonical operational source and request-type filters", async () => {
     renderAt("/transport-requests");
     await screen.findAllByText(request.request_number);

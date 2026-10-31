@@ -3,7 +3,6 @@ import io
 from datetime import datetime, time, timedelta
 from xml.sax.saxutils import escape as xml_escape
 from zipfile import ZIP_DEFLATED, ZipFile
-from zoneinfo import ZoneInfo
 
 from django.db.models import Avg, Count, DurationField, ExpressionWrapper, F, OuterRef, Q, Subquery
 from django.db.models.functions import TruncDate
@@ -13,17 +12,6 @@ from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
-from .report_builder import (
-    build_generic_pdf,
-    build_generic_xlsx,
-    build_generic_csv_rows,
-    format_manila_datetime,
-    format_manila_date,
-    REPORT_TIMEZONE,
-    REPORT_TIMEZONE_NAME,
-)
-
 
 from accounts.permissions import StaffAccess, module_action_access
 from fleet.models import (
@@ -48,9 +36,16 @@ from telemetry.models import (
 
 from .execution import ACTIVE_EXECUTION_STATUSES
 from .models import DispatchAssignment, TransportRequest, TransportRequestEvent
+from .report_builder import (
+    REPORT_TIMEZONE,
+    REPORT_TIMEZONE_NAME,
+    build_generic_csv_rows,
+    build_generic_pdf,
+    build_generic_xlsx,
+    format_manila_date,
+    format_manila_datetime,
+)
 
-REPORT_TIMEZONE_NAME = "Asia/Manila"
-REPORT_TIMEZONE = ZoneInfo(REPORT_TIMEZONE_NAME)
 OUTCOME_EVENTS = {
     "approved": "APPROVED",
     "rejected": "REJECTED",

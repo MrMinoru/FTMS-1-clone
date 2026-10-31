@@ -302,13 +302,38 @@ function Dropdown({
       ref={rootRef}
       className={`drv-dd${open ? " is-open" : ""}${up ? " drv-dd--up" : ""}${disabled ? " is-disabled" : ""} ${className}`}
     >
-      {name && <input type="hidden" name={name} value={current} />}
+      <select
+        aria-label={ariaLabel}
+        name={name}
+        value={current}
+        disabled={disabled}
+        onChange={(e) => choose(e.target.value)}
+        tabIndex={-1}
+        style={{
+          position: "absolute",
+          width: 1,
+          height: 1,
+          padding: 0,
+          margin: -1,
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+          opacity: 0,
+          pointerEvents: "none",
+        }}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
       <button
         type="button"
         className="drv-dd__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={onKeyDown}
@@ -360,13 +385,13 @@ function VhField({
   children: ReactNode;
 }) {
   return (
-    <div className={`vh-field ${className}`}>
+    <label className={`vh-field ${className}`}>
       <span className="vh-field__label">
         <FieldIcon size={12} aria-hidden="true" />
         {label}
       </span>
       {children}
-    </div>
+    </label>
   );
 }
 
@@ -1190,7 +1215,7 @@ function VehicleList() {
         createPortal(
           <div
             role="menu"
-            className={`vh-menu${menuPos.up ? " vh-menu--up" : ""}${menuClosing ? " is-closing" : ""}`}
+            className={`vh-menu vehicle-row-menu-popover${menuPos.up ? " vh-menu--up vehicle-row-menu-popover--above" : ""}${menuClosing ? " is-closing" : ""}`}
             style={{
               top: menuPos.top,
               bottom: menuPos.bottom,

@@ -25,8 +25,8 @@ from fleet.serializers import driver_eligibility
 from .audit import permission_diff, record_audit_event
 from .login_security import LOCKOUT_DETAIL, authenticate_staff_password
 from .models import (
-    AuditEvent,
     VALID_MODULE_ACTIONS,
+    AuditEvent,
     RolePermission,
     StaffProfile,
     TwoFactorCredential,

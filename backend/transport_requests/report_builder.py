@@ -3,8 +3,7 @@ Generates ReportLab Landscape A4 PDFs, OpenPyXL Workbooks with embedded logo,
 and UTF-8 BOM CSVs with standard metadata headers and Manila timezone dates.
 """
 
-import reportlab.rl_config
-reportlab.rl_config.pageCompression = 0
+
 
 import io
 import os
@@ -20,7 +19,8 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfgen import canvas
-from reportlab.platypus import Image as RLImage, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image as RLImage
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .report_logo import LOGO_PATH, get_logo_io
 
@@ -66,7 +66,6 @@ class NumberedCanvas(canvas.Canvas):
     def __init__(self, *args, **kwargs):
         kwargs["pageCompression"] = 0
         super().__init__(*args, **kwargs)
-        self.pageCompression = 0
         self._saved_page_states = []
 
     def showPage(self):
@@ -645,7 +644,7 @@ def build_generic_xlsx(context):
 def build_generic_csv_rows(context, writer):
     """Generator for streaming CSV with UTF-8 BOM, metadata comment rows, and clean columns."""
     yield "\ufeff"
-    yield f"# FTMS - Oxford Suites Makati\n"
+    yield "# FTMS - Oxford Suites Makati\n"
     yield f"# Report: {context.get('title', 'Report')}\n"
     yield f"# Generated At: {context.get('generated_at_str', '')} ({REPORT_TIMEZONE_NAME})\n"
     yield f"# Report Period: {context.get('period_str', '')}\n"
@@ -655,7 +654,7 @@ def build_generic_csv_rows(context, writer):
     footnote = context.get("footnote")
     if footnote:
         yield f"# Note: {footnote}\n"
-    yield f"#\n"
+    yield "#\n"
 
     yield writer.writerow(context.get("table_headers", []))
     for row in context.get("table_rows", []):

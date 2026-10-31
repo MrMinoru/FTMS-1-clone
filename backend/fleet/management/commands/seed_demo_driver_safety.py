@@ -3,7 +3,6 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
-from django.utils import timezone
 
 from fleet.management.commands.seed_professional_drivers import CODE_PREFIX, PROFILE_COUNT
 from fleet.models import Driver, DriverSafetyDemoEvent, DriverSafetyDemoProfile

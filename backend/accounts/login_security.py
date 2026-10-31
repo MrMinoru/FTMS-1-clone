@@ -1,5 +1,5 @@
-from datetime import timedelta
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.contrib.auth import authenticate, get_user_model
 from django.db import transaction

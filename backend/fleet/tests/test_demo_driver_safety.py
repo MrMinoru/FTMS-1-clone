@@ -15,8 +15,8 @@ from fleet.management.commands.seed_demo_driver_safety import (
 )
 from fleet.management.commands.seed_professional_drivers import CODE_PREFIX, PROFILE_COUNT
 from fleet.models import Driver, DriverSafetyDemoEvent, DriverSafetyDemoProfile
-from fleet.serializers import DriverSerializer
 from fleet.safety import safety_calibration_summary
+from fleet.serializers import DriverSerializer
 from telemetry.models import DriverSafetyEvent
 
 

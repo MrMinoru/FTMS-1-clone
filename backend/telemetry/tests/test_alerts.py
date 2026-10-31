@@ -8,7 +8,13 @@ from rest_framework.test import APIClient
 
 from accounts.models import StaffProfile
 from fleet.models import Vehicle, VehicleInspection, VehicleMaintenanceRecord
-from telemetry.models import Geofence, GeofenceEvent, TelemetryDevice, TelemetryEvent, VehicleEmergencySOS
+from telemetry.models import (
+    Geofence,
+    GeofenceEvent,
+    TelemetryDevice,
+    TelemetryEvent,
+    VehicleEmergencySOS,
+)
 
 
 @override_settings(DISPATCH_TELEMETRY_MAX_AGE_SECONDS=300)

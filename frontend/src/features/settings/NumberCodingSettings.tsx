@@ -67,7 +67,7 @@ const blankPeriod = {
 const blankExemption = { ...blankPeriod, vehicle: "" };
 
 export default function NumberCodingSettings() {
-  let user = null;
+  let user;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     const auth = useAuth();

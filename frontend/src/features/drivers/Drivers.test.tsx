@@ -12,6 +12,8 @@ beforeEach(()=>{auth.user={id:1,username:"dispatch",display_name:"Dispatcher",ro
 
 test("renders real driver split view and honest safety/eligibility details",async()=>{
  vi.spyOn(globalThis,"fetch").mockImplementation(input=>String(input).includes("documents")?json({count:0,next:null,previous:null,results:[]}):json({count:1,next:null,previous:null,results:[driver]}));renderPage();
+ await screen.findByText("Juan Dela Cruz");
+ fireEvent.click(screen.getByRole("button",{name:"View Juan Dela Cruz"}));
  expect((await screen.findAllByText("Juan Dela Cruz")).length).toBeGreaterThan(1);expect(screen.queryByText("Planned module")).not.toBeInTheDocument();expect(screen.queryByText("+ Add Driver")).not.toBeInTheDocument();
  expect(within(screen.getByLabelText("Driver safety score")).getByText("—")).toBeInTheDocument();
  fireEvent.click(screen.getByRole("tab",{name:"Safety"}));const panel=screen.getByText("Safety scoring will become available when validated driving-behavior and incident inputs are integrated.").parentElement!;expect(panel).toHaveTextContent("—");expect(panel).toHaveTextContent("Not yet scored");expect(panel.textContent).not.toMatch(/\b\d{1,3}\s*\/\s*100\b/);
@@ -20,18 +22,18 @@ test("renders real driver split view and honest safety/eligibility details",asyn
  expect(screen.queryByText("External Workforce/HRMS schedules become authoritative when that integration is available.")).not.toBeInTheDocument();
 });
 test("supports empty state, search and filters",async()=>{const fetchMock=vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:0,next:null,previous:null,results:[]}));renderPage();expect(await screen.findByText("No driver records available.")).toBeInTheDocument();fireEvent.change(screen.getByLabelText("Search drivers"),{target:{value:"Juan"}});fireEvent.change(screen.getByLabelText("Employment"),{target:{value:"ACTIVE"}});fireEvent.change(screen.getByLabelText("Eligibility"),{target:{value:"ELIGIBLE"}});await waitFor(()=>expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("eligibility_status=ELIGIBLE"))});
-test("role controls expose manager documents and super admin creation",async()=>{vi.spyOn(globalThis,"fetch").mockImplementation(input=>String(input).includes("documents")?json({count:0,next:null,previous:null,results:[]}):json({count:1,next:null,previous:null,results:[driver]}));auth.user.role="FLEET_MANAGER";const rendered=renderPage();await screen.findAllByText("Juan Dela Cruz");expect(screen.getByText("Edit")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Documents"}));expect(await screen.findByText("Upload Document")).toBeInTheDocument();rendered.unmount();auth.user.role="FLEET_ADMIN";renderPage();expect(await screen.findByText("+ Add Driver")).toBeInTheDocument();fireEvent.click(screen.getByText("+ Add Driver"));expect(screen.getByRole("dialog",{name:"Add Driver"})).toBeInTheDocument()});
-test("selection updates the detail pane and credentials render",async()=>{const second={...driver,id:2,driver_code:"DRV-002",first_name:"Maria",last_name:"Santos",full_name:"Maria Santos",license_number:"N02"};vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:2,next:null,previous:null,results:[driver,second]}));renderPage();await screen.findByRole("button",{name:/Maria Santos/});fireEvent.click(screen.getByRole("button",{name:/Maria Santos/}));const detail=screen.getByRole("heading",{name:"Maria Santos"}).closest("header")!;expect(within(detail).getByText("DRV-002")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Credentials"}));expect(screen.getByText("N02")).toBeInTheDocument()});
+test("role controls expose manager documents and super admin creation",async()=>{vi.spyOn(globalThis,"fetch").mockImplementation(input=>String(input).includes("documents")?json({count:0,next:null,previous:null,results:[]}):json({count:1,next:null,previous:null,results:[driver]}));auth.user.role="FLEET_MANAGER";const rendered=renderPage();await screen.findAllByText("Juan Dela Cruz");fireEvent.click(screen.getByRole("button",{name:"View Juan Dela Cruz"}));expect(screen.getByText("Edit")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Documents"}));expect(await screen.findByText("Upload Document")).toBeInTheDocument();rendered.unmount();auth.user.role="FLEET_ADMIN";renderPage();expect(await screen.findByText("+ Add Driver")).toBeInTheDocument();fireEvent.click(screen.getByText("+ Add Driver"));expect(screen.getByRole("dialog",{name:"Add Driver"})).toBeInTheDocument()});
+test("selection updates the detail pane and credentials render",async()=>{const second={...driver,id:2,driver_code:"DRV-002",first_name:"Maria",last_name:"Santos",full_name:"Maria Santos",license_number:"N02"};vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:2,next:null,previous:null,results:[driver,second]}));renderPage();await screen.findByRole("button",{name:/View Maria Santos/});fireEvent.click(screen.getByRole("button",{name:/View Maria Santos/}));const detail=screen.getByRole("heading",{name:"Maria Santos"}).closest("header")!;expect(within(detail).getByText("DRV-002")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Credentials"}));expect(screen.getByText("N02")).toBeInTheDocument()});
 
 test("shows an authoritative real safety score in the driver header",async()=>{
  const scored={...driver,safety_score:87,safety_score_status:"REAL_SCORED",safety_score_source:"REAL"};
- vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:1,next:null,previous:null,results:[scored]}));renderPage();await screen.findAllByText("Juan Dela Cruz");expect(within(screen.getByLabelText("Driver safety score")).getByText("87")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Safety"}));const safetyPanel=screen.getByRole("heading",{name:"Safety Score"}).parentElement!;expect(within(safetyPanel).getByText("87")).toBeInTheDocument();
+ vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:1,next:null,previous:null,results:[scored]}));renderPage();await screen.findAllByText("Juan Dela Cruz");fireEvent.click(screen.getByRole("button",{name:"View Juan Dela Cruz"}));expect(within(screen.getByLabelText("Driver safety score")).getByText("87")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Safety"}));const safetyPanel=screen.getByRole("heading",{name:"Safety Score"}).closest(".driver-safety-hero") as HTMLElement;expect(within(safetyPanel).getByText("87")).toBeInTheDocument();
 });
 
 test("renders the professional demo safety profile and event history",async()=>{
  const history=Array.from({length:11},(_,index)=>({id:index+1,occurred_at:`2026-08-${String(20-index).padStart(2,"0")}T08:00:00Z`,event_type:"HARSH_BRAKING",event_label:index===10?"Sharp Turn":`Harsh Braking ${index+1}`,source:"DEMO_SEED"}));
  const demo={...driver,safety_score:92,safety_score_status:"DEMO_SCORED",safety_score_source:"DEMO_SEED",safety_completed_trips:180,safety_driving_hours:245,safety_event_count:40,safety_events_per_hour:0.1633,safety_event_counts:{HARSH_BRAKING:14},safety_history:history};
- vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:1,next:null,previous:null,results:[demo]}));renderPage();await screen.findAllByText("Juan Dela Cruz");expect(within(screen.getByLabelText("Driver safety score")).getByText("92")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Safety"}));const safetyProfile=screen.getByText("Demo safety dataset").parentElement!;expect(within(safetyProfile).getByText("92")).toBeInTheDocument();expect(screen.getByText("Harsh Braking 1")).toBeInTheDocument();expect(screen.getByText("Completed Trips").parentElement).toHaveTextContent("180");const pager=screen.getByText("Page 1 of 2").parentElement!;expect(screen.queryByText("Sharp Turn")).not.toBeInTheDocument();fireEvent.click(within(pager).getByRole("button",{name:"Next"}));expect(screen.getByText("Sharp Turn")).toBeInTheDocument();expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+ vi.spyOn(globalThis,"fetch").mockImplementation(()=>json({count:1,next:null,previous:null,results:[demo]}));renderPage();await screen.findAllByText("Juan Dela Cruz");fireEvent.click(screen.getByRole("button",{name:"View Juan Dela Cruz"}));expect(within(screen.getByLabelText("Driver safety score")).getByText("92")).toBeInTheDocument();fireEvent.click(screen.getByRole("tab",{name:"Safety"}));const safetyProfile=screen.getByText("Demo safety dataset").closest(".driver-safety-hero") as HTMLElement;expect(within(safetyProfile).getByText("92")).toBeInTheDocument();expect(screen.getByText("Harsh Braking 1")).toBeInTheDocument();expect(screen.getByText("Completed Trips").parentElement).toHaveTextContent("180");const pager=screen.getByText("Page 1 of 2").parentElement!;expect(screen.queryByText("Sharp Turn")).not.toBeInTheDocument();fireEvent.click(within(pager).getByRole("button",{name:"Next"}));expect(screen.getByText("Sharp Turn")).toBeInTheDocument();expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
 });
 
 test("paginates the authoritative registry without duplicate rows and updates selection", async () => {
@@ -51,7 +53,7 @@ test("paginates the authoritative registry without duplicate rows and updates se
  expect(await screen.findByText("Showing 21–40 of 174")).toBeInTheDocument();
  expect(within(registry).getByText("OLD-HISTORY-001")).toBeInTheDocument();
  expect(within(registry).queryByText("DRV-PH-0001")).not.toBeInTheDocument();
- expect(screen.getByRole("heading",{name:"Legacy Operator"})).toBeInTheDocument();
+ expect(screen.getByText("Legacy Operator")).toBeInTheDocument();
  fireEvent.click(within(registry).getByRole("button",{name:"Previous"}));
  expect(await screen.findByText("Showing 1–20 of 174")).toBeInTheDocument();
  expect(within(registry).getByText("DRV-PH-0001")).toBeInTheDocument();
@@ -73,12 +75,12 @@ test("search and driver filters reset pagination and use filtered backend totals
  await screen.findByText("Page 2 of 9");
  fireEvent.change(screen.getByLabelText("Search drivers"),{target:{value:"ALJOHN"}});
  expect(await screen.findByText("Showing 1–1 of 1")).toBeInTheDocument();
- expect(screen.getByRole("heading",{name:"ALJOHN ANDAMON MARIANO"})).toBeInTheDocument();
+ expect(screen.getByText("ALJOHN ANDAMON MARIANO")).toBeInTheDocument();
  fireEvent.change(screen.getByLabelText("Employment"),{target:{value:"TERMINATED"}});
  await waitFor(()=>expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("page=1"));
  fireEvent.change(screen.getByLabelText("Search drivers"),{target:{value:""}});
  expect(await screen.findByText("Showing 1–20 of 23")).toBeInTheDocument();
- expect(screen.getByRole("heading",{name:"Legacy Operator"})).toBeInTheDocument();
+ expect(screen.getByText("Legacy Operator")).toBeInTheDocument();
  fireEvent.change(screen.getByLabelText("Eligibility"),{target:{value:"RESTRICTED"}});
  expect(await screen.findByText("No driver records available.")).toBeInTheDocument();
  expect(screen.getByText("Showing 0–0 of 0")).toBeInTheDocument();

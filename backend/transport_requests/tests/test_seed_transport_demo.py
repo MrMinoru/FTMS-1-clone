@@ -1,6 +1,6 @@
+import re
 from datetime import timedelta
 from io import StringIO
-import re
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model

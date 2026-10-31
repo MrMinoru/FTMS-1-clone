@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
 from .models import (
-    AuditEvent,
     VALID_MODULE_ACTIONS,
+    AuditEvent,
     PermissionAction,
     StaffProfile,
 )
