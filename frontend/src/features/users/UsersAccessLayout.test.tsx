@@ -84,7 +84,6 @@ describe("UsersAccessLayout", () => {
     await screen.findByText("No audit events recorded yet.");
     fireEvent.change(screen.getByLabelText("Action"), { target: { value: "LOGIN_SUCCESS" } });
     fireEvent.change(screen.getByLabelText("Result"), { target: { value: "SUCCESS" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(auditMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ action: "LOGIN_SUCCESS", outcome: "SUCCESS" }),
       expect.any(AbortSignal),

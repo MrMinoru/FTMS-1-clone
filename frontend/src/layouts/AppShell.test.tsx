@@ -5,7 +5,7 @@ import AppShell from "./AppShell";
 
 vi.mock("../contexts/AuthContext", () => ({
   useAuth: () => ({
-    user: { display_name: "Staff User", role: "DISPATCHER" },
+    user: { display_name: "Staff User", role: "FLEET_ADMIN" },
     signOut: vi.fn(),
   }),
 }));
@@ -66,7 +66,7 @@ describe("application sidebar shell", () => {
     ).toHaveAttribute("aria-expanded", "false");
     const link = screen.getByRole("link", { name: "Transport Requests" });
     expect(link.querySelector(".sidebar-icon")).not.toBeNull();
-    expect(link.querySelector(".sidebar-label")).toBeNull();
+    expect(link.querySelector(".sidebar-label")).toBeInTheDocument();
     expect(window.localStorage.getItem("ftms.sidebar.collapsed")).toBe("true");
     expect(screen.getByText("Route content")).toBeInTheDocument();
   });

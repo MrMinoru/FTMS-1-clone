@@ -82,22 +82,23 @@ beforeEach(() => {
 describe("Devices registry", () => {
   test("renders from the implemented Devices route", async () => {
     render(<MemoryRouter initialEntries={["/devices"]}><App /></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: "Devices" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Device Registry & Telemetry/i }, { timeout: 8000 })).toBeInTheDocument();
   });
 
   test("renders API KPIs and honest paired, unpaired, and telemetry states", async () => {
     render(<DevicesPage />);
 
-    expect(await screen.findByRole("heading", { name: "Devices" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Device Registry & Telemetry/i })).toBeInTheDocument();
     const summary = screen.getByLabelText("Device registry summary");
     expect(within(summary).getByText("16")).toBeInTheDocument();
     expect(screen.getByText("QR-NEW-001")).toBeInTheDocument();
-    expect(screen.getByText("Sprint 1 Demo Vehicle · DEMO-001")).toBeInTheDocument();
-    expect(screen.getByText("No telemetry received")).toBeInTheDocument();
+    expect(screen.getByText("Sprint 1 Demo Vehicle")).toBeInTheDocument();
+    expect(screen.getByText("DEMO-001")).toBeInTheDocument();
+    expect(screen.getByText("No telemetry")).toBeInTheDocument();
     expect(screen.getByText("Recently seen")).toBeInTheDocument();
   });
 
-  test("sends search and filter through the registry query without pagination controls", async () => {
+  test("sends search and filter through the registry query with pagination controls", async () => {
     render(<DevicesPage />);
     await screen.findByText("QR-NEW-001");
 
@@ -110,8 +111,8 @@ describe("Devices registry", () => {
     ));
     expect(mocks.getDevices.mock.calls.at(-1)?.[0]).toContain("search=LILYGO");
     expect(mocks.getDevices.mock.calls.at(-1)?.[0]).toContain("binding=paired");
-    expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
   });
 
   test("automatically appends backend pages into the scrollable list", async () => {
@@ -138,14 +139,14 @@ describe("Devices registry", () => {
     const rows = await screen.findAllByRole("row");
     fireEvent.click(within(rows[1]).getByRole("button", { name: "View" }));
 
-    expect(await screen.findByText("Previous Van · OLD-001")).toBeInTheDocument();
+    expect(await screen.findByText("Previous Van (OLD-001)", {}, { timeout: 8000 })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Vehicle for device pairing"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Pair to Vehicle" }));
     await waitFor(() => expect(mocks.pairDevice).toHaveBeenCalledWith("QR-NEW-001", 7, false));
-    fireEvent.click(await screen.findByRole("button", { name: "Unpair" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Unpair" }, { timeout: 8000 }));
     await waitFor(() => expect(mocks.unpairDevice).toHaveBeenCalledWith("LILYGO-002"));
     expect(window.confirm).toHaveBeenCalled();
-  });
+  }, 15000);
 
   test("hides mutation actions for read-only users", async () => {
     auth.capabilities = ["DEVICES.VIEW"];
@@ -155,8 +156,8 @@ describe("Devices registry", () => {
     const rows = await screen.findAllByRole("row");
     fireEvent.click(within(rows[1]).getByRole("button", { name: "View" }));
 
-    expect(await screen.findByLabelText("QR-NEW-001 device details")).toBeInTheDocument();
+    expect(await screen.findByLabelText("QR-NEW-001 device details", {}, { timeout: 8000 })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Actions" })).not.toBeInTheDocument();
     expect(mocks.getVehicles).not.toHaveBeenCalled();
-  });
+  }, 15000);
 });

@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import time, timedelta
 from io import StringIO
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -360,6 +361,14 @@ class SourceIntegrationApiTests(TestCase):
         StaffProfile.objects.create(user=manager, role=StaffProfile.Role.FLEET_MANAGER)
         driver_user = get_user_model().objects.create_user(username="source-workflow-driver")
         today = timezone.localdate()
+        pickup_local = timezone.localtime(
+            timezone.now() + timedelta(hours=2), ZoneInfo("Asia/Manila")
+        )
+        shift = (
+            Driver.WorkShift.DAY
+            if time(6) <= pickup_local.time() < time(18)
+            else Driver.WorkShift.NIGHT
+        )
         driver = Driver.objects.create(
             driver_code="SOURCE-WORKFLOW-DRV",
             first_name="Maria",
@@ -368,6 +377,8 @@ class SourceIntegrationApiTests(TestCase):
             license_number="N01",
             license_expiry_date=today + timedelta(days=30),
             medical_certificate_expiry_date=today + timedelta(days=30),
+            work_shift=shift,
+            weekly_rest_days=[],
         )
         vehicle = Vehicle.objects.create(
             device_id="SOURCE-WORKFLOW-VEH",

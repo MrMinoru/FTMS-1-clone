@@ -1,0 +1,109 @@
+/* ==========================================================================
+   Screen: Login
+   Login form component (.login-*).
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 8673-8774 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   LOGIN FORM COMPONENT (.login-*)
+   ========================================================================== */
+
+.login-input {
+  background-color: rgba(250, 246, 241, 0.6);
+  border: 1px solid var(--color-taupe-light);
+  color: var(--color-charcoal);
+  border-radius: 12px;
+  font-size: 0.875rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+  transition: all 0.2s ease-in-out;
+}
+
+.login-input:focus {
+  background-color: var(--color-ivory);
+  border-color: var(--color-maroon);
+  box-shadow: 0 0 0 3px rgba(158, 27, 50, 0.25);
+  outline: none;
+}
+
+.login-input::placeholder {
+  color: var(--color-taupe);
+  opacity: 0.7;
+}
+
+button.login-btn-charcoal {
+  background-color: var(--color-charcoal) !important;
+  color: var(--color-ivory);
+  border-radius: 12px;
+  border: none;
+  transition: background-color 0.2s ease-in-out;
+}
+
+button.login-btn-charcoal:hover {
+  background-color: var(--color-charcoal-hover) !important;
+  color: var(--color-ivory);
+}
+
+button.login-btn-charcoal:disabled {
+  opacity: 0.6;
+  background-color: var(--color-charcoal) !important;
+  color: var(--color-ivory);
+}
+
+@keyframes loginSpinnerSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.login-spinner-icon {
+  animation: loginSpinnerSpin 1s linear infinite;
+}
+
+@keyframes authPageCarry {
+  0% {
+    transform: translateX(-100vw);
+    opacity: 0;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes authRoadLineDash {
+  0% {
+    background-position: 0 0;
+  }
+
+  100% {
+    background-position: -24px 0;
+  }
+}
+
+.auth-page-carry {
+  animation: authPageCarry 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.auth-road-line-animated {
+  background-image: linear-gradient(
+    to right,
+    var(--color-gold) 60%,
+    rgba(255, 255, 255, 0) 0%
+  );
+  background-position: top;
+  background-size: 24px 4px;
+  background-repeat: repeat-x;
+  animation: authRoadLineDash 0.5s linear infinite;
+}
+

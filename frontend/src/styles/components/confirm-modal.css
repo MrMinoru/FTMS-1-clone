@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Shared: confirm modal
+   Generic yes/no confirmation dialog.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 9234-9368 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   CONFIRM MODAL
+   Generic yes/no confirmation dialog replacing window.confirm().
+   Reuses .dialog-backdrop for overlay.  New .confirm-modal for the box.
+   ========================================================================== */
+
+.confirm-modal {
+  width: min(420px, 100%);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: #342c27;
+  box-shadow: 0 2rem 5rem #2a101851;
+}
+
+.confirm-modal header,
+.confirm-modal footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12px);
+  padding: var(--space-16px) 1.15rem;
+}
+
+.confirm-modal header {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.confirm-modal header div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.confirm-modal header span {
+  color: #9a887c;
+  font-size: var(--fs-10px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.confirm-modal h2 {
+  margin: 0;
+  font-size: var(--fs-18px);
+}
+
+.confirm-modal__icon-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.confirm-modal__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+}
+
+.confirm-modal__icon--danger {
+  background: var(--hover-danger-bg, #fde8e8);
+  color: var(--color-maroon-active, #6e1523);
+}
+
+.confirm-modal__icon--warning {
+  background: #fef3cd;
+  color: var(--color-gold, #d8a84e);
+}
+
+.confirm-modal__icon--primary {
+  background: var(--bg-surface-alt, #f6f1ea);
+  color: var(--color-charcoal, #2b2521);
+}
+
+.confirm-modal__body {
+  padding: var(--space-16px) 1.15rem;
+}
+
+.confirm-modal__body p {
+  margin: 0;
+}
+
+.confirm-modal footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.confirm-modal__confirm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.confirm-modal__confirm-btn--danger {
+  background: var(--color-maroon, #861a2b);
+  border-color: var(--color-maroon, #861a2b);
+  color: #fff;
+}
+
+.confirm-modal__confirm-btn--danger:hover {
+  background: var(--color-maroon-active, #6e1523);
+  border-color: var(--color-maroon-active, #6e1523);
+}
+
+.confirm-modal__confirm-btn--warning {
+  background: var(--color-gold, #d8a84e);
+  border-color: var(--color-gold, #d8a84e);
+  color: #fff;
+}
+
+.confirm-modal__confirm-btn--warning:hover {
+  background: #c49a42;
+  border-color: #c49a42;
+}
+
+.confirm-modal__confirm-btn--primary {
+  background: var(--color-charcoal, #2b2521);
+  border-color: var(--color-charcoal, #2b2521);
+  color: #fff;
+}
+
+.confirm-modal__confirm-btn--primary:hover {
+  background: #1a1614;
+  border-color: #1a1614;
+}
+
+.confirm-modal__spinner {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: var(--surface);
+  border-radius: 50%;
+}
+

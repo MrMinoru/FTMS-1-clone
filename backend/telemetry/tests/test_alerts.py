@@ -8,7 +8,13 @@ from rest_framework.test import APIClient
 
 from accounts.models import StaffProfile
 from fleet.models import Vehicle, VehicleInspection, VehicleMaintenanceRecord
-from telemetry.models import Geofence, GeofenceEvent, TelemetryEvent
+from telemetry.models import (
+    Geofence,
+    GeofenceEvent,
+    TelemetryDevice,
+    TelemetryEvent,
+    VehicleEmergencySOS,
+)
 
 
 @override_settings(DISPATCH_TELEMETRY_MAX_AGE_SECONDS=300)
@@ -109,3 +115,31 @@ class ActiveAttentionApiTests(TestCase):
         self.assertEqual(self.client.get("/api/v1/alerts/active-attention/?unexpected=true").status_code, 400)
         self.client.force_authenticate(user=None)
         self.assertIn(self.client.get("/api/v1/alerts/active-attention/").status_code, (401, 403))
+
+    def test_includes_active_emergency_sos_in_attention_feed(self):
+        sos_vehicle = self.vehicle("SOS-001")
+        device = TelemetryDevice.objects.get(device_id="SOS-001")
+        sos_event = VehicleEmergencySOS.objects.create(
+            device=device,
+            vehicle=sos_vehicle,
+            status=VehicleEmergencySOS.Status.ACTIVE,
+            source=VehicleEmergencySOS.Source.PHYSICAL_BUTTON,
+            activated_at=self.now,
+        )
+        response = self.client.get("/api/v1/alerts/active-attention/?condition=EMERGENCY_SOS")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["count"], 1)
+        item = response.json()["results"][0]
+        self.assertEqual(item["id"], f"sos:{sos_event.pk}")
+        self.assertEqual(item["condition"], "EMERGENCY_SOS")
+        self.assertEqual(item["source"], "EMERGENCY_SOS")
+        self.assertEqual(item["current_state"], "ACTIVE")
+        self.assertEqual(item["vehicle"]["plate_number"], "SOS-001")
+        self.assertEqual(item["details"]["source"], "PHYSICAL_BUTTON")
+
+        # Once cleared, it no longer appears in active attention
+        sos_event.status = VehicleEmergencySOS.Status.CLEARED
+        sos_event.cleared_at = timezone.now()
+        sos_event.save()
+        cleared_response = self.client.get("/api/v1/alerts/active-attention/?condition=EMERGENCY_SOS")
+        self.assertEqual(cleared_response.json()["count"], 0)

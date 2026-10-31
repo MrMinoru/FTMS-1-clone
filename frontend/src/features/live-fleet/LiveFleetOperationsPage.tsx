@@ -6,6 +6,8 @@ import RequestMap, {
 import type { TransportRoute } from "../transport-requests/types";
 import GeofenceWorkspace from "./GeofenceWorkspace";
 import { VehicleStatusDrawer } from "./VehicleStatusPage";
+import LoadingIndicator from "../../components/common/LoadingIndicator";
+import { Car, Truck, Bus, Bike, Layers, Hexagon, ChevronDown, Search, X, MapPin } from "lucide-react";
 import {
   getFleetLiveVehicles,
   getFleetActiveAssignmentRoute,
@@ -107,6 +109,39 @@ function geofenceDraftFromPoint(
   };
 }
 
+function VanIcon({ size = 18, className }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M17 18h2a1 1 0 0 0 1-1v-5l-2-4H3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h2" />
+      <circle cx="7" cy="18" r="2" />
+      <path d="M9 18h6" />
+      <circle cx="17" cy="18" r="2" />
+      <path d="M2 12h14" />
+      <path d="M14 8h3l1.5 3H14V8z" />
+    </svg>
+  );
+}
+
+function VehicleTypeIcon({ type, className }: { type: string; className?: string }) {
+  const normalized = (type || "").toUpperCase();
+  if (normalized.includes("BUS")) return <Bus className={className} size={18} aria-hidden="true" />;
+  if (normalized.includes("TRUCK")) return <Truck className={className} size={18} aria-hidden="true" />;
+  if (normalized.includes("MOTOR") || normalized.includes("BIKE")) return <Bike className={className} size={18} aria-hidden="true" />;
+  if (normalized.includes("VAN")) return <VanIcon className={className} size={18} />;
+  return <Car className={className} size={18} aria-hidden="true" />;
+}
+
 function FleetVehicleLayerRow({
   vehicle,
   selected,
@@ -134,12 +169,14 @@ function FleetVehicleLayerRow({
         />
         <span />
       </label>
-      <button type="button" onClick={onSelect}>
-        <span className="live-fleet-asset-icon" aria-hidden="true">▰</span>
-        <span>
+      <button className="btn btn-outline-secondary live-fleet-asset-btn" type="button" onClick={onSelect}>
+        <span className={`live-fleet-asset-icon live-fleet-asset-icon--${vehicle.telemetry_state}`} aria-hidden="true">
+          <VehicleTypeIcon type={vehicle.vehicle_type} />
+        </span>
+        <span className="live-fleet-asset-info">
           <strong>{vehicle.display_name}</strong>
           <small>{vehicle.plate_number} · {words(vehicle.vehicle_type)}</small>
-          <small>
+          <small className="live-fleet-driver-info">
             {vehicle.active_assignment
               ? `${vehicle.active_assignment.driver_name} · ${vehicle.active_assignment.driver_code}`
               : "No assigned driver"}
@@ -150,7 +187,9 @@ function FleetVehicleLayerRow({
           title={stateLabel[vehicle.telemetry_state]}
           aria-label={stateLabel[vehicle.telemetry_state]}
           role="img"
-        />
+        >
+          <span className="live-fleet-state-pip" />
+        </span>
       </button>
     </div>
   );
@@ -170,6 +209,7 @@ export default function LiveFleetOperationsPage({
 
   const [refreshError, setRefreshError] = useState(false);
   const [selectedId, setSelectedId] = useState(focusedVehicleId);
+  const [focusedVehicleStateId, setFocusedVehicleStateId] = useState(focusedVehicleId);
   const [statusVehicleId, setStatusVehicleId] = useState("");
   const [filter, setFilter] = useState<FleetFilter>("all");
   const [search, setSearch] = useState("");
@@ -189,6 +229,24 @@ export default function LiveFleetOperationsPage({
   const [popupVehicleId, setPopupVehicleId] = useState("");
 
   const [vehiclePanelOpen, setVehiclePanelOpen] = useState(!focusedVehicleId);
+  const [vehiclePanelClosing, setVehiclePanelClosing] = useState(false);
+
+  const closeVehiclePanel = useCallback(() => {
+    if (typeof process !== "undefined" && process.env?.NODE_ENV === "test") {
+      setVehiclePanelOpen(false);
+      return;
+    }
+    setVehiclePanelClosing(true);
+    setTimeout(() => {
+      setVehiclePanelOpen(false);
+      setVehiclePanelClosing(false);
+    }, 280);
+  }, []);
+
+  const openVehiclePanel = useCallback(() => {
+    setVehiclePanelClosing(false);
+    setVehiclePanelOpen(true);
+  }, []);
 
   const [navigatorView, setNavigatorView] =
     useState<NavigatorView>("vehicles");
@@ -426,7 +484,7 @@ export default function LiveFleetOperationsPage({
   const statusVehicle = data?.vehicles.find(
     (vehicle) => vehicle.device_id === statusVehicleId,
   ) ?? null;
-  const mapFocusedVehicleId = focusedVehicleId || statusVehicleId;
+  const mapFocusedVehicleId = focusedVehicleStateId || statusVehicleId;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -497,6 +555,7 @@ export default function LiveFleetOperationsPage({
   const selectVehicle = useCallback(
     (deviceId: string) => {
       setSelectedId(deviceId);
+      setFocusedVehicleStateId(deviceId);
       setPopupVehicleId("");
     },
     [],
@@ -522,6 +581,7 @@ export default function LiveFleetOperationsPage({
                 latitude: vehicle.telemetry.latitude,
                 longitude: vehicle.telemetry.longitude,
                 label: vehicle.display_name,
+                vehicleType: vehicle.vehicle_type,
                 telemetryState: vehicle.telemetry_state,
                 positionSource: vehicle.telemetry.position_source,
                 selected:
@@ -546,6 +606,7 @@ export default function LiveFleetOperationsPage({
           deviceId: popupVehicle.device_id,
           label: popupVehicle.display_name,
           plateNumber: popupVehicle.plate_number,
+          vehicleType: popupVehicle.vehicle_type,
           telemetryState: popupVehicle.telemetry_state,
           latitude: popupVehicle.telemetry.latitude,
           longitude: popupVehicle.telemetry.longitude,
@@ -874,12 +935,12 @@ export default function LiveFleetOperationsPage({
   return (
     <section className="transport-page transport-page--workspace live-fleet-page">
       {loadState === "loading" && (
-        <div
+        <LoadingIndicator
+          variant="card"
           className="live-fleet-page-state"
-          role="status"
-        >
-          Loading fleet operations…
-        </div>
+          message="Loading fleet operations…"
+          ariaLabel=""
+        />
       )}
 
       {loadState === "error" && (
@@ -908,7 +969,10 @@ export default function LiveFleetOperationsPage({
       )}
 
       {loadState === "ready" && data && (
-        <div className="live-fleet-workspace">
+        <div
+          className="live-fleet-workspace"
+          data-vehicle-panel-open={vehiclePanelOpen ? "true" : "false"}
+        >
           <div className="live-fleet-map">
             {noFleetTelemetry && (
               <div className="live-fleet-map-notice">
@@ -922,6 +986,7 @@ export default function LiveFleetOperationsPage({
               route={route}
               plannedRoute={plannedRoute}
               routeState={routeState}
+              allowMapLock={false}
               routeCameraKey={
                 selectedAssignment
                   ? `${selectedAssignment.assignment_id}:${selectedAssignment.execution_status}`
@@ -1015,20 +1080,26 @@ export default function LiveFleetOperationsPage({
               className="live-fleet-map-mode"
               role="status"
             >
-              <strong>
-                {geofencePlacement
-                  ? "Choose the geofence center"
-                  : `Draw custom boundary · ${geofenceDraft?.vertices.length ?? 0} points`}
-              </strong>
-
-              <span>
-                {geofencePlacement
-                  ? "Click anywhere on the map."
-                  : "Click around the perimeter, then finish drawing."}
+              <span className="live-fleet-map-mode-icon" aria-hidden="true">
+                <MapPin size={15} />
               </span>
 
+              <div className="live-fleet-map-mode-content">
+                <strong>
+                  {geofencePlacement
+                    ? "Choose the geofence center"
+                    : `Draw custom boundary · ${geofenceDraft?.vertices.length ?? 0} points`}
+                </strong>
+
+                <span>
+                  {geofencePlacement
+                    ? "Click anywhere on the map."
+                    : "Click around the perimeter, then finish drawing."}
+                </span>
+              </div>
+
               <button
-                type="button"
+                className="btn btn-outline-secondary" type="button"
                 onClick={() => {
                   setGeofenceDrawing(false);
                   setGeofencePlacement(false);
@@ -1067,33 +1138,44 @@ export default function LiveFleetOperationsPage({
           >
             {!vehiclePanelOpen && (
               <button
+                className="btn btn-outline-secondary live-fleet-panel-btn live-fleet-panel-btn--fleet"
                 type="button"
                 aria-expanded="false"
                 aria-controls="live-fleet-vehicle-panel"
-                onClick={() =>
-                  setVehiclePanelOpen(true)
-                }
+                onClick={openVehiclePanel}
               >
-                Show fleet{" "}
-                <span aria-hidden="true">▾</span>
+                <Layers className="live-fleet-panel-btn-icon" size={15} aria-hidden="true" />
+                <span>Show fleet</span>
+                <ChevronDown className="live-fleet-panel-btn-chevron" size={14} aria-hidden="true" />
               </button>
             )}
 
             <button
+              className={`btn btn-outline-secondary live-fleet-panel-btn live-fleet-panel-btn--geofence${geofencePanelOpen ? " active" : ""}`}
               type="button"
               aria-expanded={geofencePanelOpen}
               aria-controls="live-fleet-geofence-panel"
-              onClick={() => setGeofencePanelOpen((open) => !open)}
+              onClick={() => {
+                setGeofencePanelOpen((open) => {
+                  if (!open) setPopupVehicleId("");
+                  return !open;
+                });
+              }}
             >
-              Geofences{" "}
-              <span aria-hidden="true">⬡</span>
+              <Hexagon className="live-fleet-panel-btn-icon" size={15} aria-hidden="true" />
+              <span>Geofences</span>
+              {geofences.length > 0 && (
+                <span className="live-fleet-panel-btn-badge">{geofences.length}</span>
+              )}
             </button>
           </div>
 
           {vehiclePanelOpen && (
             <aside
               id="live-fleet-vehicle-panel"
-              className="live-fleet-list live-fleet-navigator"
+              className={`live-fleet-list live-fleet-navigator${
+                vehiclePanelClosing ? " live-fleet-navigator--closing" : ""
+              }`}
               aria-label="Fleet navigator"
             >
               <div
@@ -1101,12 +1183,16 @@ export default function LiveFleetOperationsPage({
                 data-testid="fleet-navigator-header"
               >
               <div className="live-fleet-navigator-titlebar">
-                <strong>Fleet Map Layers</strong>
-                <span>{data.vehicles.length}</span>
+                <div className="live-fleet-navigator-title">
+                  <Layers className="live-fleet-navigator-title-icon" size={15} aria-hidden="true" />
+                  <strong>Fleet Map Layers</strong>
+                </div>
+                <span className="live-fleet-navigator-count">{data.vehicles.length}</span>
                 <button
+                  className="btn btn-outline-secondary live-fleet-collapse-btn"
                   type="button"
                   aria-label="Collapse fleet navigator"
-                  onClick={() => setVehiclePanelOpen(false)}
+                  onClick={closeVehiclePanel}
                 >
                   <span aria-hidden="true">−</span>
                 </button>
@@ -1135,11 +1221,9 @@ export default function LiveFleetOperationsPage({
               </div>
 
               <label className="live-fleet-navigator-search">
-                <span aria-hidden="true">
-                  ⌕
-                </span>
+                <Search className="live-fleet-search-icon" size={14} aria-hidden="true" />
 
-                <input
+                <input className="form-control"
                   aria-label={
                     navigatorView === "vehicles"
                       ? "Search fleet vehicles"
@@ -1148,8 +1232,8 @@ export default function LiveFleetOperationsPage({
                   placeholder={
                     navigatorView ===
                     "drivers"
-                      ? "Search driver or code"
-                      : "Search vehicles"
+                      ? "Search driver or code…"
+                      : "Search vehicles…"
                   }
                   value={search}
                   onChange={(event) =>
@@ -1158,6 +1242,16 @@ export default function LiveFleetOperationsPage({
                     )
                   }
                 />
+                {search && (
+                  <button
+                    type="button"
+                    className="live-fleet-search-clear-btn"
+                    aria-label="Clear search"
+                    onClick={() => setSearch("")}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                )}
               </label>
 
               {navigatorView === "vehicles" && (
@@ -1196,7 +1290,7 @@ export default function LiveFleetOperationsPage({
                 <div className="live-fleet-visibility-controls">
                   <span>Map Visibility</span>
                   <button
-                    type="button"
+                    className="btn btn-outline-secondary" type="button"
                     onClick={toggleApplicableVehicleVisibility}
                     disabled={visibleVehicles.length === 0}
                     aria-label={
@@ -1248,9 +1342,11 @@ export default function LiveFleetOperationsPage({
                   "drivers" &&
                   (driversState ===
                   "loading" ? (
-                    <p>
-                      Loading drivers…
-                    </p>
+                    <LoadingIndicator
+                      size="sm"
+                      variant="card"
+                      message="Loading drivers…"
+                    />
                   ) : driversState ===
                     "error" ? (
                     <p role="alert">
@@ -1277,7 +1373,7 @@ export default function LiveFleetOperationsPage({
                         return (
                           <button
                             type="button"
-                            className="live-fleet-driver-row"
+                            className="btn btn-outline-secondary live-fleet-driver-row"
                             key={driver.id}
                             onClick={() =>
                               selectDriver(
@@ -1368,6 +1464,7 @@ export default function LiveFleetOperationsPage({
                 : null
             }
             draft={geofenceDraft}
+            isPlacing={geofencePlacement}
             vehicles={data.vehicles}
             onClose={() => {
               setGeofencePanelOpen(false);

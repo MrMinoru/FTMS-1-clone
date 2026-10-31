@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, Redirect, useHistory, useLocation } from "react-router-dom";
 import { LogIn, Loader2, User, Lock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -26,6 +26,21 @@ function lockoutMessage(seconds: number | null) {
   return `Too many failed sign-in attempts. Please try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`;
 }
 
+// Visually hidden but still rendered, and never display:none: browsers autofill a
+// saved username into the first text field of a form, which otherwise lands in the
+// one-time-code input. Keeping a dedicated username field absorbs that autofill.
+const hiddenAutofillFieldStyle: CSSProperties = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  padding: 0,
+  margin: "-1px",
+  overflow: "hidden",
+  clip: "rect(0 0 0 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+};
+
 export default function LoginPage() {
   const {
     user, signIn, completeTwoFactor, completeRequiredMfaEnrollment,
@@ -43,6 +58,7 @@ export default function LoginPage() {
     challengeToken: string; setup: TwoFactorSetup;
   } | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [username, setUsername] = useState("");
   const mounted = useRef(false);
   const inFlight = useRef(false);
 
@@ -79,6 +95,7 @@ export default function LoginPage() {
     setError("");
     setLockoutRemainingSeconds(null);
     const data = new FormData(event.currentTarget);
+    setUsername(String(data.get("username")));
     try {
       const result = await signIn(String(data.get("username")), String(data.get("password")));
       if (result.kind === "two_factor_required") setChallengeToken(result.challengeToken);
@@ -165,6 +182,10 @@ export default function LoginPage() {
           )).catch(() => setError("Unable to complete sign-in."));
         }}>I have saved these codes</button>
       </div> : enrollment ? <form onSubmit={confirmEnrollment} className="d-flex flex-column gap-3" noValidate>
+        <input type="text" name="username" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true"
+          value={username} style={hiddenAutofillFieldStyle} />
+        <input type="password" name="password" autoComplete="current-password" tabIndex={-1}
+          aria-hidden="true" style={hiddenAutofillFieldStyle} />
         <div className="text-center"><div className="bg-white p-2 d-inline-block border rounded">
           <QRCodeSVG value={enrollment.setup.provisioning_uri} size={156} />
         </div></div>
@@ -178,12 +199,16 @@ export default function LoginPage() {
           {busy ? "Verifying…" : "Enable MFA and continue"}
         </button>
       </form> : challengeToken ? <form onSubmit={verifySecondFactor} className="d-flex flex-column gap-3" noValidate>
+        <input type="text" name="username" autoComplete="username" readOnly tabIndex={-1} aria-hidden="true"
+          value={username} style={hiddenAutofillFieldStyle} />
+        <input type="password" name="password" autoComplete="current-password" tabIndex={-1}
+          aria-hidden="true" style={hiddenAutofillFieldStyle} />
         <div>
           <label htmlFor="two-factor-code" className="form-label fw-medium mb-1" style={{ color: "var(--color-charcoal)", fontSize: "0.875rem" }}>
             {recoveryMode ? "Recovery code" : "Authenticator code"}
           </label>
           <div className="position-relative"><ShieldCheck size={17} strokeWidth={2} className="position-absolute top-50 translate-middle-y pointer-events-none" style={{ left: "14px", color: "var(--color-taupe)" }} />
-            <input id="two-factor-code" name="code" required autoFocus autoComplete="one-time-code" inputMode="numeric" className="form-control login-input" style={{ paddingLeft: "40px" }} placeholder={recoveryMode ? "Enter recovery code" : "123456"} />
+            <input id="two-factor-code" name="code" required autoFocus autoComplete="one-time-code" inputMode="numeric" className="form-control login-input" style={{ paddingLeft: "40px" }} placeholder={recoveryMode ? "Enter recovery code" : undefined} />
           </div>
         </div>
         {error && <div className="alert alert-danger small mt-2" role="alert">{error}</div>}

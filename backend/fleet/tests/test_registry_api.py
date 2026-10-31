@@ -27,6 +27,8 @@ class VehicleRegistryTests(TestCase):
         )
         if role:
             StaffProfile.objects.create(user=user, role=role)
+        elif superuser:
+            StaffProfile.objects.create(user=user, role=StaffProfile.Role.FLEET_ADMIN)
         return user
 
     def authenticate(self, user):
@@ -191,6 +193,8 @@ class LatestStatusSessionAuthorizationTests(TestCase):
         )
         if role:
             StaffProfile.objects.create(user=user, role=role)
+        elif superuser:
+            StaffProfile.objects.create(user=user, role=StaffProfile.Role.FLEET_ADMIN)
         return user
 
     def session_client(self, user):

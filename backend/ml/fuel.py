@@ -135,11 +135,17 @@ def predict_fuel(inputs, *, input_timestamp=None):
 
 def operational_telemetry_inputs(event):
     """Return only model inputs proven by the persisted telemetry contract."""
-    inputs = {
-        "Vehicle_Speed_km_per_h": float(event.gnss_speed_kph),
-    }
+    inputs = {}
+    if event.gnss_speed_kph is not None:
+        try:
+            inputs["Vehicle_Speed_km_per_h"] = float(event.gnss_speed_kph)
+        except (ValueError, TypeError):
+            pass
     if event.rpm is not None:
-        inputs["Engine_RPM_RPM"] = float(event.rpm)
+        try:
+            inputs["Engine_RPM_RPM"] = float(event.rpm)
+        except (ValueError, TypeError):
+            pass
     return inputs
 
 
@@ -176,7 +182,11 @@ def input_readiness():
 
 
 def operational_readiness():
-    event = TelemetryEvent.objects.select_related("device", "vehicle").first()
+    event = (
+        TelemetryEvent.objects.select_related("device", "vehicle")
+        .order_by("-recorded_at", "-received_at", "-pk")
+        .first()
+    )
     inputs = {}
     timestamp = None
     telemetry = None
@@ -186,8 +196,10 @@ def operational_readiness():
         telemetry = {
             "event_id": event.event_id,
             "vehicle_id": event.vehicle_id,
-            "device_id": event.device.device_id,
-            "vehicle_name": event.vehicle.display_name,
+            "device_id": event.device.device_id if event.device else None,
+            "vehicle_name": getattr(event.vehicle, "display_name", str(event.vehicle))
+            if event.vehicle
+            else None,
             "recorded_at": event.recorded_at,
         }
     return {

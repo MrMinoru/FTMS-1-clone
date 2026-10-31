@@ -1,0 +1,312 @@
+/* stylelint-disable comment-empty-line-before */
+/* stylelint-disable rule-empty-line-before */
+/* ==========================================================================
+   Responsive: general breakpoints
+   Cross-screen breakpoint overrides (sidebar, content, tabs).
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 2972-3263 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   RESPONSIVE QUERIES (General Breakpoints)
+   ========================================================================== */
+@media (max-width: 1199px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .request-form-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .request-form>.full-field,
+  .request-form>.form-actions,
+  .request-form>.message,
+  .request-form .form-section--compact,
+  .request-form .form-section--notes,
+  .request-form .form-section--locations {
+    grid-column: auto;
+  }
+
+  .form-section--locations {
+    grid-template-columns: 1fr;
+  }
+
+  .dispatch-workspace {
+    grid-template-columns: minmax(200px, 40%) 1fr;
+  }
+
+  .dispatch-why ul {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+
+  .app-layout,
+  .app-layout[data-sidebar-collapsed="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(260px, 85vw);
+    height: 100vh;
+    transform: translateX(-102%);
+    transition: transform 0.2s;
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-brand-badge {
+    width: 34px;
+    height: 34px;
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-brand {
+    flex-direction: row;
+    gap: var(--space-8px);
+    justify-content: flex-start;
+    margin-bottom: var(--space-16px) !important;
+    padding-inline: var(--space-8px) !important;
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-collapse-btn {
+    width: auto;
+    height: auto;
+    margin-left: auto;
+    padding: var(--space-4px);
+    border: 0 !important;
+    border-radius: var(--radius-sm);
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-nav-scrollable {
+    padding: var(--space-8px) var(--space-4px) var(--space-32px);
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-nav-group {
+    gap: var(--space-2px);
+    margin-bottom: var(--space-12px);
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-nav-item {
+    justify-content: space-between !important;
+    height: auto;
+    padding: var(--space-8px) !important;
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-nav-item .sidebar-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-section-header,
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-label,
+  .app-layout[data-sidebar-collapsed="true"] .sidebar-badge {
+    display: block;
+  }
+
+  /* Mobile drawer always looks expanded (undo the collapse animation styles) */
+  .app-layout[data-sidebar-collapsed="true"] .app-sidebar .sidebar-brand-name,
+  .app-layout[data-sidebar-collapsed="true"] .app-sidebar .sidebar-label {
+    max-width: 200px;
+    opacity: 1;
+    margin-left: 0;
+    pointer-events: auto;
+  }
+
+  .app-layout[data-sidebar-collapsed="true"] .app-sidebar .sidebar-section-header {
+    max-height: 24px;
+    opacity: 1;
+  }
+
+  /* Mobile uses .sidebar-toggle; the edge button would peek out of the drawer */
+  .app-layout .app-sidebar .sidebar-collapse-btn {
+    display: none !important;
+  }
+
+  .sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    border: 0;
+    border-radius: 0;
+    background: #29151a80;
+  }
+
+  .app-main {
+    width: 100%;
+  }
+
+  .sidebar-toggle {
+    display: grid;
+  }
+
+  .transport-header {
+    flex-direction: column;
+  }
+
+  .request-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .request-picker {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .request-map {
+    min-height: 300px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+  }
+
+  .queue-filter-root .advanced-filter-panel {
+    width: min(390px, calc(100vw - 2rem));
+  }
+
+  .transport-page--planned>.kpi-grid--workspace {
+    width: 100%;
+  }
+
+  .request-details-drawer {
+    width: 100vw;
+  }
+
+  .request-drawer-backdrop {
+    position: fixed;
+    inset: 52px 0 0;
+  }
+
+  .vehicle-create-backdrop {
+    inset: 0;
+    padding-top: 55px;
+  }
+
+  .vehicle-create-drawer {
+    width: 100%;
+    height: calc(100% - 55px);
+  }
+
+  .request-create-backdrop {
+    inset: 0;
+    padding-top: 55px;
+  }
+
+  .request-create-drawer {
+    width: 100%;
+    height: calc(100% - 55px);
+  }
+}
+
+@media (max-width: 575px) {
+  .content {
+    padding: var(--space-16px) 0.7rem var(--space-32px);
+  }
+
+  .nav-center-pill {
+    display: none;
+  }
+
+  .request-form fieldset,
+  .request-form .form-section,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .request-picker>button {
+    grid-template-columns: auto 1fr;
+  }
+
+  .request-picker>button>.badge {
+    grid-column: 2;
+  }
+
+  .header-actions time {
+    flex: 1 1 auto;
+  }
+
+  .detail-grid .wide {
+    grid-column: auto;
+  }
+
+  .kpi-grid--wide {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .selected-summary dl,
+  .action-stack {
+    grid-template-columns: 1fr;
+  }
+
+  .action-stack .button--danger {
+    grid-column: auto;
+  }
+
+  .calendar-actions {
+    flex-wrap: wrap;
+  }
+
+  .dialog-backdrop {
+    padding: var(--space-8px);
+  }
+
+  .request-details-drawer {
+    width: 100vw;
+  }
+
+  .request-drawer-body dl {
+    grid-template-columns: 1fr;
+  }
+
+  .request-form--edit fieldset .edit-field--wide {
+    grid-column: auto;
+  }
+
+  .drivers-toolbar,
+  .driver-form,
+  .driver-form fieldset,
+  .driver-data dl,
+  .driver-upload {
+    grid-template-columns: 1fr;
+  }
+
+  .drivers-toolbar label:first-child,
+  .driver-form footer {
+    grid-column: auto;
+  }
+
+  .driver-list>button {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .driver-list>button>span:nth-last-child(-n + 2) {
+    display: none;
+  }
+
+  .driver-detail>header {
+    flex-wrap: wrap;
+  }
+
+  .request-create-drawer-body {
+    padding-inline: 0.55rem;
+  }
+
+  .request-form--embedded fieldset {
+    grid-template-columns: 1fr;
+  }
+
+  .request-form--embedded>.form-actions {
+    margin-inline: -0.55rem;
+    padding-inline: 0.55rem;
+  }
+}

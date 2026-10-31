@@ -1,5 +1,13 @@
+/* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useRef, useState } from "react";
-import { Bell, LogOut, User, ShieldCheck } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Clock,
+  LogOut,
+  User,
+  ShieldCheck,
+} from "lucide-react";
 import { useHistory } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { roleLabel } from "../services/auth";
@@ -26,10 +34,19 @@ const relativeTime = (value: string) => {
   if (minutes < 60) return `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
-  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return new Date(value).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
 };
 
-export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: boolean; toggleSidebar: () => void }) {
+export default function TopBar({
+  sidebarOpen,
+  toggleSidebar,
+}: {
+  sidebarOpen: boolean;
+  toggleSidebar: () => void;
+}) {
   const { user, signOut } = useAuth();
   const history = useHistory();
   const [busy, setBusy] = useState(false);
@@ -49,19 +66,33 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
   const displayName = user?.display_name?.trim() || user?.username || "User";
   const initials = user ? getInitials(displayName) : "?";
 
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setCurrentDateTime(new Date()), 1_000);
+    const timer = window.setInterval(
+      () => setCurrentDateTime(new Date()),
+      1_000,
+    );
     return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
         setIsDropdownOpen(false);
       }
-      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
+      if (
+        notificationRef.current &&
+        !notificationRef.current.contains(event.target as Node)
+      ) {
         setNotificationsOpen(false);
       }
     };
@@ -91,7 +122,8 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
         setUnreadCount(count.unread_count);
       }
     } catch {
-      if (mounted.current) setNotificationsError("Unable to load notifications.");
+      if (mounted.current)
+        setNotificationsError("Unable to load notifications.");
     } finally {
       if (mounted.current) setNotificationsLoading(false);
     }
@@ -119,9 +151,13 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
 
   const selectNotification = async (notification: UserNotification) => {
     if (!notification.is_read) {
-      setNotifications((items) => items.map((item) => item.id === notification.id
-        ? { ...item, is_read: true, read_at: new Date().toISOString() }
-        : item));
+      setNotifications((items) =>
+        items.map((item) =>
+          item.id === notification.id
+            ? { ...item, is_read: true, read_at: new Date().toISOString() }
+            : item,
+        ),
+      );
       setUnreadCount((count) => Math.max(0, count - 1));
       try {
         await markNotificationRead(notification.id);
@@ -131,7 +167,10 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
       }
     }
     setNotificationsOpen(false);
-    if (notification.target_url.startsWith("/") && !notification.target_url.startsWith("//")) {
+    if (
+      notification.target_url.startsWith("/") &&
+      !notification.target_url.startsWith("//")
+    ) {
       history.push(notification.target_url);
     }
   };
@@ -139,11 +178,13 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
   const markAllRead = async () => {
     try {
       await markAllNotificationsRead();
-      setNotifications((items) => items.map((item) => ({
-        ...item,
-        is_read: true,
-        read_at: item.read_at ?? new Date().toISOString(),
-      })));
+      setNotifications((items) =>
+        items.map((item) => ({
+          ...item,
+          is_read: true,
+          read_at: item.read_at ?? new Date().toISOString(),
+        })),
+      );
       setUnreadCount(0);
       await refreshNotifications();
     } catch {
@@ -157,30 +198,56 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
     setBusy(true);
     setError("");
     setIsDropdownOpen(false);
-    try { await signOut(); }
-    catch { if (mounted.current) setError("Unable to sign out. Please try again."); }
-    finally { inFlight.current = false; if (mounted.current) setBusy(false); }
+    try {
+      await signOut();
+    } catch {
+      if (mounted.current) setError("Unable to sign out. Please try again.");
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setBusy(false);
+    }
   };
 
   return (
     <>
       <header className="app-navbar d-flex align-items-center justify-content-between px-3">
-        <div className="d-flex align-items-center" style={{ minWidth: "120px" }}>
-          <span className="text-muted extra-small">
+        <div className="topbar-datetime">
+          <span className="topbar-datetime-item">
+            <CalendarDays size={15} aria-hidden="true" />
             {currentDateTime.toLocaleDateString(undefined, {
               weekday: "short",
               month: "short",
               day: "numeric",
               year: "numeric",
-            })}{" · "}{currentDateTime.toLocaleTimeString(undefined, {
+            })}
+          </span>
+          <span className="topbar-datetime-divider" aria-hidden="true" />
+          <span className="topbar-datetime-item">
+            <Clock size={15} aria-hidden="true" />
+            {currentDateTime.toLocaleTimeString(undefined, {
               hour: "numeric",
               minute: "2-digit",
             })}
           </span>
+          <span className="visually-hidden">
+            {`${currentDateTime.toLocaleDateString(undefined, {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            })} · ${currentDateTime.toLocaleTimeString(undefined, {
+              hour: "numeric",
+              minute: "2-digit",
+            })}`}
+          </span>
         </div>
 
         <div className="nav-center-pill d-flex align-items-center justify-content-center gap-2">
-          <img src={oxfordLogo} alt="Oxford Suites Makati" className="nav-center-logo" />
+          <img
+            src={oxfordLogo}
+            alt="Oxford Suites Makati"
+            className="nav-center-logo"
+          />
           <span className="fw-semibold text-dark extra-small">
             Oxford Suites Makati
           </span>
@@ -188,58 +255,101 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
 
         <div className="d-flex align-items-center gap-2">
           <button
-            className="sidebar-toggle"
+            className="btn btn-outline-secondary sidebar-toggle d-md-none"
             onClick={toggleSidebar}
             aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={sidebarOpen}
             aria-controls="primary-sidebar"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
 
-          <div className="notification-root position-relative" ref={notificationRef}>
+          <div
+            className="notification-root position-relative"
+            ref={notificationRef}
+          >
             <button
               type="button"
-              className="nav-icon-btn notification-bell"
+              className="btn nav-icon-btn notification-bell d-flex align-items-center justify-content-center p-0"
               aria-label="Notifications"
               aria-expanded={notificationsOpen}
               onClick={openNotifications}
             >
-              <Bell size={17} />
+              <Bell size={22} strokeWidth={2} />
               {unreadCount > 0 && (
-                <span className="notification-badge" aria-label={`${unreadCount} unread notifications`}>
+                <span
+                  className="notification-badge"
+                  aria-label={`${unreadCount} unread notifications`}
+                >
                   {unreadCount > 99 ? "99+" : unreadCount}
                 </span>
               )}
             </button>
             {notificationsOpen && (
-              <section className="notification-menu position-absolute end-0 mt-2" aria-label="Notification center">
+              <section
+                className="notification-menu position-absolute end-0 mt-2"
+                aria-label="Notification center"
+              >
                 <header className="notification-menu-header">
                   <strong>Notifications</strong>
-                  <button type="button" onClick={() => void markAllRead()} disabled={unreadCount === 0}>
+                  <button
+                    className="btn btn-outline-secondary"
+                    type="button"
+                    onClick={() => void markAllRead()}
+                    disabled={unreadCount === 0}
+                  >
                     Mark all as read
                   </button>
                 </header>
                 <div className="notification-list">
-                  {notificationsLoading && <p role="status" className="notification-state">Loading notifications…</p>}
-                  {!notificationsLoading && notificationsError && <p role="alert" className="notification-state">{notificationsError}</p>}
-                  {!notificationsLoading && !notificationsError && notifications.length === 0 && (
-                    <p className="notification-state">No notifications yet.</p>
+                  {notificationsLoading && (
+                    <p role="status" className="notification-state">
+                      Loading notifications…
+                    </p>
                   )}
-                  {!notificationsLoading && notifications.map((notification) => (
-                    <button
-                      type="button"
-                      key={notification.id}
-                      className={`notification-item${notification.is_read ? "" : " notification-item--unread"}`}
-                      onClick={() => void selectNotification(notification)}
-                    >
-                      <span className="notification-item-title">{notification.title}</span>
-                      <span className="notification-item-message">{notification.message}</span>
-                      <time dateTime={notification.created_at}>{relativeTime(notification.created_at)}</time>
-                    </button>
-                  ))}
+                  {!notificationsLoading && notificationsError && (
+                    <p role="alert" className="notification-state">
+                      {notificationsError}
+                    </p>
+                  )}
+                  {!notificationsLoading &&
+                    !notificationsError &&
+                    notifications.length === 0 && (
+                      <p className="notification-state">
+                        No notifications yet.
+                      </p>
+                    )}
+                  {!notificationsLoading &&
+                    notifications.map((notification) => (
+                      <button
+                        type="button"
+                        key={notification.id}
+                        className={`notification-item${notification.is_read ? "" : " notification-item--unread"}`}
+                        onClick={() => void selectNotification(notification)}
+                      >
+                        <span className="notification-item-title">
+                          {notification.title}
+                        </span>
+                        <span className="notification-item-message">
+                          {notification.message}
+                        </span>
+                        <time dateTime={notification.created_at}>
+                          {relativeTime(notification.created_at)}
+                        </time>
+                      </button>
+                    ))}
                 </div>
               </section>
             )}
@@ -248,44 +358,53 @@ export default function TopBar({ sidebarOpen, toggleSidebar }: { sidebarOpen: bo
           <div className="position-relative" ref={dropdownRef}>
             <button
               type="button"
-              className="nav-avatar-btn border-0 ms-1"
+              className="btn btn-outline-secondary nav-avatar-btn border-0 ms-1"
               aria-label="User profile"
-              onClick={() => { setNotificationsOpen(false); setIsDropdownOpen((prev) => !prev); }}
+              onClick={() => {
+                setNotificationsOpen(false);
+                setIsDropdownOpen((prev) => !prev);
+              }}
             >
               {initials}
             </button>
 
-            <div className={`nav-dropdown-menu position-absolute end-0 mt-2${isDropdownOpen ? "" : " d-none"}`}>
-                <div className="nav-dropdown-header">
-                  <div className="d-flex align-items-center gap-2 mb-1">
-                    <User size={14} className="text-muted" />
-                    <span className="fw-bold text-dark extra-small text-truncate">
-                      {displayName}
-                    </span>
-                  </div>
-                  <div className="d-flex align-items-center gap-2">
-                    <ShieldCheck size={14} className="text-muted" />
-                    <span className="text-muted extra-small text-truncate">
-                      {roleLabel(user?.role)}
-                    </span>
-                  </div>
+            <div
+              className={`nav-dropdown-menu position-absolute end-0 mt-2${isDropdownOpen ? "" : " d-none"}`}
+            >
+              <div className="nav-dropdown-header">
+                <div className="d-flex align-items-center gap-2 mb-1">
+                  <User size={14} className="text-muted" />
+                  <span className="fw-bold text-dark extra-small text-truncate">
+                    {displayName}
+                  </span>
                 </div>
-                <div className="p-1">
-                  <button
-                    type="button"
-                    className="nav-dropdown-logout w-100 d-flex align-items-center gap-2 px-3 py-2 border-0 text-start extra-small fw-semibold"
-                    onClick={handleLogout}
-                    disabled={busy}
-                  >
-                    <LogOut size={14} />
-                    <span>{busy ? "Signing out…" : "Sign out"}</span>
-                  </button>
+                <div className="d-flex align-items-center gap-2">
+                  <ShieldCheck size={14} className="text-muted" />
+                  <span className="text-muted extra-small text-truncate">
+                    {roleLabel(user?.role)}
+                  </span>
                 </div>
               </div>
+              <div className="p-1">
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary nav-dropdown-logout w-100 d-flex align-items-center gap-2 px-3 py-2 border-0 text-start extra-small fw-semibold"
+                  onClick={handleLogout}
+                  disabled={busy}
+                >
+                  <LogOut size={14} />
+                  <span>{busy ? "Signing out…" : "Sign out"}</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </header>
-      {error && <p role="alert" className="top-error">{error}</p>}
+      {error && (
+        <p role="alert" className="top-error">
+          {error}
+        </p>
+      )}
     </>
   );
 }

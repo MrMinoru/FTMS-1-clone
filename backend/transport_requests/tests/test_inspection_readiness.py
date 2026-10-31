@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import time, timedelta
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -21,6 +22,8 @@ class InspectionDispatchReadinessTests(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(self.user)
         today = timezone.localdate()
+        pickup_local = timezone.localtime(timezone.now() + timedelta(hours=2), ZoneInfo("Asia/Manila"))
+        shift = Driver.WorkShift.DAY if time(6) <= pickup_local.time() < time(18) else Driver.WorkShift.NIGHT
         self.driver = Driver.objects.create(
             driver_code="DRV-READY",
             first_name="Ready",
@@ -28,6 +31,8 @@ class InspectionDispatchReadinessTests(TestCase):
             license_number="READY-1",
             license_expiry_date=today + timedelta(days=30),
             medical_certificate_expiry_date=today + timedelta(days=30),
+            work_shift=shift,
+            weekly_rest_days=[],
         )
         self.vehicle = self.make_vehicle("READY-001")
         self.other_vehicle = self.make_vehicle("READY-002")

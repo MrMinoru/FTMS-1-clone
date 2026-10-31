@@ -38,6 +38,8 @@ class DriverApiTests(TestCase):
         )
         if role:
             StaffProfile.objects.create(user=user, role=role)
+        elif superuser:
+            StaffProfile.objects.create(user=user, role=StaffProfile.Role.FLEET_ADMIN)
         return user
 
     def authenticate(self, user):
@@ -124,7 +126,7 @@ class DriverApiTests(TestCase):
     def test_documents_are_private_scoped_validated_and_role_protected(self):
         url = f"/api/v1/drivers/{self.driver.pk}/documents/"
         self.authenticate(self.user(StaffProfile.Role.DISPATCHER))
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(url).status_code, 403)
         self.assertEqual(self.client.post(url, {}, format="multipart").status_code, 403)
         self.client.logout()
         self.authenticate(self.user(StaffProfile.Role.FLEET_MANAGER))

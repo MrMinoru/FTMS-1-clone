@@ -1,64 +1,51 @@
 import type { ComponentProps, FC } from "react";
-import "./LoadingIndicator.css";
 
-type DotsRingProps = ComponentProps<"span"> & {
+export type SpinnerProps = ComponentProps<"span"> & {
+  size?: "sm" | "md" | "lg";
   dots?: number;
   dotScale?: number;
   radiusScale?: number;
 };
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
-
-function DotsRing({
+export const CircleSpinner: FC<SpinnerProps> = ({
+  size = "md",
   className = "",
   style,
-  dots = 8,
-  dotScale = 0.16,
-  radiusScale = 0.34,
   ...props
-}: DotsRingProps) {
-  const dotCount = Math.max(4, Math.floor(dots));
-  const safeDotScale = clamp(dotScale, 0.2, 0.4);
-  const safeRadiusScale = clamp(radiusScale, 0, 0.5 - safeDotScale / 2);
-
+}) => {
   return (
     <span
-      aria-label="Loading"
-      className={`ld-dots-ring ${className}`.trim()}
+      className={`ld-circle-spinner ld-circle-spinner--${size} ${className}`.trim()}
       style={style}
+      aria-hidden="true"
       {...props}
     >
-      <span aria-hidden="true" className="ld-dots-ring__track">
-        {Array.from({ length: dotCount }, (_, index) => {
-          const angle = (index / dotCount) * Math.PI * 2;
-          const x = Math.sin(angle) * safeRadiusScale * 100;
-          const y = -Math.cos(angle) * safeRadiusScale * 100;
-
-          return (
-            <span
-              key={index}
-              className="ld-dots-ring__dot-wrapper"
-              style={{
-                width: `calc(${safeDotScale} * 100 * var(--ld-q))`,
-                height: `calc(${safeDotScale} * 100 * var(--ld-q))`,
-                transform: `translate(-50%, -50%) translate(calc(${x} * var(--ld-q)), calc(${y} * var(--ld-q)))`,
-              }}
-            >
-              <span
-                className="ld-dots-ring__dot"
-                style={{
-                  animationDelay: `calc(var(--ld-duration, 1s) / ${dotCount} * ${index - dotCount})`,
-                }}
-              />
-            </span>
-          );
-        })}
-      </span>
+      <svg
+        className="ld-circle-spinner__svg"
+        viewBox="0 0 50 50"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle
+          className="ld-circle-spinner__track"
+          cx="25"
+          cy="25"
+          r="20"
+          fill="none"
+        />
+        <circle
+          className="ld-circle-spinner__arc"
+          cx="25"
+          cy="25"
+          r="20"
+          fill="none"
+        />
+      </svg>
     </span>
   );
-}
+};
+
+export const DotsRing = CircleSpinner;
 
 export interface LoadingIndicatorProps {
   size?: "sm" | "md" | "lg";
@@ -74,16 +61,16 @@ export const LoadingIndicator: FC<LoadingIndicatorProps> = ({
   variant = "inline",
   message,
   ariaLabel = "Loading",
-  dots = 8,
+  dots,
   className = "",
 }) => {
   return (
     <div
       className={`ld-indicator ld-indicator--${variant} ld-indicator--${size} ${className}`.trim()}
       role="status"
-      aria-label={ariaLabel}
+      {...(ariaLabel ? { "aria-label": ariaLabel } : {})}
     >
-      <DotsRing dots={dots} />
+      <CircleSpinner size={size} dots={dots} />
       {(message || variant === "fullpage") && (
         <span className="ld-indicator__text">
           {message || "Loading…"}

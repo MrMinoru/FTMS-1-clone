@@ -12,9 +12,8 @@ from accounts.models import StaffProfile
 from fleet.models import Driver, Vehicle
 from telemetry import demo
 from telemetry.models import TelemetryEvent
+from transport_requests import matrix, routing
 from transport_requests.models import DispatchAssignment, TransportRequest
-from transport_requests import routing
-from transport_requests import matrix
 
 
 class FleetLiveApiTests(TestCase):

@@ -44,7 +44,7 @@ test("renders real maintenance records and valid lifecycle actions", async () =>
 test("creates an authoritative open maintenance record", async () => {
   render(<MaintenancePage />);
   await screen.findByText("Service Van");
-  fireEvent.click(screen.getByRole("tab", { name: "Maintenance Review" }));
+  fireEvent.click(screen.getByRole("button", { name: /new maintenance record/i }));
   fireEvent.change(screen.getByLabelText("Summary"), { target: { value: "Inspect brakes" } });
   fireEvent.click(screen.getByRole("button", { name: "Create Open Record" }));
   await waitFor(() => expect(mocks.createMaintenanceRecord).toHaveBeenCalledWith(expect.objectContaining({ vehicle_device_id: "FTMS-001", title: "Inspect brakes" })));

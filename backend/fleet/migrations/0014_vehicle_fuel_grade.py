@@ -33,4 +33,8 @@ class Migration(migrations.Migration):
                 max_length=20,
             ),
         ),
+        migrations.RunSQL(
+            sql="ALTER TABLE fleet_vehicle ALTER COLUMN fuel_grade SET DEFAULT ''; ALTER TABLE fleet_vehicle ALTER COLUMN fuel_type SET DEFAULT '';",
+            reverse_sql="ALTER TABLE fleet_vehicle ALTER COLUMN fuel_grade DROP DEFAULT; ALTER TABLE fleet_vehicle ALTER COLUMN fuel_type DROP DEFAULT;",
+        ),
     ]

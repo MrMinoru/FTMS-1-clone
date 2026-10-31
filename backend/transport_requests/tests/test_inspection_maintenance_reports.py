@@ -147,7 +147,7 @@ class InspectionMaintenanceReportTests(TestCase):
         self.assertEqual(filtered["maintenance"]["count"], 1)
 
     def test_csv_is_complete_filtered_and_formula_safe(self):
-        inspection = self.inspection(
+        self.inspection(
             "csv", issues_found="=unsafe issue", notes="+unsafe note"
         )
         self.maintenance("csv", title="@unsafe title", notes="-unsafe note")
@@ -166,12 +166,13 @@ class InspectionMaintenanceReportTests(TestCase):
         )
         body = b"".join(response.streaming_content).decode()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(body.splitlines()), 18)
+        data_lines = [line for line in body.strip().splitlines() if not line.lstrip("\ufeff").startswith("#")]
+        self.assertEqual(len(data_lines), 18)
         self.assertIn("'=Inspection Van", body)
         self.assertIn("'=Fleet Manager", body)
         self.assertIn("'=unsafe issue", body)
         self.assertIn("'+unsafe note", body)
-        self.assertIn(str(inspection.inspection_date), body)
+        self.assertIn("Sep 20, 2026", body)
 
         response = self.client.get(
             "/api/v1/reports/inspection-maintenance/maintenance/csv/",

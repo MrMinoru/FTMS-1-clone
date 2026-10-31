@@ -41,7 +41,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       />
       {sidebarOpen && (
         <button
-          className="sidebar-scrim"
+          className="btn btn-outline-secondary sidebar-scrim"
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
         />

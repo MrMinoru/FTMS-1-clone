@@ -3,6 +3,7 @@ import mimetypes
 
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -180,7 +181,7 @@ class DriverTripVehiclePositionView(APIView):
             **coordinates,
             "recorded_at": event.recorded_at,
             "is_stale": not matrix.dispatch_position_is_eligible(
-                assignment.vehicle, event
+                assignment.vehicle, event, now=timezone.now()
             ),
             "source": event.position_source,
         }

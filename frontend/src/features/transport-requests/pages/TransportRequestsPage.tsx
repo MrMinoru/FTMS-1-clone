@@ -1,5 +1,31 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  Activity,
+  CalendarClock,
+  CalendarDays,
+  Car,
+  CheckCheck,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  FileText,
+  Filter,
+  Info,
+  ListOrdered,
+  MapPin,
+  Package,
+  RefreshCw,
+  Route,
+  Search,
+  Tag,
+  Timer,
+  Truck,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import CalendarView from "../components/CalendarView";
 import RequestMap from "../components/RequestMap";
@@ -52,6 +78,14 @@ const tabs: Tab[] = [
   "Completed",
   "Calendar",
 ];
+const tabIcons: Record<Tab, LucideIcon> = {
+  "All Requests": ClipboardList,
+  "For Approval": ClipboardCheck,
+  "Dispatch Queue": ListOrdered,
+  "Active Trips": Route,
+  Completed: CheckCheck,
+  Calendar: CalendarDays,
+};
 const tabStatus: Partial<Record<Tab, string>> = {
   "For Approval": "FOR_APPROVAL,NEEDS_MORE_DETAILS",
   "Dispatch Queue": "APPROVED",
@@ -67,7 +101,7 @@ const tabCount = (tab: Tab, summary: Summary | null) =>
           ? summary?.active_trips
           : tab === "Completed"
             ? summary?.completed_trips
-        : undefined;
+            : undefined;
 type RouteEntry = {
   state: "loading" | "ready" | "error";
   data: TransportRoute | null;
@@ -107,7 +141,9 @@ export default function TransportRequestsPage() {
       values.set("page_size", "15");
       if (requestedStatus) values.set("status", requestedStatus);
       else values.delete("status");
-      const listRequired = !["Active Trips", "Completed", "Calendar"].includes(tab);
+      const listRequired = !["Active Trips", "Completed", "Calendar"].includes(
+        tab,
+      );
       return Promise.all([
         listRequired
           ? getRequests(values.toString(), signal)
@@ -117,7 +153,11 @@ export default function TransportRequestsPage() {
         .then(([requests, counts]) => {
           setSummary(counts);
           if (requests) {
-            if (requests.count > 0 && requests.results.length === 0 && pageNumber > 1) {
+            if (
+              requests.count > 0 &&
+              requests.results.length === 0 &&
+              pageNumber > 1
+            ) {
               setPageNumber((current) => Math.max(1, current - 1));
               return;
             }
@@ -171,7 +211,12 @@ export default function TransportRequestsPage() {
     },
     [buildQuery],
   );
+  const isInitialSearch = useRef(true);
   useEffect(() => {
+    if (isInitialSearch.current) {
+      isInitialSearch.current = false;
+      return;
+    }
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       updateQuery(searchValue, filters);
@@ -284,11 +329,12 @@ export default function TransportRequestsPage() {
     >
       <button
         type="button"
-        className="filter-toggle btn-filter"
+        className="filter-toggle btn btn-outline-secondary"
         aria-expanded={filterPanelOpen}
         aria-controls="transport-advanced-filters"
         onClick={() => setFilterPanelOpen((value) => !value)}
       >
+        <Filter className="btn-icon" aria-hidden="true" />
         Filters
         {activeFilterCount > 0 && (
           <span
@@ -301,9 +347,10 @@ export default function TransportRequestsPage() {
       </button>
       {filterPanelOpen && (
         <div id="transport-advanced-filters" className="advanced-filter-panel">
-          <label>
+          <label className="form-label">
             Priority
             <select
+              className="form-select"
               value={filters.priority}
               onChange={(event) => changeFilter("priority", event.target.value)}
             >
@@ -314,9 +361,10 @@ export default function TransportRequestsPage() {
               <option>URGENT</option>
             </select>
           </label>
-          <label>
+          <label className="form-label">
             Source
             <select
+              className="form-select"
               value={filters.source_system}
               onChange={(event) =>
                 changeFilter("source_system", event.target.value)
@@ -327,23 +375,35 @@ export default function TransportRequestsPage() {
               <option>SUPPLY_CHAIN_MANAGEMENT_SYSTEM</option>
             </select>
           </label>
-          <label>
+          <label className="form-label">
             Type
             <select
+              className="form-select"
               value={filters.request_type}
               onChange={(event) =>
                 changeFilter("request_type", event.target.value)
               }
             >
               <option value="">All types</option>
-              {requestTypes.filter((value) => ["AIRPORT_PICKUP", "AIRPORT_DROPOFF", "GUEST_TRANSFER", "SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(value)).map((value) => (
-                <option key={value}>{value}</option>
-              ))}
+              {requestTypes
+                .filter((value) =>
+                  [
+                    "AIRPORT_PICKUP",
+                    "AIRPORT_DROPOFF",
+                    "GUEST_TRANSFER",
+                    "SUPPLIER_PICKUP",
+                    "BRANCH_TRANSFER",
+                  ].includes(value),
+                )
+                .map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
             </select>
           </label>
-          <label>
+          <label className="form-label">
             Assignment
             <select
+              className="form-select"
               value={filters.assignment}
               onChange={(event) =>
                 changeFilter("assignment", event.target.value)
@@ -354,9 +414,10 @@ export default function TransportRequestsPage() {
               <option value="assigned">Assigned</option>
             </select>
           </label>
-          <label>
+          <label className="form-label">
             Scheduled date
             <input
+              className="form-control"
               value={filters.scheduled_date}
               onChange={(event) =>
                 changeFilter("scheduled_date", event.target.value)
@@ -366,7 +427,7 @@ export default function TransportRequestsPage() {
           </label>
           <button
             type="button"
-            className="reset-filter-button btn-filter"
+            className="reset-filter-button btn btn-outline-secondary"
             onClick={resetFilters}
           >
             Reset Filters
@@ -379,42 +440,51 @@ export default function TransportRequestsPage() {
     <section
       className={`transport-page transport-page--workspace${tab === "Calendar" ? " transport-page--calendar" : " transport-page--operational"}`}
     >
-      <div className="transport-header d-flex align-items-start justify-content-between gap-3">
-        <div>
-          <p className="breadcrumb text-secondary small mb-1">
-            Operations / Transport Requests
-          </p>
-          <h1 className="mb-1">Transport Requests</h1>
+      <div className="transport-sticky-header">
+        <div className="page-banner-sticky">
+          <header className="page-banner">
+            <div className="page-banner__icon">
+              <FileText />
+            </div>
+            <div className="page-banner__text">
+              <p className="page-banner__crumb">
+                Operations / Transport Requests
+              </p>
+              <h1 className="page-banner__title">Transport Requests</h1>
+            </div>
+          </header>
         </div>
-      </div>
-      <div className="request-toolbar d-flex align-items-end justify-content-between">
-        <div
-          className="nav nav-pills transport-tabs"
-          role="tablist"
-          aria-label="Transport request views"
-        >
-          {tabs.map((item) => {
-            const count = tabCount(item, summary);
-            return (
-              <button
-                role="tab"
-                aria-selected={tab === item}
-                className={`nav-link${tab === item ? " active" : ""}`}
-                key={item}
-                onClick={() => {
-                  setTab(item);
-                  setPageNumber(1);
-                  setPage(null);
-                  setState("loading");
-                }}
-              >
-                {item}
-                {typeof count === "number" && (
-                  <span className="tab-count">{count}</span>
-                )}
-              </button>
-            );
-          })}
+        <div className="request-toolbar request-toolbar--tabs">
+          <div
+            className="nav nav-pills transport-tabs"
+            role="tablist"
+            aria-label="Transport request views"
+          >
+            {tabs.map((item) => {
+              const count = tabCount(item, summary);
+              const TabIcon = tabIcons[item];
+              return (
+                <button
+                  role="tab"
+                  aria-selected={tab === item}
+                  className={`nav-link${tab === item ? " active" : ""}`}
+                  key={item}
+                  onClick={() => {
+                    setTab(item);
+                    setPageNumber(1);
+                    setPage(null);
+                    setState("loading");
+                  }}
+                >
+                  <TabIcon className="tab-icon" aria-hidden="true" />
+                  {item}
+                  {typeof count === "number" && (
+                    <b className="tab-pill tab-count">{count}</b>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
       <div
@@ -470,17 +540,38 @@ export default function TransportRequestsPage() {
                   aria-label="Request queue"
                 >
                   <div className="panel-title">
-                    <strong>
-                      {tab === "For Approval"
-                        ? "Approval queue"
-                        : tab === "Dispatch Queue"
-                          ? "Approved dispatch queue"
-                          : "Request queue"}
-                    </strong>
+                    <span className="panel-title-text">
+                      <ClipboardList
+                        className="panel-title-icon"
+                        aria-hidden="true"
+                      />
+                      <strong>
+                        {tab === "For Approval"
+                          ? "Approval queue"
+                          : tab === "Dispatch Queue"
+                            ? "Approved dispatch queue"
+                            : "Request queue"}
+                      </strong>
+                    </span>
                     <div className="queue-header-controls d-flex align-items-center gap-2">
                       <span className="queue-count">
-                        {page.count} matching request{page.count === 1 ? "" : "s"}
+                        {page.count} matching request
+                        {page.count === 1 ? "" : "s"}
                       </span>
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm"
+                        onClick={() => {
+                          setPage(null);
+                          setState("loading");
+                          void load();
+                        }}
+                        aria-label="Refresh"
+                        title="Refresh queue"
+                      >
+                        <RefreshCw size={13} className="btn-icon" aria-hidden="true" />
+                        Refresh
+                      </button>
                       {queueFilter}
                     </div>
                   </div>
@@ -491,7 +582,9 @@ export default function TransportRequestsPage() {
                     >
                       Search requests
                     </label>
+                    <Search className="search-icon" aria-hidden="true" />
                     <input
+                      className="form-control"
                       id="transport-request-search"
                       name="search"
                       placeholder="Search requests"
@@ -500,93 +593,109 @@ export default function TransportRequestsPage() {
                     />
                   </div>
                   <div className="request-list-scroll">
-                  {page.results.length === 0 ? (
-                    <div className="request-picker-empty">
-                      <span>No transport requests match your filters.</span>
-                      <button
-                        type="button"
-                        className="btn-filter"
-                        onClick={resetFilters}
-                      >
-                        Reset Filters
-                      </button>
-                    </div>
-                  ) : (
-                    page.results.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`request-queue-row${selected?.id === item.id ? " selected" : ""}`}
-                      >
+                    {page.results.length === 0 ? (
+                      <div className="request-picker-empty">
+                        <span>No transport requests match your filters.</span>
                         <button
                           type="button"
-                          className={`request-queue-select${selected?.id === item.id ? " selected" : ""}`}
-                          onClick={() => choose(item)}
+                          className="btn btn-outline-secondary"
+                          onClick={resetFilters}
                         >
-                          <span className="request-queue-primary">
-                            <strong id={`request-reference-${item.id}`}>
-                              {item.request_number}
-                            </strong>
-                            <span>{label(item.request_type)}</span>
-                            <span className="request-queue-indicators">
-                              <WorkflowStatusBadge value={item.status} />
-                            </span>
-                          </span>
-                          <span className="request-queue-secondary">
-                            <span>
-                              {item.requester_name} ·{" "}
-                              {label(item.source_system)}
-                            </span>
-                            <span>
-                              {item.pickup_name} → {item.destination_name}
-                            </span>
-                            <time>
-                              {new Date(
-                                item.scheduled_pickup_at,
-                              ).toLocaleString()}
-                            </time>
-                          </span>
+                          Reset Filters
                         </button>
-                        <div className="request-queue-actions">
+                      </div>
+                    ) : (
+                      page.results.map((item) => (
+                        <div
+                          key={item.id}
+                          className={`request-queue-row${selected?.id === item.id ? " selected" : ""}`}
+                        >
                           <button
                             type="button"
-                            className="request-queue-menu-toggle"
-                            aria-label="More options"
-                            aria-describedby={`request-reference-${item.id}`}
-                            aria-haspopup="menu"
-                            aria-expanded={queueMenuId === item.id}
-                            onClick={() =>
-                              setQueueMenuId((current) =>
-                                current === item.id ? null : item.id,
-                              )
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === "Escape") setQueueMenuId(null);
-                            }}
+                            className={`request-queue-select${selected?.id === item.id ? " selected" : ""}`}
+                            onClick={() => choose(item)}
                           >
-                            ⋮
+                            <span className="rq-line rq-line--head">
+                              <strong id={`request-reference-${item.id}`}>
+                                {item.request_number}
+                              </strong>
+                              <span className="rq-type">
+                                <Tag aria-hidden="true" />
+                                {label(item.request_type)}
+                              </span>
+                            </span>
+                            <span className="rq-status">
+                              <WorkflowStatusBadge value={item.status} />
+                            </span>
+                            <span className="rq-details">
+                              <span className="rq-details-inner">
+                                <span className="rq-route">
+                                  <MapPin aria-hidden="true" />
+                                  <span>
+                                    {item.pickup_name} → {item.destination_name}
+                                  </span>
+                                </span>
+                                <span className="rq-line rq-line--meta">
+                                  <span>
+                                    <User aria-hidden="true" />
+                                    {item.requester_name} ·{" "}
+                                    {label(item.source_system)}
+                                  </span>
+                                  <time>
+                                    <Clock aria-hidden="true" />
+                                    {new Date(
+                                      item.scheduled_pickup_at,
+                                    ).toLocaleString()}
+                                  </time>
+                                </span>
+                              </span>
+                            </span>
                           </button>
-                          {queueMenuId === item.id && (
-                            <div
-                              className="request-queue-menu dropdown-menu show"
-                              role="menu"
+                          <div className="request-queue-actions">
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary request-queue-menu-toggle"
+                              aria-label="More options"
+                              aria-describedby={`request-reference-${item.id}`}
+                              aria-haspopup="menu"
+                              aria-expanded={queueMenuId === item.id}
+                              onClick={() =>
+                                setQueueMenuId((current) =>
+                                  current === item.id ? null : item.id,
+                                )
+                              }
+                              onKeyDown={(event) => {
+                                if (event.key === "Escape")
+                                  setQueueMenuId(null);
+                              }}
                             >
-                              <button
-                                type="button"
-                                className="dropdown-item"
-                                role="menuitem"
-                                onClick={() => viewDetails(item)}
+                              ⋮
+                            </button>
+                            {queueMenuId === item.id && (
+                              <div
+                                className="request-queue-menu dropdown-menu show"
+                                role="menu"
                               >
-                                View details
-                              </button>
-                            </div>
-                          )}
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-secondary dropdown-item"
+                                  role="menuitem"
+                                  onClick={() => viewDetails(item)}
+                                >
+                                  View details
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))
-                  )}
+                      ))
+                    )}
                   </div>
                   {page.count > 0 && (
-                    <nav className="request-pagination" aria-label="Request pages">
+                    <nav
+                      className="request-pagination"
+                      aria-label="Request pages"
+                    >
                       <span>
                         Showing {(pageNumber - 1) * 15 + 1}–
                         {Math.min(pageNumber * 15, page.count)} of {page.count}
@@ -594,7 +703,7 @@ export default function TransportRequestsPage() {
                       <div>
                         <button
                           type="button"
-                          className="btn-filter"
+                          className="btn btn-outline-secondary"
                           disabled={!page.previous}
                           onClick={() =>
                             setPageNumber((current) => Math.max(1, current - 1))
@@ -603,13 +712,15 @@ export default function TransportRequestsPage() {
                           Previous
                         </button>
                         <span>
-                          Page {pageNumber} of {Math.max(1, Math.ceil(page.count / 15))}
+                          {`Page ${pageNumber} of ${Math.max(1, Math.ceil(page.count / 15))}`}
                         </span>
                         <button
                           type="button"
-                          className="btn-filter"
+                          className="btn btn-outline-secondary"
                           disabled={!page.next}
-                          onClick={() => setPageNumber((current) => current + 1)}
+                          onClick={() =>
+                            setPageNumber((current) => current + 1)
+                          }
                         >
                           Next
                         </button>
@@ -627,6 +738,7 @@ export default function TransportRequestsPage() {
                       request={selected}
                       route={selectedRoute?.data}
                       routeState={selectedRoute?.state ?? "idle"}
+                      allowMapLock={true}
                     />
                     {selected && !summaryVisible && (
                       <button
@@ -634,6 +746,7 @@ export default function TransportRequestsPage() {
                         className="selected-summary-restore btn btn-sm"
                         onClick={() => setSummaryVisible(true)}
                       >
+                        <Info aria-hidden="true" />
                         Request info
                       </button>
                     )}
@@ -648,6 +761,9 @@ export default function TransportRequestsPage() {
                           ×
                         </button>
                         <header>
+                          <span className="selected-summary-icon">
+                            <Truck aria-hidden="true" />
+                          </span>
                           <div>
                             <strong>{selected.requester_name}</strong>
                             <small>{selected.request_number}</small>
@@ -656,7 +772,10 @@ export default function TransportRequestsPage() {
                         </header>
                         <dl>
                           <div>
-                            <dt>Schedule</dt>
+                            <dt>
+                              <CalendarClock aria-hidden="true" />
+                              Schedule
+                            </dt>
                             <dd>
                               {new Date(
                                 selected.scheduled_pickup_at,
@@ -665,6 +784,12 @@ export default function TransportRequestsPage() {
                           </div>
                           <div>
                             <dt>
+                              {selected.request_category ===
+                              "DELIVERY_LOGISTICS" ? (
+                                <Package aria-hidden="true" />
+                              ) : (
+                                <Users aria-hidden="true" />
+                              )}
                               {selected.request_category ===
                               "DELIVERY_LOGISTICS"
                                 ? "Load"
@@ -678,20 +803,29 @@ export default function TransportRequestsPage() {
                             </dd>
                           </div>
                           <div>
-                            <dt>Status</dt>
+                            <dt>
+                              <Activity aria-hidden="true" />
+                              Status
+                            </dt>
                             <dd>
                               <WorkflowStatusBadge value={selected.status} />
                             </dd>
                           </div>
                           <div>
-                            <dt>Vehicle</dt>
+                            <dt>
+                              <Car aria-hidden="true" />
+                              Vehicle
+                            </dt>
                             <dd>
                               {selectedAssignedVehicle?.display_name ??
                                 "Unassigned"}
                             </dd>
                           </div>
                           <div>
-                            <dt>Distance / ETA</dt>
+                            <dt>
+                              <Route aria-hidden="true" />
+                              Distance / ETA
+                            </dt>
                             <dd>
                               {selectedRoute?.state === "ready" &&
                               selectedRoute.data
@@ -706,7 +840,10 @@ export default function TransportRequestsPage() {
                             </dd>
                           </div>
                           <div>
-                            <dt>Traffic delay</dt>
+                            <dt>
+                              <Timer aria-hidden="true" />
+                              Traffic delay
+                            </dt>
                             <dd>
                               {selectedRoute?.state === "ready" &&
                               selectedRoute.data ? (
@@ -764,7 +901,8 @@ export default function TransportRequestsPage() {
                           setSuccessMessage(
                             "Request prepared for dispatch and is now available on the Dispatch Board.",
                           );
-                          if (tab === "Dispatch Queue") setDrawerRequestId(null);
+                          if (tab === "Dispatch Queue")
+                            setDrawerRequestId(null);
                         }
                         void load();
                       }}

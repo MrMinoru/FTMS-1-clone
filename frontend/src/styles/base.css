@@ -1,0 +1,62 @@
+/* ==========================================================================
+   Base elements & shared utilities
+   Element defaults and small global helpers shared by every screen.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 113-167 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   GLOBAL SHARED UTILITIES & BASE ELEMENTS
+   ========================================================================== */
+:focus-visible {
+  outline: 2px solid var(--color-maroon);
+  outline-offset: 2px;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16px);
+  justify-content: space-between;
+}
+
+.vehicle-form {
+  display: grid;
+  gap: var(--space-16px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vehicle-form button,
+.vehicle-form [role="alert"] {
+  grid-column: 1/-1;
+}
+
+label {
+  display: grid;
+  gap: var(--space-6px);
+  font-weight: 600;
+}
+
+input,
+select,
+button,
+.button {
+  font: inherit;
+  padding: 0.7rem;
+  border: 1px solid #9fb3c8;
+  border-radius: var(--radius-sm);
+}
+
+button,
+.button,
+.btn {
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+

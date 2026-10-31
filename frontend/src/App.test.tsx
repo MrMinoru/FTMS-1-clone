@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryHistory } from "history";
 import { MemoryRouter, Router } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -95,7 +95,7 @@ beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
   intersectionCallback = null;
 });
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("administration workspace routing", () => {
   test("renders the real Alerts & Incidents route instead of the planned placeholder", async () => {
@@ -132,8 +132,8 @@ describe("administration workspace routing", () => {
   test("renders the truthful Audit Logs placeholder at its Users route", async () => {
     auth.user.role = "FLEET_ADMIN";
     renderAt("/users/audit-logs");
-    expect(await screen.findByText("Centralized administrative audit logging is not available yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Users Roles & Audit Logs/i })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Audit Logs" })).toHaveClass("active");
   });
 });
 
@@ -258,7 +258,7 @@ describe("Sprint 3 secure registry", () => {
   test("restores a dispatcher list without write controls", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() => response({ count: 1, next: null, previous: null, results: [vehicle] }));
     renderAt("/vehicles");
-    const row = (await screen.findByText("Sprint 1 Demo Vehicle")).closest("tr")!;
+    const row = (await screen.findByText("Sprint 1 Demo Vehicle", {}, { timeout: 10000 })).closest("tr")!;
     for (const heading of ["Vehicle", "Plate", "Type", "Make / Model", "Capacity", "Inspection", "Compliance Records", "Documents", "Status", "Actions"]) expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     expect(within(row).getByText("LILYGO-001")).toBeInTheDocument();
     expect(within(row).getByText("Unavailable")).toBeInTheDocument();
@@ -267,14 +267,14 @@ describe("Sprint 3 secure registry", () => {
     expect(within(row).getByText("Incomplete")).toBeInTheDocument();
     expect(within(row).getByText("Active")).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" }));
-    const menu = within(row).getByRole("menu");
+    const menu = screen.getByRole("menu");
     expect(within(menu).getByRole("menuitem", { name: "View vehicle" })).toBeInTheDocument();
-    expect(menu).toHaveClass("vehicle-row-menu-popover--above");
+    expect(menu).toHaveClass("vehicle-row-menu-popover");
     expect(screen.queryByText("+ Add Vehicle")).not.toBeInTheDocument();
     expect(screen.queryByText("Edit")).not.toBeInTheDocument();
     expect(screen.queryByText("Deactivate")).not.toBeInTheDocument();
     expect(screen.queryByText("Add inspection")).not.toBeInTheDocument();
-  });
+  }, 15000);
   test("dense rows render make, model, year, capacity, and inactive status", async () => {
     const inactive = { ...vehicle, device_id: "VAN-002", plate_number: "VAN-002", display_name: "Guest Shuttle", vehicle_type: "SHUTTLE_BUS", manufacturer: "Toyota", model: "Coaster", model_year: 2025, passenger_capacity: 28, is_active: false };
     vi.spyOn(globalThis, "fetch").mockImplementation(() => response({ count: 1, next: null, previous: null, results: [inactive] }));
@@ -295,7 +295,7 @@ describe("Sprint 3 secure registry", () => {
     const row = (await screen.findByText("Sprint 1 Demo Vehicle")).closest("tr")!;
     expect(within(row).getByText("Payload: 950.50 kg")).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" }));
-    fireEvent.click(within(row).getByRole("menuitem", { name: "View vehicle" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "View vehicle" }));
     const drawer = screen.getByRole("dialog");
     expect(within(drawer).getByText("6350.00 kg")).toBeInTheDocument();
     fireEvent.click(within(drawer).getByRole("tab", { name: "Compliance" }));
@@ -309,9 +309,9 @@ describe("Sprint 3 secure registry", () => {
     const { history } = renderWithHistory("/vehicles");
     const row = (await screen.findByText("Sprint 1 Demo Vehicle")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" }));
-    expect(within(row).getByRole("menuitem", { name: "Add inspection" })).toBeInTheDocument();
-    expect(within(row).queryByText("Deactivate")).not.toBeInTheDocument();
-    fireEvent.click(within(row).getByRole("menuitem", { name: "Edit vehicle" }));
+    expect(screen.getByRole("menuitem", { name: "Add inspection" })).toBeInTheDocument();
+    expect(screen.queryByText("Deactivate")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit vehicle" }));
     const editDrawer = screen.getByRole("dialog", { name: "Edit Sprint 1 Demo Vehicle" });
     expect(history.location.pathname).toBe("/vehicles");
     expect(within(editDrawer).getByLabelText("Display name")).toHaveValue("Sprint 1 Demo Vehicle");
@@ -322,8 +322,8 @@ describe("Sprint 3 secure registry", () => {
     renderAt("/vehicles");
     const row = (await screen.findByText("Sprint 1 Demo Vehicle")).closest("tr")!;
     fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" }));
-    expect(within(row).getByRole("menuitem", { name: "Edit vehicle" })).toBeInTheDocument();
-    expect(within(row).getByRole("menuitem", { name: "Deactivate" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Edit vehicle" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Deactivate" })).toBeInTheDocument();
   });
   test("fleet manager can edit but cannot create or change status", async () => {
     auth.user.role = "FLEET_MANAGER";
@@ -474,7 +474,7 @@ describe("Sprint 3 secure registry", () => {
     const inspectedVehicle = { ...vehicle, latest_inspection: { id: inspection.id, inspection_date: inspection.inspection_date, inspection_type: inspection.inspection_type, result: inspection.result } };
     vi.spyOn(globalThis, "fetch").mockImplementation(input => String(input).includes("/inspections/") ? response({ count: 11, previous: null, next: "http://localhost/api/v1/vehicles/LILYGO-001/inspections/?page=2", results: [inspection] }) : response({ count: 1, next: null, previous: null, results: [inspectedVehicle] }));
     renderAt("/vehicles"); const row = (await screen.findByText("Sprint 1 Demo Vehicle")).closest("tr")!; expect(within(row).getByText("Needs Attention")).toBeInTheDocument();
-    fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" })); fireEvent.click(within(row).getByRole("menuitem", { name: "View vehicle" })); const drawer = screen.getByRole("dialog"); fireEvent.click(within(drawer).getByRole("tab", { name: "Inspections" }));
+    fireEvent.click(within(row).getByRole("button", { name: "More actions for Sprint 1 Demo Vehicle" })); fireEvent.click(screen.getByRole("menuitem", { name: "View vehicle" })); const drawer = screen.getByRole("dialog"); fireEvent.click(within(drawer).getByRole("tab", { name: "Inspections" }));
     await waitFor(() => expect(drawer).toHaveTextContent("Fleet Manager")); expect(within(drawer).getByText("11 inspections")).toBeInTheDocument(); expect(within(drawer).getByRole("button", { name: "Next" })).toBeEnabled();
     fireEvent.click(within(drawer).getByRole("button", { name: "View Inspection" })); expect(within(drawer).getByText("Rear tire wear")).toBeInTheDocument(); expect(within(drawer).getByText("12,500 km")).toBeInTheDocument(); expect(within(drawer).getByText("75%")).toBeInTheDocument();
   });

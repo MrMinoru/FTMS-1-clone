@@ -1,147 +1,82 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link } from "react-router-dom";
 import {
-  ChevronLeft,
-  Download,
+  Activity,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Cpu,
   ExternalLink,
-  Printer,
+  Eye,
+  Globe,
+  Hash,
+  Info,
+  Layers,
+  MapPin,
+  Radio,
   RefreshCw,
-  X,
+  Satellite,
+  Settings2,
+  SlidersHorizontal,
+  Tag,
+  Truck,
+  User,
 } from "lucide-react";
 import LoadingIndicator from "../../components/common/LoadingIndicator";
 import {
   downloadDeviceTelemetryCsv,
+  downloadDeviceTelemetryXlsx,
+  downloadDeviceTelemetryPdf,
   fetchDeviceTelemetryReport,
   type BindingHistoryRow,
   type DeviceSummaryRow,
   type DeviceTelemetryFilters,
   type DeviceTelemetryReport,
-  type ReportBreakdown,
 } from "./api";
-import "./reports.css";
+import {
+  formatDateTime,
+  formatDisplayDate,
+  getManilaDate,
+  ReportDateRangeFilter,
+  ReportDrawerShell,
+  ReportHeaderBanner,
+  ReportPaginationFooter,
+  ReportPrintSheet,
+  ReportRowsSelect,
+  ReportSearchInput,
+  ReportSelectDropdown,
+  ReportUnifiedBreakdownCard,
+} from "./ReportCommon";
 
-function manilaDate(offset = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(Date.now() + offset * 86400000));
-  const get = (type: string) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
 const initial = (): DeviceTelemetryFilters => ({
-  date_from: manilaDate(-29),
-  date_to: manilaDate(),
+  date_from: getManilaDate(-29),
+  date_to: getManilaDate(),
   device_page: 1,
   binding_page: 1,
   page_size: 15,
 });
-const displayDate = (value?: string | null) =>
-  value
-    ? new Date(value).toLocaleString("en-PH", {
-        timeZone: "Asia/Manila",
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    : "—";
-function Select({
-  label,
-  selected,
-  choices,
-  change,
+
+function Field({
+  name,
+  text,
+  icon: Icon,
 }: {
-  label: string;
-  selected?: string;
-  choices?: { value: string | number; label: string }[];
-  change: (value: string) => void;
+  name: string;
+  text: string;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
 }) {
-  return (
-    <label>
-      {label}
-      <select
-        value={selected ?? ""}
-        onChange={(event) => change(event.target.value)}
-      >
-        <option value="">All</option>
-        {choices?.map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-function Breakdown({
-  title,
-  rows,
-}: {
-  title: string;
-  rows: ReportBreakdown[];
-}) {
-  const total = Math.max(
-    1,
-    rows.reduce((sum, row) => sum + row.count, 0),
-  );
-  return (
-    <article>
-      <h2>{title}</h2>
-      <div className="breakdown-list">
-        {rows.map((row) => (
-          <div key={row.value}>
-            <span>{row.label}</span>
-            <strong>{row.count}</strong>
-            <i>
-              <b style={{ width: `${(row.count / total) * 100}%` }} />
-            </i>
-          </div>
-        ))}
-      </div>
-    </article>
-  );
-}
-function Field({ name, text }: { name: string; text: string }) {
   return (
     <div>
-      <dt>{name}</dt>
+      <dt>
+        {Icon && <Icon size={13} aria-hidden="true" />}
+        <span>{name}</span>
+      </dt>
       <dd>{text}</dd>
     </div>
   );
 }
-function DrawerShell({
-  label,
-  title,
-  close,
-  children,
-}: {
-  label: string;
-  title: string;
-  close: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="report-drawer-backdrop" onMouseDown={close}>
-      <aside
-        className="report-drawer"
-        aria-label={label}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <header>
-          <div>
-            <small>Read-only report detail</small>
-            <h2>{title}</h2>
-          </div>
-          <button aria-label="Close details" onClick={close}>
-            <X />
-          </button>
-        </header>
-        <div className="report-drawer-body">{children}</div>
-      </aside>
-    </div>
-  );
-}
+
 function DeviceDrawer({
   item,
   close,
@@ -152,47 +87,72 @@ function DeviceDrawer({
   const binding = item.current_binding;
   const telemetry = item.latest_telemetry;
   return (
-    <DrawerShell label="Device details" title={item.device_id} close={close}>
-      <section>
-        <h3>Device</h3>
+    <ReportDrawerShell
+      icon={Cpu}
+      label="Device details"
+      title={item.device_id}
+      subtitle="Telematics hardware status & last ping"
+      badge={item.registration_status_label}
+      close={close}
+    >
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Cpu size={15} />
+          </span>
+          <h3>Device</h3>
+        </div>
         <dl>
-          <Field name="Device ID" text={item.device_id} />
-          <Field name="Registry status" text={item.registration_status_label} />
-          <Field name="Registered at" text={displayDate(item.registered_at)} />
-          <Field name="Historical bindings" text={String(item.binding_count)} />
+          <Field name="Device ID" text={item.device_id} icon={Hash} />
+          <Field name="Registry status" text={item.registration_status_label} icon={SlidersHorizontal} />
+          <Field name="Registered at" text={formatDisplayDate(item.registered_at)} icon={Calendar} />
+          <Field name="Historical bindings" text={String(item.binding_count)} icon={Layers} />
         </dl>
-        <Link className="report-drawer-link" to="/devices">
-          <ExternalLink /> View Device
+        <Link className="report-drawer-link" to="/devices" style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <ExternalLink size={14} /> <span>View Device</span>
         </Link>
       </section>
-      <section>
-        <h3>Current binding</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Truck size={15} />
+          </span>
+          <h3>Current binding</h3>
+        </div>
         {binding ? (
           <dl>
-            <Field name="Vehicle" text={binding.vehicle.name} />
-            <Field name="Identifier" text={binding.vehicle.identifier} />
-            <Field name="Paired at" text={displayDate(binding.paired_at)} />
-            <Field name="Paired by" text={binding.paired_by ?? "—"} />
+            <Field name="Vehicle" text={binding.vehicle.name} icon={Truck} />
+            <Field name="Identifier" text={binding.vehicle.identifier} icon={Hash} />
+            <Field name="Paired at" text={formatDisplayDate(binding.paired_at)} icon={Calendar} />
+            <Field name="Paired by" text={binding.paired_by ?? "—"} icon={User} />
           </dl>
         ) : (
-          <p>Unpaired</p>
+          <p className="report-empty-notice">Unpaired</p>
         )}
       </section>
-      <section>
-        <h3>Latest telemetry</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Radio size={15} />
+          </span>
+          <h3>Latest telemetry</h3>
+        </div>
         {telemetry ? (
           <dl>
             <Field
               name="Recorded at"
-              text={displayDate(telemetry.recorded_at)}
+              text={formatDisplayDate(telemetry.recorded_at)}
+              icon={Clock}
             />
             <Field
               name="Received at"
-              text={displayDate(telemetry.received_at)}
+              text={formatDisplayDate(telemetry.received_at)}
+              icon={Calendar}
             />
             <Field
               name="Position source"
               text={telemetry.position_source_label}
+              icon={Satellite}
             />
             <Field
               name="Position accuracy"
@@ -201,28 +161,36 @@ function DeviceDrawer({
                   ? `${telemetry.position_accuracy_m} m`
                   : "—"
               }
+              icon={Info}
             />
             <Field
               name="OBD source"
               text={telemetry.obd_source_label ?? "No OBD Data"}
+              icon={Activity}
             />
           </dl>
         ) : (
-          <p>No telemetry received</p>
+          <p className="report-empty-notice">No telemetry received</p>
         )}
       </section>
       {telemetry && (
-        <section>
-          <h3>Latest location</h3>
+        <section className="report-drawer-card">
+          <div className="report-drawer-card-head">
+            <span className="report-card-icon" aria-hidden="true">
+              <MapPin size={15} />
+            </span>
+            <h3>Latest location</h3>
+          </div>
           <dl>
-            <Field name="Latitude" text={String(telemetry.latitude)} />
-            <Field name="Longitude" text={String(telemetry.longitude)} />
+            <Field name="Latitude" text={String(telemetry.latitude)} icon={MapPin} />
+            <Field name="Longitude" text={String(telemetry.longitude)} icon={MapPin} />
           </dl>
         </section>
       )}
-    </DrawerShell>
+    </ReportDrawerShell>
   );
 }
+
 function BindingDrawer({
   item,
   close,
@@ -231,44 +199,68 @@ function BindingDrawer({
   close: () => void;
 }) {
   return (
-    <DrawerShell
+    <ReportDrawerShell
+      icon={Layers}
       label="Binding details"
       title={item.device.device_id}
+      subtitle="Hardware assignment tracking"
+      badge={item.binding_state_label}
       close={close}
     >
-      <section>
-        <h3>Device</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Cpu size={15} />
+          </span>
+          <h3>Device</h3>
+        </div>
         <dl>
-          <Field name="Device ID" text={item.device.device_id} />
+          <Field name="Device ID" text={item.device.device_id} icon={Hash} />
           <Field
             name="Registry status"
             text={item.device.registration_status_label}
+            icon={SlidersHorizontal}
           />
         </dl>
       </section>
-      <section>
-        <h3>Vehicle</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Truck size={15} />
+          </span>
+          <h3>Vehicle</h3>
+        </div>
         <dl>
-          <Field name="Vehicle" text={item.vehicle.name} />
-          <Field name="Identifier" text={item.vehicle.identifier} />
+          <Field name="Vehicle" text={item.vehicle.name} icon={Truck} />
+          <Field name="Identifier" text={item.vehicle.identifier} icon={Hash} />
         </dl>
       </section>
-      <section>
-        <h3>Binding</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <Layers size={15} />
+          </span>
+          <h3>Binding</h3>
+        </div>
         <dl>
-          <Field name="Bound at" text={displayDate(item.paired_at)} />
-          <Field name="Unbound at" text={displayDate(item.unpaired_at)} />
-          <Field name="State" text={item.binding_state_label} />
+          <Field name="Bound at" text={formatDisplayDate(item.paired_at)} icon={Calendar} />
+          <Field name="Unbound at" text={formatDisplayDate(item.unpaired_at)} icon={Calendar} />
+          <Field name="State" text={item.binding_state_label} icon={Activity} />
         </dl>
       </section>
-      <section>
-        <h3>Actors</h3>
+      <section className="report-drawer-card">
+        <div className="report-drawer-card-head">
+          <span className="report-card-icon" aria-hidden="true">
+            <User size={15} />
+          </span>
+          <h3>Actors</h3>
+        </div>
         <dl>
-          <Field name="Paired by" text={item.paired_by ?? "—"} />
-          <Field name="Unpaired by" text={item.unpaired_by ?? "—"} />
+          <Field name="Paired by" text={item.paired_by ?? "—"} icon={User} />
+          <Field name="Unpaired by" text={item.unpaired_by ?? "—"} icon={User} />
         </dl>
       </section>
-    </DrawerShell>
+    </ReportDrawerShell>
   );
 }
 
@@ -284,6 +276,7 @@ export default function DeviceTelemetryReportPage() {
     useState<BindingHistoryRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
     fetchDeviceTelemetryReport(filters)
@@ -300,6 +293,7 @@ export default function DeviceTelemetryReportPage() {
       active = false;
     };
   }, [filters]);
+
   const setFilter = (
     key: keyof DeviceTelemetryFilters,
     next: string | number | undefined,
@@ -316,183 +310,282 @@ export default function DeviceTelemetryReportPage() {
         : 1,
     }));
   };
+
   const setRange = (next: string) => {
     setPreset(next);
     if (next !== "custom") {
       setLoading(true);
       setFilters((old) => ({
         ...old,
-        date_from: manilaDate(-(Number(next) - 1)),
-        date_to: manilaDate(),
+        date_from: getManilaDate(-(Number(next) - 1)),
+        date_to: getManilaDate(),
         device_page: 1,
         binding_page: 1,
       }));
     }
   };
+
   const page = tab === "devices" ? report?.devices : report?.bindings;
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
+  const [printRecords, setPrintRecords] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    setPrintRecords(null);
+  }, [tab]);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      if (page && !printRecords) {
+        setPrintRecords(page.results);
+      }
+    };
+    const handleAfterPrint = () => {
+      setPrintRecords(null);
+    };
+    window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [page, printRecords]);
+
+  const handlePrint = async () => {
+    if (!page) return;
+    if (page.count <= page.results.length) {
+      flushSync(() => {
+        setPrintRecords(page.results);
+      });
+      setTimeout(() => window.print(), 100);
+      return;
+    }
+
+    setIsPreparingPrint(true);
+    try {
+      const totalPages = Math.ceil(page.count / 100);
+      const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
+      const pageKey = tab === "devices" ? "device_page" : "binding_page";
+      const responses = await Promise.all(
+        pages.map((p) =>
+          fetchDeviceTelemetryReport({
+            ...filters,
+            [pageKey]: p,
+            page_size: 100,
+          })
+        )
+      );
+      const allResults = tab === "devices" ? responses.flatMap((r) => r.devices.results) : responses.flatMap((r) => r.bindings.results);
+      flushSync(() => {
+        setPrintRecords(allResults);
+      });
+      setTimeout(() => window.print(), 150);
+    } catch (err) {
+      console.error("Failed to load all records for printing:", err);
+      flushSync(() => {
+        setPrintRecords(page.results);
+      });
+      setTimeout(() => window.print(), 100);
+    } finally {
+      setIsPreparingPrint(false);
+    }
+  };
+
   return (
     <main className="reports-page transport-report">
-      <header className="reports-heading report-title-row">
-        <div>
-          <p>
-            <Link to="/reports">
-              <ChevronLeft /> Reports
-            </Link>{" "}
-            / Device & Telemetry Availability
-          </p>
-          <h1>Device & Telemetry Availability</h1>
-        </div>
-        <div className="report-actions">
-          <button onClick={() => downloadDeviceTelemetryCsv(tab, filters)}>
-            <Download /> Export{" "}
-            {tab === "devices" ? "Device Summary" : "Binding History"} CSV
-          </button>
-          <button onClick={() => window.print()}>
-            <Printer /> Print
-          </button>
-        </div>
-      </header>
-      <section className="report-filters" aria-label="Report filters">
-        <label>
-          Date range
-          <select
-            value={preset}
-            onChange={(event) => setRange(event.target.value)}
-          >
-            <option value="1">Today</option>
-            <option value="7">Last 7 Days</option>
-            <option value="30">Last 30 Days</option>
-            <option value="custom">Custom</option>
-          </select>
-        </label>
-        {preset === "custom" && (
-          <>
-            <label>
-              From
-              <input
-                type="date"
-                value={filters.date_from}
-                onChange={(event) => setFilter("date_from", event.target.value)}
-              />
-            </label>
-            <label>
-              To
-              <input
-                type="date"
-                value={filters.date_to}
-                onChange={(event) => setFilter("date_to", event.target.value)}
-              />
-            </label>
-          </>
-        )}
-        {tab === "devices" ? (
-          <>
-            <label>
-              Search
-              <input
-                aria-label="Device search"
+      <div className="transport-sticky-header">
+        <ReportHeaderBanner
+          breadcrumbLabel="Device & Telemetry Availability"
+          title="Device & Telemetry Availability"
+          subtitle="Truthful telemetry signal availability, device pairing history, and hardware provenance"
+          icon={Radio}
+          exportCsvLabel={`Export ${tab === "devices" ? "Device Summary" : "Binding History"} CSV`}
+          onExportCsv={() => downloadDeviceTelemetryCsv(tab, filters)}
+          onExportXlsx={() => downloadDeviceTelemetryXlsx(tab, filters)}
+          onExportPdf={() => downloadDeviceTelemetryPdf(tab, filters)}
+          onPrint={handlePrint}
+        />
+
+        <section className="report-filters" aria-label="Report filters">
+          <ReportDateRangeFilter
+            preset={preset}
+            onPresetChange={setRange}
+            dateFrom={filters.date_from}
+            dateTo={filters.date_to}
+            onDateFromChange={(val) => setFilter("date_from", val)}
+            onDateToChange={(val) => setFilter("date_to", val)}
+          />
+
+          {tab === "devices" ? (
+            <>
+              <ReportSearchInput
+                ariaLabel="Device search"
                 placeholder="Device or current vehicle"
                 value={filters.device_search ?? ""}
-                onChange={(event) =>
-                  setFilter("device_search", event.target.value)
-                }
+                onChange={(val) => setFilter("device_search", val)}
               />
-            </label>
-            <Select
-              label="Registry state"
-              selected={filters.registry_status}
-              choices={report?.choices.registry_statuses}
-              change={(next) => setFilter("registry_status", next)}
-            />
-            <Select
-              label="Binding state"
-              selected={filters.binding_state}
-              choices={[
-                { value: "PAIRED", label: "Paired" },
-                { value: "UNPAIRED", label: "Unpaired" },
-              ]}
-              change={(next) => setFilter("binding_state", next)}
-            />
-            <Select
-              label="Telemetry state"
-              selected={filters.telemetry_state}
-              choices={[
-                { value: "RECEIVED", label: "Telemetry Received" },
-                { value: "NO_TELEMETRY", label: "No Telemetry" },
-              ]}
-              change={(next) => setFilter("telemetry_state", next)}
-            />
-            <Select
-              label="Position source"
-              selected={filters.position_source}
-              choices={report?.choices.position_sources}
-              change={(next) => setFilter("position_source", next)}
-            />
-            <Select
-              label="OBD source"
-              selected={filters.obd_source}
-              choices={report?.choices.obd_sources}
-              change={(next) => setFilter("obd_source", next)}
-            />
-            <Select
-              label="Vehicle"
-              selected={filters.vehicle}
-              choices={report?.choices.vehicles}
-              change={(next) => setFilter("vehicle", next)}
-            />
-          </>
-        ) : (
-          <>
-            <label>
-              Search
-              <input
-                aria-label="Binding search"
+              <ReportSelectDropdown
+                label="Registry state"
+                icon={Cpu}
+                value={filters.registry_status}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.registry_statuses || []),
+                ]}
+                onChange={(next) => setFilter("registry_status", next)}
+              />
+              <ReportSelectDropdown
+                label="Binding state"
+                icon={Layers}
+                value={filters.binding_state}
+                options={[
+                  { value: "", label: "All" },
+                  { value: "PAIRED", label: "Paired" },
+                  { value: "UNPAIRED", label: "Unpaired" },
+                ]}
+                onChange={(next) => setFilter("binding_state", next)}
+              />
+              <ReportSelectDropdown
+                label="Telemetry state"
+                icon={Radio}
+                value={filters.telemetry_state}
+                options={[
+                  { value: "", label: "All" },
+                  { value: "RECEIVED", label: "Telemetry Received" },
+                  { value: "NO_TELEMETRY", label: "No Telemetry" },
+                ]}
+                onChange={(next) => setFilter("telemetry_state", next)}
+              />
+              <ReportSelectDropdown
+                label="Position source"
+                icon={Satellite}
+                value={filters.position_source}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.position_sources || []),
+                ]}
+                onChange={(next) => setFilter("position_source", next)}
+              />
+              <ReportSelectDropdown
+                label="OBD source"
+                icon={Activity}
+                value={filters.obd_source}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.obd_sources || []),
+                ]}
+                onChange={(next) => setFilter("obd_source", next)}
+              />
+              <ReportSelectDropdown
+                label="Vehicle"
+                icon={Truck}
+                value={filters.vehicle}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.vehicles || []),
+                ]}
+                onChange={(next) => setFilter("vehicle", next)}
+              />
+            </>
+          ) : (
+            <>
+              <ReportSearchInput
+                ariaLabel="Binding search"
                 placeholder="Device or vehicle"
                 value={filters.binding_search ?? ""}
-                onChange={(event) =>
-                  setFilter("binding_search", event.target.value)
-                }
+                onChange={(val) => setFilter("binding_search", val)}
               />
-            </label>
-            <Select
-              label="Device"
-              selected={filters.binding_device}
-              choices={report?.choices.devices}
-              change={(next) => setFilter("binding_device", next)}
-            />
-            <Select
-              label="Vehicle"
-              selected={filters.binding_vehicle}
-              choices={report?.choices.vehicles}
-              change={(next) => setFilter("binding_vehicle", next)}
-            />
-            <Select
-              label="Binding state"
-              selected={filters.binding_history_state}
-              choices={[
-                { value: "ACTIVE", label: "Active" },
-                { value: "HISTORICAL", label: "Historical" },
-              ]}
-              change={(next) => setFilter("binding_history_state", next)}
-            />
+              <ReportSelectDropdown
+                label="Device"
+                icon={Cpu}
+                value={filters.binding_device}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.devices || []),
+                ]}
+                onChange={(next) => setFilter("binding_device", next)}
+              />
+              <ReportSelectDropdown
+                label="Vehicle"
+                icon={Truck}
+                value={filters.binding_vehicle}
+                options={[
+                  { value: "", label: "All" },
+                  ...(report?.choices.vehicles || []),
+                ]}
+                onChange={(next) => setFilter("binding_vehicle", next)}
+              />
+              <ReportSelectDropdown
+                label="Binding state"
+                icon={Layers}
+                value={filters.binding_history_state}
+                options={[
+                  { value: "", label: "All" },
+                  { value: "ACTIVE", label: "Active" },
+                  { value: "HISTORICAL", label: "Historical" },
+                ]}
+                onChange={(next) => setFilter("binding_history_state", next)}
+              />
+            </>
+          )}
+
+          <button
+            className="report-reset-btn report-reset"
+            type="button"
+            title="Reset all filters"
+            onClick={() => {
+              setPreset("30");
+              setLoading(true);
+              setFilters(initial());
+            }}
+          >
+            <RefreshCw size={14} aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        </section>
+
+        {!loading && report && (
+          <>
+            <section className="report-metadata">
+              <span className="report-meta-chip">
+                <Clock size={13} className="meta-icon" /> Generated{" "}
+                {formatDisplayDate(report.meta.generated_at)} by {report.meta.generated_by}
+              </span>
+              <span className="report-meta-chip">
+                <Globe size={13} className="meta-icon" /> Timezone: Asia/Manila
+              </span>
+              <span className="report-meta-chip">
+                <Info size={13} className="meta-icon" /> Period telemetry basis: recorded at · binding basis: paired at
+              </span>
+              <span className="report-meta-chip">
+                <SlidersHorizontal size={13} className="meta-icon" /> Current state is not date-filtered
+              </span>
+            </section>
+
+            <section className="report-kpis" aria-label="Report summary">
+              {[
+                ["Registered Devices", report.summary.registered_devices],
+                ["Paired Devices", report.summary.paired_devices],
+                ["Unpaired Devices", report.summary.unpaired_devices],
+                ["Retired Devices", report.summary.retired_devices],
+                ["No Telemetry", report.summary.no_telemetry],
+              ].map(([label, count]) => (
+                <article key={label}>
+                  <strong>{count}</strong>
+                  <span>{label}</span>
+                </article>
+              ))}
+            </section>
           </>
         )}
-        <button
-          className="report-reset"
-          onClick={() => {
-            setPreset("30");
-            setLoading(true);
-            setFilters(initial());
-          }}
-        >
-          <RefreshCw /> Reset
-        </button>
-      </section>
-      {loading && <LoadingIndicator variant="card" message="Loading report…" />}
+      </div>
+
+      {loading && !report && <LoadingIndicator variant="card" message="Loading report…" />}
+
       {!loading && error && (
-        <section className="report-state">
+        <section className="report-state card">
           <p>{error}</p>
           <button
+            className="btn btn-outline-secondary"
             onClick={() => {
               setLoading(true);
               setError("");
@@ -503,70 +596,67 @@ export default function DeviceTelemetryReportPage() {
           </button>
         </section>
       )}
-      {!loading && report && (
-        <>
-          <section className="report-metadata">
-            <span>
-              Generated {displayDate(report.meta.generated_at)} by{" "}
-              {report.meta.generated_by}
-            </span>
-            <span>Timezone: Asia/Manila</span>
-            <span>
-              Period telemetry basis: recorded at · binding basis: paired at
-            </span>
-            <span>Current state is not date-filtered</span>
-          </section>
-          <section className="report-kpis" aria-label="Report summary">
-            {[
-              [
-                "Registered Devices · Current",
-                report.summary.registered_devices,
-              ],
-              ["Paired Devices · Current", report.summary.paired_devices],
-              ["Unpaired Devices · Current", report.summary.unpaired_devices],
-              ["Retired Devices · Current", report.summary.retired_devices],
-              ["No Telemetry · Registered", report.summary.no_telemetry],
-            ].map(([label, count]) => (
-              <article key={label}>
-                <strong>{count}</strong>
-                <span>{label}</span>
-              </article>
-            ))}
-          </section>
-          <section className="report-device-visuals">
-            <Breakdown
-              title="Telemetry Availability"
-              rows={report.breakdowns.availability}
-            />
-            <Breakdown
-              title="Current Device Binding"
-              rows={report.breakdowns.binding_state}
-            />
-            <Breakdown
-              title="Latest Position Source"
-              rows={report.breakdowns.position_sources}
-            />
-            <Breakdown
-              title="Latest OBD Source"
-              rows={report.breakdowns.obd_sources}
-            />
-          </section>
-          <section className="report-table-card">
-            <div className="report-detail-tabs">
-              <button
-                className={tab === "devices" ? "active" : ""}
-                onClick={() => setTab("devices")}
-              >
-                Devices
-              </button>
-              <button
-                className={tab === "bindings" ? "active" : ""}
-                onClick={() => setTab("bindings")}
-              >
-                Binding History
-              </button>
+
+      {report && (
+        <div className="report-scrollable-body">
+          <ReportUnifiedBreakdownCard
+            title="Telemetry Availability & Binding Breakdown"
+            subtitle="Distribution by telemetry state, current binding, position source, and OBD source"
+            sections={[
+              {
+                title: "Telemetry Availability",
+                rows: report.breakdowns.availability,
+              },
+              {
+                title: "Current Device Binding",
+                rows: report.breakdowns.binding_state,
+              },
+              {
+                title: "Latest Position Source",
+                rows: report.breakdowns.position_sources,
+              },
+              {
+                title: "Latest OBD Source",
+                rows: report.breakdowns.obd_sources,
+              },
+            ]}
+          />
+
+          <section className="report-table-card card">
+            <div className="report-table-heading">
+              <div className="report-table-heading-left">
+                <div className="nav nav-tabs report-detail-tabs">
+                  <button
+                    type="button"
+                    className={`nav-link${tab === "devices" ? " active" : ""}`}
+                    onClick={() => setTab("devices")}
+                  >
+                    <Cpu size={14} className="tab-ic" aria-hidden="true" />
+                    <span>Devices</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nav-link${tab === "bindings" ? " active" : ""}`}
+                    onClick={() => setTab("bindings")}
+                  >
+                    <Layers size={14} className="tab-ic" aria-hidden="true" />
+                    <span>Binding History</span>
+                  </button>
+                </div>
+                <span className="report-table-count-badge">
+                  {page?.count ?? 0} matching {tab === "devices" ? "devices" : "bindings"}
+                </span>
+              </div>
+
+              {page && (
+                <ReportRowsSelect
+                  value={page.page_size}
+                  onChange={(size) => setFilter("page_size", size)}
+                />
+              )}
             </div>
-            <div className="report-table-scroll">
+
+            <div className="report-table-scroll table-responsive">
               {tab === "devices" ? (
                 <DeviceTable
                   rows={report.devices.results}
@@ -579,65 +669,34 @@ export default function DeviceTelemetryReportPage() {
                 />
               )}
               {page && !page.results.length && (
-                <p className="empty-report">
-                  No {tab === "devices" ? "devices" : "binding history"} match
-                  the current filters.
-                </p>
+                <div className="report-empty-state">
+                  <p className="empty-report">
+                    No {tab === "devices" ? "devices" : "binding history"} match
+                    the current filters.
+                  </p>
+                </div>
               )}
             </div>
-            {page && (
-              <footer>
-                <span>
-                  Showing{" "}
-                  {page.count ? (page.page - 1) * page.page_size + 1 : 0}–
-                  {Math.min(page.page * page.page_size, page.count)} of{" "}
-                  {page.count}
-                </span>
-                <label>
-                  Rows
-                  <select
-                    value={page.page_size}
-                    onChange={(event) =>
-                      setFilter("page_size", Number(event.target.value))
-                    }
-                  >
-                    {[15, 25, 50].map((size) => (
-                      <option key={size}>{size}</option>
-                    ))}
-                  </select>
-                </label>
-                <div>
-                  <button
-                    disabled={page.page <= 1}
-                    onClick={() =>
-                      setFilter(
-                        tab === "devices" ? "device_page" : "binding_page",
-                        page.page - 1,
-                      )
-                    }
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {page.page} of {page.total_pages || 1}
-                  </span>
-                  <button
-                    disabled={page.page >= page.total_pages}
-                    onClick={() =>
-                      setFilter(
-                        tab === "devices" ? "device_page" : "binding_page",
-                        page.page + 1,
-                      )
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              </footer>
+
+            {page && page.count > 0 && (
+              <ReportPaginationFooter
+                page={page.page}
+                totalPages={page.total_pages || 1}
+                pageSize={page.page_size}
+                totalCount={page.count}
+                onPageChange={(p) =>
+                  setFilter(
+                    tab === "devices" ? "device_page" : "binding_page",
+                    p,
+                  )
+                }
+                onPageSizeChange={(sz) => setFilter("page_size", sz)}
+              />
             )}
           </section>
-        </>
+        </div>
       )}
+
       {selectedDevice && (
         <DeviceDrawer
           item={selectedDevice}
@@ -650,9 +709,183 @@ export default function DeviceTelemetryReportPage() {
           close={() => setSelectedBinding(null)}
         />
       )}
+
+      {report && page && printRecords && (
+        <ReportPrintSheet
+          title={`Device & Telemetry Availability — ${
+            tab === "devices" ? "Device Summary" : "Binding History"
+          }`}
+          periodStr={`${filters.date_from || "Start"} to ${filters.date_to || "Present"}`}
+          dateBasis={tab === "devices" ? "Telemetry recorded at" : "Binding paired at"}
+          timezone="Asia/Manila"
+          generatedAt={formatDisplayDate(report.meta.generated_at)}
+          generatedBy={report.meta.generated_by}
+          filterSummary={
+            tab === "devices"
+              ? [
+                  filters.registry_status ? `Registry: ${filters.registry_status}` : null,
+                  filters.binding_state ? `Binding: ${filters.binding_state}` : null,
+                  filters.telemetry_state ? `Telemetry: ${filters.telemetry_state}` : null,
+                  filters.position_source ? `Pos: ${filters.position_source}` : null,
+                  filters.obd_source ? `OBD: ${filters.obd_source}` : null,
+                  filters.vehicle ? `Vehicle: ${filters.vehicle}` : null,
+                  filters.device_search ? `Search: ${filters.device_search}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ") || "None"
+              : [
+                  filters.binding_device ? `Device: ${filters.binding_device}` : null,
+                  filters.binding_vehicle ? `Vehicle: ${filters.binding_vehicle}` : null,
+                  filters.binding_history_state ? `State: ${filters.binding_history_state}` : null,
+                  filters.binding_search ? `Search: ${filters.binding_search}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ") || "None"
+          }
+          kpis={[
+            { label: "Registered Devices", value: report.summary.registered_devices },
+            { label: "Paired Devices", value: report.summary.paired_devices },
+            { label: "Unpaired Devices", value: report.summary.unpaired_devices },
+            { label: "Retired Devices", value: report.summary.retired_devices },
+            { label: "No Telemetry", value: report.summary.no_telemetry },
+          ]}
+          breakdowns={[
+            {
+              title: "Telemetry Signal Availability",
+              rows: report.breakdowns.availability.map((b) => ({
+                label: b.label,
+                count: b.count,
+                share:
+                  report.summary.registered_devices > 0
+                    ? Math.round((b.count / report.summary.registered_devices) * 100)
+                    : 0,
+              })),
+            },
+            {
+              title: "Device Binding States",
+              rows: report.breakdowns.binding_state.map((b) => ({
+                label: b.label,
+                count: b.count,
+                share:
+                  report.summary.registered_devices > 0
+                    ? Math.round((b.count / report.summary.registered_devices) * 100)
+                    : 0,
+              })),
+            },
+          ]}
+          detailTitle={`${tab === "devices" ? "Device Summary" : "Binding History"} Details`}
+          recordCount={printRecords.length}
+          headers={
+            tab === "devices"
+              ? [
+                  "Device ID",
+                  "Registry State",
+                  "Registered At",
+                  "Binding State",
+                  "Current Vehicle",
+                  "Telemetry State",
+                  "Latest Telemetry",
+                  "Position Source",
+                  "Total Bindings",
+                ]
+              : [
+                  "Device ID",
+                  "Vehicle",
+                  "Identifier",
+                  "Binding State",
+                  "Paired At",
+                  "Unpaired At",
+                  "Paired By",
+                  "Unpaired By",
+                ]
+          }
+          colStyles={
+            tab === "devices"
+              ? [
+                  { width: "12%" },
+                  { width: "10%" },
+                  { width: "12%" },
+                  { width: "10%" },
+                  { width: "14%" },
+                  { width: "12%" },
+                  { width: "12%" },
+                  { width: "11%" },
+                  { width: "7%" },
+                ]
+              : [
+                  { width: "13%" },
+                  { width: "15%" },
+                  { width: "10%" },
+                  { width: "12%" },
+                  { width: "14%" },
+                  { width: "14%" },
+                  { width: "11%" },
+                  { width: "11%" },
+                ]
+          }
+        >
+          {tab === "devices"
+            ? (printRecords as DeviceSummaryRow[]).map((row) => {
+                const regDt = formatDateTime(row.registered_at);
+                const telDt = formatDateTime(row.latest_telemetry?.recorded_at);
+
+                return (
+                  <tr key={row.id}>
+                    <td className="print-request-number">{row.device_id}</td>
+                    <td>
+                      <span
+                        className={`print-status-pill print-status-pill--${
+                          row.registration_status === "ACTIVE"
+                            ? "active"
+                            : row.registration_status === "RETIRED"
+                              ? "inactive"
+                              : "neutral"
+                        }`}
+                      >
+                        {row.registration_status_label}
+                      </span>
+                    </td>
+                    <td>{regDt.date} {regDt.time}</td>
+                    <td>{row.binding_state_label}</td>
+                    <td>{row.current_binding?.vehicle?.name || "Unassigned"}</td>
+                    <td>{row.telemetry_state_label}</td>
+                    <td>{row.latest_telemetry ? `${telDt.date} ${telDt.time}` : "None"}</td>
+                    <td>{row.latest_telemetry?.position_source_label || "—"}</td>
+                    <td>{row.binding_count}</td>
+                  </tr>
+                );
+              })
+            : (printRecords as BindingHistoryRow[]).map((row) => {
+                const pairedDt = formatDateTime(row.paired_at);
+                const unpairedDt = formatDateTime(row.unpaired_at);
+
+                return (
+                  <tr key={row.id}>
+                    <td className="print-request-number">{row.device.device_id}</td>
+                    <td>{row.vehicle.name}</td>
+                    <td>{row.vehicle.identifier}</td>
+                    <td>
+                      <span
+                        className={`print-status-pill print-status-pill--${
+                          row.binding_state === "PAIRED" ? "in-progress" : "neutral"
+                        }`}
+                      >
+                        {row.binding_state_label}
+                      </span>
+                    </td>
+                    <td>{pairedDt.date} {pairedDt.time}</td>
+                    <td>{row.unpaired_at ? `${unpairedDt.date} ${unpairedDt.time}` : "Active"}</td>
+                    <td>{row.paired_by || "—"}</td>
+                    <td>{row.unpaired_by || "—"}</td>
+                  </tr>
+                );
+              })}
+        </ReportPrintSheet>
+      )}
     </main>
   );
 }
+
 function DeviceTable({
   rows,
   view,
@@ -661,41 +894,160 @@ function DeviceTable({
   view: (row: DeviceSummaryRow) => void;
 }) {
   return (
-    <table>
+    <table className="table report-table">
       <thead>
         <tr>
-          <th>Device</th>
-          <th>Registry State</th>
-          <th>Current Vehicle</th>
-          <th>Binding State</th>
-          <th>Last Telemetry</th>
-          <th>Position Source</th>
-          <th>OBD Source</th>
-          <th>Telemetry State</th>
-          <th />
+          <th>
+            <span className="th-content">
+              <Cpu size={13} className="th-ic" aria-hidden="true" />
+              <span>Device</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <SlidersHorizontal size={13} className="th-ic" aria-hidden="true" />
+              <span>Registry State</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Truck size={13} className="th-ic" aria-hidden="true" />
+              <span>Current Vehicle</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Layers size={13} className="th-ic" aria-hidden="true" />
+              <span>Binding State</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Calendar size={13} className="th-ic" aria-hidden="true" />
+              <span>Last Telemetry</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Satellite size={13} className="th-ic" aria-hidden="true" />
+              <span>Position Source</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Activity size={13} className="th-ic" aria-hidden="true" />
+              <span>OBD Source</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Radio size={13} className="th-ic" aria-hidden="true" />
+              <span>Telemetry State</span>
+            </span>
+          </th>
+          <th className="text-end report-th-action">
+            <span className="th-content th-content--end">
+              <Settings2 size={13} className="th-ic" aria-hidden="true" />
+              <span>Action</span>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id}>
-            <td>{row.device_id}</td>
-            <td>{row.registration_status_label}</td>
+          <tr key={row.id} className="report-table-row">
             <td>
-              {row.current_binding?.vehicle.name ?? "—"}
-              <small>{row.current_binding?.vehicle.identifier}</small>
-            </td>
-            <td>{row.binding_state_label}</td>
-            <td>{displayDate(row.latest_telemetry?.recorded_at)}</td>
-            <td>{row.latest_telemetry?.position_source_label ?? "—"}</td>
-            <td>{row.latest_telemetry?.obd_source_label ?? "—"}</td>
-            <td>
-              {row.latest_telemetry
-                ? "Telemetry Received"
-                : "No telemetry received"}
+              <span className="report-code-chip font-monospace">
+                <Cpu size={11} className="chip-ic" aria-hidden="true" />
+                <span>{row.device_id}</span>
+              </span>
             </td>
             <td>
-              <button className="report-view" onClick={() => view(row)}>
-                View
+              <span className="report-status-pill report-status-pill--neutral">
+                {row.registration_status_label}
+              </span>
+            </td>
+            <td>
+              {row.current_binding?.vehicle ? (
+                <div className="report-entity-cell">
+                  <div className="report-entity-main">
+                    <span
+                      className="report-avatar-mini report-avatar-mini--vehicle"
+                      aria-hidden="true"
+                    >
+                      <Truck size={12} />
+                    </span>
+                    <span className="report-entity-name">{row.current_binding.vehicle.name}</span>
+                  </div>
+                  <div className="report-vehicle-badges">
+                    <span className="report-entity-code font-monospace">
+                      {row.current_binding.vehicle.identifier}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              <span className={`report-status-pill report-status-pill--${row.binding_state === "PAIRED" ? "active" : "manual"}`}>
+                <CheckCircle2 size={11} className="status-pill-icon" aria-hidden="true" />
+                <span>{row.binding_state_label}</span>
+              </span>
+            </td>
+            <td>
+              {row.latest_telemetry?.recorded_at ? (
+                <span className="report-time-line">
+                  <Calendar size={11} className="time-ic" aria-hidden="true" />
+                  <span>{formatDisplayDate(row.latest_telemetry.recorded_at)}</span>
+                </span>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              {row.latest_telemetry?.position_source_label ? (
+                <span className="report-category-chip">
+                  <Satellite size={11} className="chip-ic" aria-hidden="true" />
+                  <span>{row.latest_telemetry.position_source_label}</span>
+                </span>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              {row.latest_telemetry?.obd_source_label ? (
+                <span className="report-category-chip">
+                  <Activity size={11} className="chip-ic" aria-hidden="true" />
+                  <span>{row.latest_telemetry.obd_source_label}</span>
+                </span>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              <span
+                className={`report-status-pill report-status-pill--${
+                  row.latest_telemetry ? "active" : "neutral"
+                }`}
+              >
+                <Radio size={11} className="status-pill-icon" aria-hidden="true" />
+                <span>
+                  {row.latest_telemetry
+                    ? "Telemetry Received"
+                    : "No telemetry received"}
+                </span>
+              </span>
+            </td>
+            <td className="text-end report-td-action">
+              <button
+                type="button"
+                className="report-view-btn"
+                onClick={() => view(row)}
+                title="View device details"
+              >
+                <Eye size={13} aria-hidden="true" />
+                <span>View</span>
               </button>
             </td>
           </tr>
@@ -704,6 +1056,7 @@ function DeviceTable({
     </table>
   );
 }
+
 function BindingTable({
   rows,
   view,
@@ -712,35 +1065,147 @@ function BindingTable({
   view: (row: BindingHistoryRow) => void;
 }) {
   return (
-    <table>
+    <table className="table report-table">
       <thead>
         <tr>
-          <th>Device</th>
-          <th>Vehicle</th>
-          <th>Bound At</th>
-          <th>Unbound At</th>
-          <th>State</th>
-          <th>Paired By</th>
-          <th>Unpaired By</th>
-          <th />
+          <th>
+            <span className="th-content">
+              <Cpu size={13} className="th-ic" aria-hidden="true" />
+              <span>Device</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Truck size={13} className="th-ic" aria-hidden="true" />
+              <span>Vehicle</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Calendar size={13} className="th-ic" aria-hidden="true" />
+              <span>Bound At</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Calendar size={13} className="th-ic" aria-hidden="true" />
+              <span>Unbound At</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <Layers size={13} className="th-ic" aria-hidden="true" />
+              <span>State</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <User size={13} className="th-ic" aria-hidden="true" />
+              <span>Paired By</span>
+            </span>
+          </th>
+          <th>
+            <span className="th-content">
+              <User size={13} className="th-ic" aria-hidden="true" />
+              <span>Unpaired By</span>
+            </span>
+          </th>
+          <th className="text-end report-th-action">
+            <span className="th-content th-content--end">
+              <Settings2 size={13} className="th-ic" aria-hidden="true" />
+              <span>Action</span>
+            </span>
+          </th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.id}>
-            <td>{row.device.device_id}</td>
+          <tr key={row.id} className="report-table-row">
             <td>
-              {row.vehicle.name}
-              <small>{row.vehicle.identifier}</small>
+              <span className="report-code-chip font-monospace">
+                <Cpu size={11} className="chip-ic" aria-hidden="true" />
+                <span>{row.device.device_id}</span>
+              </span>
             </td>
-            <td>{displayDate(row.paired_at)}</td>
-            <td>{displayDate(row.unpaired_at)}</td>
-            <td>{row.binding_state_label}</td>
-            <td>{row.paired_by ?? "—"}</td>
-            <td>{row.unpaired_by ?? "—"}</td>
             <td>
-              <button className="report-view" onClick={() => view(row)}>
-                View
+              <div className="report-entity-cell">
+                <div className="report-entity-main">
+                  <span
+                    className="report-avatar-mini report-avatar-mini--vehicle"
+                    aria-hidden="true"
+                  >
+                    <Truck size={12} />
+                  </span>
+                  <span className="report-entity-name">{row.vehicle.name}</span>
+                </div>
+                <div className="report-vehicle-badges">
+                  <span className="report-entity-code font-monospace">
+                    {row.vehicle.identifier}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span className="report-time-line">
+                <Calendar size={11} className="time-ic" aria-hidden="true" />
+                <span>{formatDisplayDate(row.paired_at)}</span>
+              </span>
+            </td>
+            <td>
+              {row.unpaired_at ? (
+                <span className="report-time-line">
+                  <Calendar size={11} className="time-ic" aria-hidden="true" />
+                  <span>{formatDisplayDate(row.unpaired_at)}</span>
+                </span>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              <span className={`report-status-pill report-status-pill--${row.binding_state === "ACTIVE" ? "active" : "neutral"}`}>
+                <CheckCircle2 size={11} className="status-pill-icon" aria-hidden="true" />
+                <span>{row.binding_state_label}</span>
+              </span>
+            </td>
+            <td>
+              {row.paired_by ? (
+                <div className="report-inspector-cell">
+                  <span
+                    className="report-avatar-mini report-avatar-mini--driver"
+                    aria-hidden="true"
+                  >
+                    <User size={12} />
+                  </span>
+                  <span>{row.paired_by}</span>
+                </div>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td>
+              {row.unpaired_by ? (
+                <div className="report-inspector-cell">
+                  <span
+                    className="report-avatar-mini report-avatar-mini--driver"
+                    aria-hidden="true"
+                  >
+                    <User size={12} />
+                  </span>
+                  <span>{row.unpaired_by}</span>
+                </div>
+              ) : (
+                <span className="report-empty-cell">—</span>
+              )}
+            </td>
+            <td className="text-end report-td-action">
+              <button
+                type="button"
+                className="report-view-btn"
+                onClick={() => view(row)}
+                title="View binding details"
+              >
+                <Eye size={13} aria-hidden="true" />
+                <span>View</span>
               </button>
             </td>
           </tr>

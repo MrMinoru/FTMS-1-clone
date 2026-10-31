@@ -1,9 +1,10 @@
 # ruff: noqa: E501
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from datetime import timezone as datetime_timezone
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -144,13 +145,24 @@ class TransportRequestApiTests(TestCase):
             f"/api/v1/transport-requests/{request_id}/prepare-dispatch/", {}, format="json"
         )
         self.assertEqual(ready.status_code, 200)
+        today = timezone.localdate()
+        pickup_local = timezone.localtime(
+            timezone.now() + timedelta(hours=2), ZoneInfo("Asia/Manila")
+        )
+        shift = (
+            Driver.WorkShift.DAY
+            if time(6) <= pickup_local.time() < time(18)
+            else Driver.WorkShift.NIGHT
+        )
         driver = Driver.objects.create(
             driver_code="DRV-DISPATCH",
             first_name="Juan",
             last_name="Dela Cruz",
             license_number="N01",
-            license_expiry_date=timezone.localdate() + timedelta(days=30),
-            medical_certificate_expiry_date=timezone.localdate() + timedelta(days=30),
+            license_expiry_date=today + timedelta(days=30),
+            medical_certificate_expiry_date=today + timedelta(days=30),
+            work_shift=shift,
+            weekly_rest_days=[],
         )
         confirmed = self.client.post(
             "/api/v1/transport-requests/dispatch-board/confirm/",

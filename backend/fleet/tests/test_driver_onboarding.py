@@ -9,6 +9,7 @@ from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from accounts.models import StaffProfile
 from fleet.driver_onboarding import DriverUsernameConflict
 from fleet.models import Driver
 
@@ -33,6 +34,7 @@ class DriverOnboardingTests(TestCase):
             password="A-strong-admin-password-42!",
             email="admin@example.test",
         )
+        StaffProfile.objects.create(user=self.admin, role=StaffProfile.Role.FLEET_ADMIN)
         self.client = APIClient()
         self.client.force_authenticate(self.admin)
 

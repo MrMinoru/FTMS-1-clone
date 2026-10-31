@@ -1,0 +1,709 @@
+/* ==========================================================================
+   Shared components
+   Pagination, state cards, forms, detail layout, audit blocks.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 2557-2938 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   SHARED COMPONENTS (Pagination, State Cards, Forms, Detail Layout, Audit)
+   ========================================================================== */
+.app-layout .state-card,
+.planned-module {
+  margin: var(--space-16px) 0;
+  padding: var(--space-32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.planned-module {
+  width: 100%;
+  min-height: 55vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+
+.planned-module span {
+  color: var(--color-maroon-dark);
+  font-size: var(--fs-11px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.planned-module strong {
+  margin-top: 0.45rem;
+  color: #4c423b;
+}
+
+.planned-module p {
+  max-width: 520px;
+  margin: 0.45rem 0 0;
+  font-size: var(--fs-sm);
+}
+
+.request-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-20px);
+  padding: 0;
+}
+
+.request-form fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-14px) var(--space-14px);
+  min-width: 0;
+  padding: 1.1rem 1.15rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.request-form legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8px);
+  padding: 0;
+  margin-bottom: 0.3rem;
+  color: var(--color-charcoal-hover);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.request-form legend::before {
+  content: "";
+  display: block;
+  width: 3px;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-maroon, #861a2b);
+}
+
+.request-form textarea {
+  font: inherit;
+  resize: vertical;
+}
+
+.form-section--compact legend {
+  margin-bottom: 0.3rem;
+}
+
+.form-inline-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-14px) var(--space-14px);
+}
+
+.form-inline-fields label {
+  flex: 1 1 150px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.form-inline-fields select,
+.form-inline-fields input {
+  width: 100%;
+  padding: var(--space-8px) var(--space-10px);
+  border: 1px solid #ddd7cf;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--color-charcoal-hover);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.form-section--details,
+.form-section--notes {
+  min-width: 0;
+}
+
+.form-section--locations {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-14px) var(--space-14px);
+  min-width: 0;
+}
+
+.form-section--locations fieldset {
+  grid-template-columns: 1fr;
+  gap: var(--space-10px);
+}
+
+.form-section--notes textarea {
+  min-height: 80px;
+}
+
+.request-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.request-form input,
+.request-form select,
+.request-form textarea {
+  width: 100%;
+  padding: var(--space-8px) var(--space-10px);
+  border: 1px solid #ddd7cf;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--color-charcoal-hover);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.request-form input:focus,
+.request-form select:focus,
+.request-form textarea:focus {
+  outline: none;
+  border-color: var(--color-maroon, #861a2b);
+  box-shadow: 0 0 0 3px rgb(134 26 43 / 0.1);
+}
+
+.request-form input[aria-invalid="true"],
+.request-form select[aria-invalid="true"],
+.request-form textarea[aria-invalid="true"] {
+  border-color: #c62828;
+}
+
+.request-form input[aria-invalid="true"]:focus,
+.request-form select[aria-invalid="true"]:focus,
+.request-form textarea[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgb(198 40 40 / 0.12);
+}
+
+.request-form small:not(.field-error) {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.full-field,
+.form-actions,
+.request-form > .message {
+  grid-column: 1/-1;
+}
+
+.form-actions {
+  display: flex;
+  grid-column: 1/-1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-10px);
+  padding-top: var(--space-8px);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.field-error {
+  color: #c62828;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+}
+
+.detail-page .detail-heading {
+  flex: 0 0 auto;
+}
+
+.detail-subtitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8px);
+}
+
+.detail-layout {
+  display: grid;
+  margin: var(--space-10px);
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.75fr);
+  gap: var(--space-16px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.detail-layout > aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16px);
+  min-height: 0;
+}
+
+.detail-layout .request-map {
+  flex: 1 1 auto;
+  min-height: 200px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16px);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.app-layout .detail-card {
+  margin-bottom: 0;
+  padding: var(--space-16px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.app-layout .detail-card--accent {
+  border-left: 3px solid var(--color-maroon);
+}
+
+.app-layout .detail-card h2 {
+  margin: 0 0 var(--space-12px);
+  padding: 0 0 var(--space-8px);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.app-layout .detail-card--accent h2 {
+  border-bottom: 0;
+  padding-left: var(--space-10px);
+  margin-bottom: var(--space-10px);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.detail-grid div {
+  padding: var(--space-10px);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.detail-grid .wide {
+  grid-column: 1/-1;
+}
+
+.detail-grid dt {
+  color: var(--text-muted);
+  font-size: var(--fs-10px);
+  text-transform: uppercase;
+}
+
+.detail-grid dd {
+  margin: 0.3rem 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.detail-grid dd small {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.audit-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-timeline li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: var(--space-10px);
+  padding-bottom: var(--space-16px);
+}
+
+.audit-timeline li:last-child {
+  padding-bottom: 0;
+}
+
+.audit-timeline li > span {
+  width: 9px;
+  height: 9px;
+  margin-top: 0.2rem;
+  border: 2px solid var(--color-maroon-dark);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #f4e5e6;
+  position: relative;
+}
+
+.audit-timeline li:not(:last-child) > span::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1px;
+  height: calc(100% + 1rem);
+  background: #e0d6cc;
+}
+
+.audit-timeline p,
+.audit-timeline small {
+  margin: 0.2rem 0;
+  color: var(--text-muted);
+  font-size: var(--fs-11px);
+}
+
+.app-layout .actions-card {
+  display: grid;
+  gap: var(--space-10px);
+}
+
+.permission-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-11px);
+}
+
+/* ==========================================================================
+   TABLE ROW ENTRANCE ANIMATION
+   Smooth entrance animation when tables load or update rows across modules.
+   ========================================================================== */
+@keyframes table-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr,
+.dispatch-row,
+.permissions-row {
+  animation: table-row-in 0.3s ease both;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(1),
+.dispatch-row:nth-child(1),
+.permissions-row:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(2),
+.dispatch-row:nth-child(2),
+.permissions-row:nth-child(2) {
+  animation-delay: 20ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(3),
+.dispatch-row:nth-child(3),
+.permissions-row:nth-child(3) {
+  animation-delay: 40ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(4),
+.dispatch-row:nth-child(4),
+.permissions-row:nth-child(4) {
+  animation-delay: 60ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(5),
+.dispatch-row:nth-child(5),
+.permissions-row:nth-child(5) {
+  animation-delay: 80ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(6),
+.dispatch-row:nth-child(6),
+.permissions-row:nth-child(6) {
+  animation-delay: 100ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(7),
+.dispatch-row:nth-child(7),
+.permissions-row:nth-child(7) {
+  animation-delay: 120ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(8),
+.dispatch-row:nth-child(8),
+.permissions-row:nth-child(8) {
+  animation-delay: 140ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(9),
+.dispatch-row:nth-child(9),
+.permissions-row:nth-child(9) {
+  animation-delay: 160ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(10),
+.dispatch-row:nth-child(10),
+.permissions-row:nth-child(10) {
+  animation-delay: 180ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(11),
+.dispatch-row:nth-child(11),
+.permissions-row:nth-child(11) {
+  animation-delay: 200ms;
+}
+
+:is(
+  .alerts-table-wrap,
+  .devices-table-wrap,
+  .maintenance-table,
+  .report-table,
+  .report-table--dispatch,
+  .report-table--fleet,
+  .report-table--inspection,
+  .users-table-wrap,
+  .audit-table-wrap,
+  .coding-table,
+  .fuel-table-wrap,
+  .dispatch-table,
+  .dx-table,
+  .live-fleet-geofence-activity-table,
+  .app-layout .table:not(.vehicle-table):not(.drivers-table)
+) tbody tr:nth-child(12),
+.dispatch-row:nth-child(12),
+.permissions-row:nth-child(12) {
+  animation-delay: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .alerts-table-wrap,
+    .devices-table-wrap,
+    .maintenance-table,
+    .report-table,
+    .report-table--dispatch,
+    .report-table--fleet,
+    .report-table--inspection,
+    .users-table-wrap,
+    .audit-table-wrap,
+    .coding-table,
+    .fuel-table-wrap,
+    .dispatch-table,
+    .dx-table,
+    .live-fleet-geofence-activity-table,
+    .app-layout .table:not(.vehicle-table):not(.drivers-table)
+  ) tbody tr,
+  .dispatch-row,
+  .permissions-row {
+    animation: none !important;
+  }
+}

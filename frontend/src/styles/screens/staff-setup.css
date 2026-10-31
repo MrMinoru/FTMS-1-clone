@@ -1,3 +1,13 @@
+/* ==========================================================================
+   Screen: Staff setup password
+   Staff setup password page.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 17465-17591 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   MODULE: Staff Setup Password
+   ========================================================================== */
 .staff-setup-page {
   align-items: center;
   background: #f2efe8;
@@ -5,30 +15,30 @@
   display: flex;
   justify-content: center;
   min-height: 100vh;
-  padding: 20px;
+  padding: var(--space-20px);
 }
 
 .staff-setup-card {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid #d5dde5;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   box-shadow: 0 12px 35px rgba(29, 42, 57, 0.12);
   max-width: 430px;
-  padding: 24px;
+  padding: var(--space-24px);
   width: 100%;
 }
 
 .staff-setup-brand {
   align-items: center;
   display: flex;
-  gap: 10px;
+  gap: var(--space-10px);
   margin-bottom: 22px;
 }
 
 .staff-setup-brand > span {
   background: #9d1c2e;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 800;
   line-height: 12px;
   padding: 7px;
@@ -41,27 +51,27 @@
 
 .staff-setup-brand small {
   color: #697c92;
-  font-size: 10px;
+  font-size: var(--fs-10px);
 }
 
 .staff-setup-kicker {
   color: #9d1c2e;
-  font-size: 10px;
+  font-size: var(--fs-10px);
   font-weight: 700;
   letter-spacing: 0.08em;
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-4px);
   text-transform: uppercase;
 }
 
 .staff-setup-card h1 {
-  font-size: 22px;
+  font-size: var(--fs-22px);
   margin: 0;
 }
 
 .staff-setup-intro,
 .staff-setup-state > p:not(.staff-setup-kicker) {
   color: #607289;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   line-height: 1.5;
 }
 
@@ -74,14 +84,14 @@
 .staff-setup-card label {
   color: #40536a;
   display: grid;
-  font-size: 11px;
+  font-size: var(--fs-11px);
   gap: 5px;
 }
 
 .staff-setup-card input {
   border: 1px solid #bbc7d3;
-  border-radius: 3px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
   padding: 9px;
 }
 
@@ -89,13 +99,13 @@
 .staff-setup-state a {
   background: #9d1c2e;
   border: 1px solid #861526;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   color: #fff;
   cursor: pointer;
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  padding: 9px 12px;
+  padding: 9px var(--space-12px);
   text-align: center;
   text-decoration: none;
 }
@@ -109,8 +119,8 @@
   background: #fcedef;
   border: 1px solid #dfb4ba;
   color: #842333;
-  font-size: 11px;
-  padding: 8px 10px;
+  font-size: var(--fs-11px);
+  padding: var(--space-8px) var(--space-10px);
 }
 
 .staff-setup-error ul {
@@ -119,5 +129,6 @@
 }
 
 .staff-setup-state a {
-  margin-top: 8px;
+  margin-top: var(--space-8px);
 }
+

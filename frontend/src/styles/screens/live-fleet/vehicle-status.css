@@ -1,0 +1,780 @@
+/* ==========================================================================
+   Screen: Vehicle Status
+   Vehicle status drawer and details page in the Live Fleet module.
+   Designed with reference to RequestDetailsDrawer for consistent UX.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   BACKDROP & DRAWER CONTAINER
+   -------------------------------------------------------------------------- */
+.vehicle-status-backdrop {
+  position: fixed;
+  inset: 52px 0 0;
+  z-index: 1200;
+  pointer-events: none;
+}
+
+.vehicle-status-page {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(560px, 100vw);
+  height: 100%;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+  border-left: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: -10px 0 36px rgba(15, 23, 42, 0.16);
+  animation: vehicle-drawer-slide-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  font-family: inherit;
+}
+
+@keyframes vehicle-drawer-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.vehicle-status-page h1,
+.vehicle-status-page h2,
+.vehicle-status-page p {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   HEADER (Inspired by RequestDetailsDrawer header)
+   -------------------------------------------------------------------------- */
+.vehicle-status-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 20px 14px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  flex-shrink: 0;
+}
+
+.vehicle-status-headicon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #8f1d35 0%, #6e1528 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(143, 29, 53, 0.22);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.vehicle-status-headtext {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.vehicle-status-headtext small {
+  color: #8f1d35;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vehicle-status-headtext h1 {
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.vehicle-status-headmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.vehicle-status-plate-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.vehicle-status-plate-badge span {
+  color: #94a3b8;
+}
+
+.vehicle-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vehicle-status-pill--live {
+  color: #15803d;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+}
+
+.vehicle-status-pill--stale {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+}
+
+.vehicle-status-pill--offline,
+.vehicle-status-pill--no_telemetry {
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.vehicle-status-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8f1d35;
+  background: #fdf2f4;
+  border: 1px solid rgba(143, 29, 53, 0.16);
+}
+
+.vehicle-status-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #dcc9b6;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #8f1d35;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.vehicle-status-close:hover {
+  border-color: #8f1d35;
+  background: #8f1d35;
+  color: #ffffff;
+}
+
+.vehicle-status-close:focus-visible {
+  outline: 2px solid #8f1d35;
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   DRAWER BODY & SCROLL
+   -------------------------------------------------------------------------- */
+.vehicle-status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 28px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.vehicle-status-body::-webkit-scrollbar {
+  width: 6px;
+}
+.vehicle-status-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.vehicle-status-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.vehicle-status-body::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* --------------------------------------------------------------------------
+   VEHICLE PHOTO CONTAINER (REAL PHOTO VS DEFAULT FALLBACK ICON)
+   -------------------------------------------------------------------------- */
+.vehicle-status-photo-container {
+  width: 100%;
+}
+
+/* 1. Real Vehicle Photo Card */
+.vehicle-status-photo-card {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #0f172a;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.vehicle-status-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+
+.vehicle-status-photo-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 24px 14px 10px;
+  background: linear-gradient(to top, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.45) 60%, transparent 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vehicle-status-photo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #8f1d35;
+  font-weight: 700;
+  font-size: 11px;
+  backdrop-filter: blur(4px);
+}
+
+.vehicle-status-photo-plate {
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* 2. Default Fallback Icon Card (When vehicle has no photo) */
+.vehicle-status-photo-fallback-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.vehicle-status-photo-fallback-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #fdf2f4;
+  border: 1px solid rgba(143, 29, 53, 0.14);
+  color: #8f1d35;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(143, 29, 53, 0.06);
+}
+
+.vehicle-status-photo-fallback-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vehicle-status-photo-fallback-type {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.vehicle-status-photo-fallback-info small {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   QUICK SUMMARY TILES (Glance Strip)
+   -------------------------------------------------------------------------- */
+.vehicle-status-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vehicle-status-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  transition: all 0.16s ease;
+  min-width: 0;
+}
+
+.vehicle-status-summary-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.05);
+  transform: translateY(-1px);
+}
+
+.vehicle-status-summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.vehicle-status-summary-icon--telemetry {
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: #059669;
+}
+
+.vehicle-status-summary-icon--telemetry-stale {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #d97706;
+}
+
+.vehicle-status-summary-icon--telemetry-offline,
+.vehicle-status-summary-icon--telemetry-no_telemetry {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+}
+
+.vehicle-status-summary-icon--id {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.vehicle-status-summary-icon--time {
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #2563eb;
+}
+
+.vehicle-status-summary-icon--obd {
+  background: #fdf2f4;
+  border: 1px solid rgba(143, 29, 53, 0.16);
+  color: #8f1d35;
+}
+
+.vehicle-status-summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.vehicle-status-summary-content span,
+.vehicle-status-summary-label {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vehicle-status-summary-content strong,
+.vehicle-status-summary-value {
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.vehicle-status-summary-value--status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vehicle-status-summary-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.vehicle-status-summary-dot--live {
+  background: #16a34a;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2);
+}
+
+.vehicle-status-summary-dot--stale {
+  background: #d97706;
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+}
+
+.vehicle-status-summary-dot--offline,
+.vehicle-status-summary-dot--no_telemetry {
+  background: #64748b;
+}
+
+.vehicle-status-summary-value--mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.vehicle-status-summary-value--time {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #1e293b;
+}
+
+@media (max-width: 420px) {
+  .vehicle-status-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   EMERGENCY SOS BANNER
+   -------------------------------------------------------------------------- */
+.vehicle-status-emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1.5px solid #ef4444;
+  border-radius: 12px;
+  background: #fef2f2;
+  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.12);
+}
+
+.vehicle-status-emergency-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.vehicle-status-emergency-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b91c1c;
+}
+
+.vehicle-status-emergency-badge strong {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.vehicle-status-emergency-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #dc2626;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  animation: pulse-emergency 1.6s infinite ease-in-out;
+}
+
+@keyframes pulse-emergency {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.04); }
+}
+
+.vehicle-status-emergency dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.vehicle-status-emergency dl div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vehicle-status-emergency dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.vehicle-status-emergency dd {
+  margin: 0;
+  color: #450a0a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   DETAIL CARDS & METRIC GRIDS
+   -------------------------------------------------------------------------- */
+.vehicle-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.vehicle-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.vehicle-status-card--full {
+  grid-column: 1 / -1;
+}
+
+.vehicle-status-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.vehicle-status-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vehicle-status-section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #fdf2f4;
+  color: #8f1d35;
+  flex-shrink: 0;
+}
+
+.vehicle-status-card h2 {
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vehicle-status-lbs {
+  color: #0284c7;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.vehicle-status-simulated {
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: #c2410c;
+  background: #fff7ed;
+  border: 1px solid #ffedd5;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vehicle-status-card dl {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.vehicle-status-card dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  min-height: 30px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.vehicle-status-card dl div:first-child {
+  border-top: none;
+}
+
+.vehicle-status-card dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vehicle-status-card dd {
+  margin: 0;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.vehicle-status-badge-outline {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   EMPTY & STATE FEEDBACK
+   -------------------------------------------------------------------------- */
+.vehicle-status-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.vehicle-status-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.vehicle-status-empty h2 {
+  color: #334155;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.vehicle-status-empty p {
+  color: #64748b;
+  font-size: 13px;
+  max-width: 320px;
+}
+
+.vehicle-status-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------------
+   RESPONSIVE BREAKPOINTS
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .vehicle-status-page {
+    width: 100%;
+    inset: 52px 0 0;
+  }
+  .vehicle-status-header {
+    padding: 12px 14px;
+  }
+  .vehicle-status-body {
+    padding: 12px 14px 20px;
+  }
+  .vehicle-status-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vehicle-status-grid {
+    grid-template-columns: 1fr;
+  }
+  .vehicle-status-card--full {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .vehicle-status-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vehicle-status-page {
+    animation: none;
+  }
+  .vehicle-status-emergency-pill {
+    animation: none;
+  }
+}

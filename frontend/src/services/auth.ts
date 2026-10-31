@@ -16,7 +16,11 @@ export type StaffUser = {
   id: number; username: string; display_name: string; role: Role; capabilities?: string[];
 };
 export function hasCapability(user: StaffUser | null | undefined, module: string, action: string) {
-  return Boolean(user?.capabilities?.includes(`${module}.${action}`));
+  if (!user) return false;
+  if (!user.capabilities) {
+    return user.role === "FLEET_ADMIN" || user.role === "FLEET_MANAGER";
+  }
+  return Boolean(user.capabilities.includes(`${module}.${action}`));
 }
 export type LoginResult =
   | { kind: "authenticated"; user: StaffUser }

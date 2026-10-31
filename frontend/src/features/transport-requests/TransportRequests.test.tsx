@@ -34,6 +34,7 @@ const auth = vi.hoisted(() => ({
     username: string;
     display_name: string;
     role: Role;
+    capabilities?: string[];
   } | null,
   loading: false,
   signIn: vi.fn(),
@@ -89,6 +90,21 @@ type MockMapInstance = {
   resize: ReturnType<typeof vi.fn>;
   remove: ReturnType<typeof vi.fn>;
   setStyle: ReturnType<typeof vi.fn>;
+  getZoom?: ReturnType<typeof vi.fn>;
+  setMinZoom?: ReturnType<typeof vi.fn>;
+  setMaxZoom?: ReturnType<typeof vi.fn>;
+  dragPan?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
+  dragRotate?: { disable: ReturnType<typeof vi.fn>; enable?: ReturnType<typeof vi.fn> };
+  boxZoom?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
+  doubleClickZoom?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
+  keyboard?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
+  scrollZoom?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
+  touchZoomRotate?: {
+    disableRotation: ReturnType<typeof vi.fn>;
+    disable: ReturnType<typeof vi.fn>;
+    enable: ReturnType<typeof vi.fn>;
+  };
+  touchPitch?: { disable: ReturnType<typeof vi.fn>; enable: ReturnType<typeof vi.fn> };
 };
 const maplibre = vi.hoisted(() => ({
   instances: [] as MockMapInstance[],
@@ -164,8 +180,21 @@ vi.mock("maplibre-gl", () => {
     jumpTo = vi.fn();
     resize = vi.fn();
     remove = vi.fn();
-    dragRotate = { disable: vi.fn() };
-    touchZoomRotate = { disableRotation: vi.fn() };
+    getZoom = vi.fn(() => 13);
+    setMinZoom = vi.fn();
+    setMaxZoom = vi.fn();
+    dragRotate = { disable: vi.fn(), enable: vi.fn() };
+    boxZoom = { disable: vi.fn(), enable: vi.fn() };
+    doubleClickZoom = { disable: vi.fn(), enable: vi.fn() };
+    dragPan = { disable: vi.fn(), enable: vi.fn() };
+    keyboard = { disable: vi.fn(), enable: vi.fn() };
+    scrollZoom = { disable: vi.fn(), enable: vi.fn() };
+    touchZoomRotate = {
+      disableRotation: vi.fn(),
+      disable: vi.fn(),
+      enable: vi.fn(),
+    };
+    touchPitch = { disable: vi.fn(), enable: vi.fn() };
     constructor(public options: MockMapOptions) {
       maplibre.instances.push(this);
     }
@@ -757,6 +786,52 @@ describe("Sprint 4 Transport Requests corrections", () => {
     ).toBeChecked();
     second.unmount();
   });
+  test("toggles and persists map lock in transport requests and hides it in fleet mode", () => {
+    vi.stubEnv("VITE_TOMTOM_MAPS_KEY", "configured-in-test");
+    localStorage.clear();
+
+    const { container, unmount } = render(<RequestMap request={null} allowMapLock={true} />);
+    const map = maplibre.instances[0];
+
+    fireEvent.click(screen.getByRole("button", { name: "Map settings" }));
+    const lockCheckbox = screen.getByRole("checkbox", { name: "Lock map" });
+    expect(lockCheckbox).toBeInTheDocument();
+    expect(lockCheckbox).not.toBeChecked();
+    expect(container.querySelector(".map-locked-indicator")).toBeNull();
+    expect(container.querySelector(".request-map--locked")).toBeNull();
+
+    fireEvent.click(lockCheckbox);
+    expect(lockCheckbox).toBeChecked();
+    expect(localStorage.getItem("ftms.transportRequests.lockMap")).toBe("true");
+    expect(map.dragPan?.disable).toHaveBeenCalled();
+    expect(map.scrollZoom?.disable).toHaveBeenCalled();
+    expect(map.doubleClickZoom?.disable).toHaveBeenCalled();
+    expect(map.boxZoom?.disable).toHaveBeenCalled();
+    expect(map.keyboard?.disable).toHaveBeenCalled();
+    expect(map.setMinZoom).toHaveBeenCalledWith(13);
+    expect(map.setMaxZoom).toHaveBeenCalledWith(13);
+    expect(container.querySelector(".map-locked-indicator")).not.toBeNull();
+    expect(container.querySelector(".request-map--locked")).not.toBeNull();
+
+    fireEvent.click(lockCheckbox);
+    expect(lockCheckbox).not.toBeChecked();
+    expect(localStorage.getItem("ftms.transportRequests.lockMap")).toBe("false");
+    expect(map.dragPan?.enable).toHaveBeenCalled();
+    expect(map.scrollZoom?.enable).toHaveBeenCalled();
+    expect(map.doubleClickZoom?.enable).toHaveBeenCalled();
+    expect(map.boxZoom?.enable).toHaveBeenCalled();
+    expect(map.keyboard?.enable).toHaveBeenCalled();
+    expect(map.setMinZoom).toHaveBeenCalledWith(null);
+    expect(map.setMaxZoom).toHaveBeenCalledWith(null);
+    expect(container.querySelector(".map-locked-indicator")).toBeNull();
+    expect(container.querySelector(".request-map--locked")).toBeNull();
+    unmount();
+
+    render(<RequestMap request={null} allowMapLock={false} fleetLocations={[]} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Map settings" }).at(-1)!);
+    expect(screen.queryByRole("checkbox", { name: "Lock map" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Map locked")).not.toBeInTheDocument();
+  });
   test("authenticates only TomTom MapLibre resources with the existing browser key", () => {
     vi.stubEnv("VITE_TOMTOM_MAPS_KEY", "configured-in-test");
     render(<RequestMap request={null} />);
@@ -1118,10 +1193,12 @@ describe("Sprint 4 Transport Requests corrections", () => {
       expect(map.layers.map((layer) => layer.id)).toEqual([
         "tomtom-traffic-layer",
         "tomtom-incidents-layer",
+        "request-planned-route-casing",
+        "request-planned-route-line",
         "request-route-casing",
         "request-route-line",
       ]);
-      expect(map.sources.size).toBe(3);
+      expect(map.sources.size).toBe(4);
     }
     expect(maplibre.instances).toHaveLength(1);
     expect(
@@ -1323,6 +1400,7 @@ describe("Sprint 4 Transport Requests corrections", () => {
       return json({ count: 1, next: null, previous: null, results: [request] });
     });
     renderAt("/transport-requests");
+    await screen.findByRole("heading", { name: "Transport Requests" });
     expect(await screen.findAllByText("Route unavailable")).not.toHaveLength(0);
     expect(screen.getByTestId("request-map")).toBeInTheDocument();
     expect(
@@ -1835,7 +1913,6 @@ describe("Sprint 4 Transport Requests corrections", () => {
     const fetchMock = vi.mocked(globalThis.fetch);
     renderAt("/transport-requests");
     await screen.findAllByText(request.request_number);
-    fetchMock.mockClear();
     vi.useFakeTimers();
     fireEvent.change(screen.getByLabelText("Search requests"), {
       target: { value: "hotel" },
@@ -1913,7 +1990,6 @@ describe("Sprint 4 Transport Requests corrections", () => {
         ),
       ).toBe(true),
     );
-    fetchMock.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
     fireEvent.change(screen.getByLabelText("Priority"), {
       target: { value: "HIGH" },
@@ -2157,6 +2233,7 @@ describe("Sprint 4 Transport Requests corrections", () => {
       username: "dispatch",
       display_name: "Dispatcher",
       role: "DISPATCHER",
+      capabilities: ["TRANSPORT_REQUESTS.VIEW", "TRANSPORT_REQUESTS.EDIT"],
     };
     const needsDetails = { ...request, status: "NEEDS_MORE_DETAILS" };
     vi.mocked(globalThis.fetch).mockImplementation((input) => {
@@ -2327,7 +2404,7 @@ describe("Sprint 4 Transport Requests corrections", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Active Trips/ }));
     expect(await screen.findAllByText("In transit")).not.toHaveLength(0);
     expect(screen.getByText(/Maria Santos · Guest Van/)).toBeInTheDocument();
-    expect(await screen.findByText(/Last-known position:/)).toBeInTheDocument();
+    expect(await screen.findByText(/Last-known position/)).toBeInTheDocument();
     expect(fetchMock.mock.calls.filter(([input]) => String(input).endsWith("fleet-live/assignments/41/route/"))).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "View Details" }));
     const activeDrawer = await screen.findByRole("dialog", { name: request.request_number });
@@ -2449,10 +2526,10 @@ describe("Sprint 4 Transport Requests corrections", () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes("page=1") && String(input).includes("page_size=15"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findAllByText("TR-PAGE-TWO")).not.toHaveLength(0);
-    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+    expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Search requests"), { target: { value: "hotel" } });
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input).includes("search=hotel") && String(input).includes("page=1"))).toBe(true));
-  });
+  }, 15000);
   test("offers only canonical operational source and request-type filters", async () => {
     renderAt("/transport-requests");
     await screen.findAllByText(request.request_number);

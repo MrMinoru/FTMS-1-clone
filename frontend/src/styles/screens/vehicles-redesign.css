@@ -1,0 +1,1709 @@
+/* stylelint-disable rule-empty-line-before */
+/* stylelint-disable declaration-empty-line-before */
+/* stylelint-disable comment-empty-line-before */
+/* stylelint-disable color-hex-length */
+/* ==========================================================================
+   Screen: Vehicles — REDESIGN
+   Import this file LAST (after drivers.css and bootstrap-overrides.css).
+   Scoped under .vh-page (plus .vh-menu / .vh-backdrop, which sit at page level).
+   Header uses the shared .page-banner classes; the Add button reuses
+   .drivers-add-btn; dropdowns reuse the Drivers .drv-dd styles.
+   ========================================================================== */
+
+.vh-page {
+  --vh-maroon: var(--color-maroon, #8f1d35);
+  --vh-maroon-dark: #7a1226;
+  --vh-maroon-soft: #f8eeee;
+  --vh-line: #e6ddd3;
+  --vh-ink: #2b2420;
+  --vh-muted: #8a7c72;
+  --vh-card: #ffffff;
+  --vh-canvas: #fbf9f6;
+  /* the shared Drivers dropdown (.drv-dd) reads these variables */
+  --drv-maroon: var(--vh-maroon);
+  --drv-maroon-soft: var(--vh-maroon-soft);
+  --drv-line: var(--vh-line);
+  --drv-ink: var(--vh-ink);
+  --drv-muted: var(--vh-muted);
+  height: calc(100dvh - 88px);
+  min-height: 0;
+  gap: 10px;
+}
+
+/* ---------------- Keyframes ---------------- */
+@keyframes vh-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes vh-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes vh-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+}
+
+@keyframes vh-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vh-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes vh-dd-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+@keyframes vh-dd-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes vh-dd-option {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes vh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vh-spin {
+  animation: vh-spin 0.8s linear infinite;
+}
+
+/* ---------------- Toolbar ---------------- */
+.vh-toolbar {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 190px 210px auto auto;
+  align-items: end;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffefd 0%, #fbf8f4 100%);
+  box-shadow: 0 2px 10px #3d2e2512;
+}
+
+.vh-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+}
+
+.vh-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #6c6057;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vh-field__label svg {
+  color: var(--vh-maroon);
+}
+
+.vh-control {
+  position: relative;
+  display: block;
+}
+
+.vh-control>svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  z-index: 1;
+  color: #a2958b;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.vh-control:focus-within>svg {
+  color: var(--vh-maroon);
+}
+
+.vh-toolbar .vh-control input {
+  width: 100%;
+  height: 40px;
+  padding: 0 34px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--vh-ink);
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-toolbar .vh-control input:hover {
+  border-color: #c8b9aa;
+}
+
+.vh-toolbar .vh-control input:focus {
+  border-color: var(--vh-maroon);
+  box-shadow: 0 0 0 3px #8f1d3519;
+  outline: 0;
+}
+
+.vh-toolbar .vh-control input::placeholder {
+  color: #b0a49a;
+}
+
+.vh-control__clear {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px !important;
+  height: 22px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50%;
+  background: #efe7df !important;
+  color: #7a6d63 !important;
+  transform: translateY(-50%);
+}
+
+.vh-control__clear:hover {
+  background: var(--vh-maroon) !important;
+  color: #fff !important;
+}
+
+.vh-page .vh-toolbar .vh-reset,
+.vh-page .vh-toolbar .vh-export {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  line-height: 1;
+  width: auto;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vh-reset {
+  border: 1px dashed #cdbfb1;
+  background: transparent;
+  color: var(--vh-maroon);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vh-page .vh-toolbar .vh-export svg,
+.vh-page .vh-toolbar .vh-reset svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.vh-reset:hover {
+  background: var(--vh-maroon-soft);
+  border-color: var(--vh-maroon);
+}
+
+.vh-page .drv-dd.is-disabled .drv-dd__trigger {
+  background: #f6f2ee;
+  color: #a2958b;
+  cursor: not-allowed;
+}
+
+.vh-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------------- Workspace + list ---------------- */
+.vh-page .vehicle-registry-workspace {
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: var(--vh-card);
+  box-shadow: 0 6px 24px #3d2e2512;
+  animation: vh-rise 0.4s ease-out 0.05s both;
+}
+
+.vh-list-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--vh-line);
+  background: linear-gradient(180deg, #fff, #fbf8f4);
+}
+
+.vh-list-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--vh-ink);
+  font-size: 12px;
+}
+
+.vh-list-head strong svg {
+  color: var(--vh-maroon);
+}
+
+.vh-list-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--vh-muted);
+  font-size: 10px;
+}
+
+.vh-page .vehicle-registry-workspace--drawer-open .vh-list-head>span {
+  display: none;
+}
+
+/* ---------------- Table ---------------- */
+.app-layout .vh-page .vehicle-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.app-layout .vh-page .vehicle-registry-workspace:not(.vehicle-registry-workspace--drawer-open) .vehicle-table {
+  min-width: 72rem;
+}
+
+.app-layout .vh-page .vehicle-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--vh-line);
+  background: #f7f2ec;
+  color: #6b5f56;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.vh-th {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vh-th svg {
+  flex: none;
+  color: var(--vh-muted);
+}
+
+.app-layout .vh-page .vehicle-table td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid #f0e9e1;
+}
+
+.vh-row {
+  animation: vh-row-in 0.35s ease-out both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+.app-layout .vh-page .vehicle-table tbody tr.vh-row {
+  transition: background-color 0.15s ease;
+}
+
+.app-layout .vh-page .vehicle-table tbody tr.vh-row:hover {
+  background: #fcf8f4;
+}
+
+.app-layout .vh-page .vehicle-table tbody tr.vh-row:hover td:first-child {
+  box-shadow: inset 3px 0 #d9b9bf;
+}
+
+.app-layout .vh-page .vehicle-table tbody tr.vh-row.selected {
+  background: #fff7f5;
+}
+
+.app-layout .vh-page .vehicle-table tbody tr.vh-row.selected td:first-child {
+  box-shadow: inset 3px 0 var(--vh-maroon);
+}
+
+.app-layout .vh-page .vehicle-table td:first-child {
+  min-width: 230px;
+}
+
+.vh-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vh-vehicle__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vh-vehicle__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.vh-vehicle__icon--active {
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+}
+
+.vh-vehicle__icon--inactive {
+  background: #f1eeea;
+  color: #9b8f86;
+}
+
+.app-layout .vh-page .vehicle-table .vehicle-table-name {
+  color: #86172b;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.app-layout .vh-page .vehicle-table td small {
+  display: block;
+  margin: 0;
+  color: var(--vh-muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.vh-plate {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1.5px solid #cdbfae;
+  border-radius: 6px;
+  background: #fffdf6;
+  box-shadow: inset 0 -2px 0 #efe6d6;
+  color: var(--vh-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.vh-type {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #f3efea;
+  color: #5d5148;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* icon column keeps Pax / Payload icons on the same vertical line */
+.vh-cap {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.vh-cap svg {
+  width: 14px;
+  height: 14px;
+  color: var(--vh-muted);
+}
+
+.vh-cap--sub {
+  margin-top: 3px;
+  color: var(--vh-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.vh-docs {
+  display: inline-grid;
+  grid-template-columns: 14px auto;
+  align-items: center;
+  gap: 6px;
+  color: #3f6f8a;
+  font-weight: 700;
+}
+
+.vh-docs svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------- Badges ---------------- */
+.content .vh-page :is(.inspection-result, .document-health) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  background: #f1eeea !important;
+  color: #61564e !important;
+  font-size: 11px !important;
+  font-weight: 750 !important;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.content .vh-page :is(.inspection-result, .document-health) svg {
+  flex: none;
+}
+
+.content .vh-page :is(.inspection-result--passed, .document-health--current) {
+  background: #eaf7ef !important;
+  color: #17663a !important;
+}
+
+.content .vh-page :is(.inspection-result--needs_attention, .document-health--expiring_soon) {
+  background: #fff3dc !important;
+  color: #8a5b12 !important;
+}
+
+.content .vh-page :is(.inspection-result--failed, .document-health--expired) {
+  background: #fbe9e7 !important;
+  color: #a2322c !important;
+}
+
+.app-layout .vh-page .vehicle-table td .inspection-result+small {
+  margin-top: 3px;
+}
+
+.content .vh-page .vehicle-table .status-badge {
+  display: inline-flex !important;
+  align-items: center;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  font-size: 11px !important;
+}
+
+.content .vh-page .vehicle-table .status-badge--success {
+  background: #eaf7ef !important;
+  color: #17663a !important;
+}
+
+.content .vh-page .vehicle-table .status-badge--neutral {
+  background: #f1eeea !important;
+  color: #6e6460 !important;
+}
+
+.content .vh-page .vehicle-table .status-badge--warning {
+  background: #fff3dc !important;
+  color: #8a5b12 !important;
+}
+
+.content .vh-page .vehicle-table .status-badge--danger {
+  background: #fbe9e7 !important;
+  color: #a2322c !important;
+}
+
+/* ---------------- Row action toggle ---------------- */
+.vh-page .vehicle-row-menu-toggle {
+  width: 30px !important;
+  height: 30px !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+
+.vh-page .vehicle-row-menu-toggle[aria-expanded="true"] {
+  border-color: #e0c7cb !important;
+  background: var(--vh-maroon-soft) !important;
+  color: var(--vh-maroon) !important;
+}
+
+/* ---------------- Row action menu (portal to <body>, never clipped) ---------------- */
+.vh-menu {
+  --vh-maroon: var(--color-maroon, #8f1d35);
+  position: fixed;
+  z-index: 1200;
+  min-width: 176px;
+  padding: 6px;
+  border: 1px solid #e6ddd3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 14px 32px #2d211d2e, 0 2px 6px #2d211d14;
+  transform-origin: top right;
+  animation: vh-dd-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.vh-menu--up {
+  transform-origin: bottom right;
+}
+
+.vh-menu.is-closing {
+  animation: vh-dd-out 0.13s ease-in both;
+  pointer-events: none;
+}
+
+.vh-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #2b2420;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: vh-dd-option 0.2s ease both;
+  transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.vh-menu__item svg {
+  flex: none;
+  color: #a2958b;
+  transition: color 0.1s ease;
+}
+
+.vh-menu__item:hover:not(:disabled),
+.vh-menu__item:focus-visible {
+  background: #faf3ee;
+  color: var(--vh-maroon);
+  outline: 0;
+}
+
+.vh-menu__item:hover:not(:disabled) svg,
+.vh-menu__item:focus-visible svg {
+  color: var(--vh-maroon);
+}
+
+.vh-menu__item--danger {
+  color: #a2322c;
+}
+
+.vh-menu__item--danger svg {
+  color: #c2463a;
+}
+
+.vh-menu__item--danger:hover:not(:disabled) {
+  background: #fbe9e7;
+  color: #a2322c;
+}
+
+.vh-menu__item--danger:hover:not(:disabled) svg {
+  color: #a2322c;
+}
+
+.vh-menu__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------- Empty / error states ---------------- */
+.vh-state {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 28px 12px;
+  color: var(--vh-muted);
+}
+
+.vh-state strong {
+  color: var(--vh-ink);
+  font-size: 13px;
+}
+
+.vh-state p {
+  margin: 0;
+  font-size: 11px;
+}
+
+.vh-state__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f3efea;
+  color: #8a7c72;
+}
+
+.vh-state--danger strong {
+  color: #a2322c;
+}
+
+.vh-state--danger .vh-state__icon {
+  background: #fbe9e7;
+  color: #a2322c;
+}
+
+.app-layout .vh-page .vehicle-table-state {
+  height: auto;
+}
+
+/* ---------------- Footer / load more ---------------- */
+.app-layout .vh-page .vehicle-pagination {
+  padding: 8px 14px;
+  border-top: 1px solid var(--vh-line);
+  background: linear-gradient(180deg, #fbf8f4, #fff);
+}
+
+.vh-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #6c6057;
+}
+
+.vh-page .vehicle-load-more-sentinel button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 8px;
+}
+
+/* ---------------- Add drawer backdrop (same as Drivers: right of the sidebar, no blur) ---------------- */
+.vh-backdrop {
+  position: fixed;
+  z-index: 910;
+  top: var(--app-navbar-height);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(25, 18, 16, 0.4);
+  animation: vh-fade-in 0.2s ease-out;
+}
+
+/* ---------------- Drawers (details / edit / add) ---------------- */
+.vh-page .vh-drawer {
+  background: var(--vh-canvas);
+}
+
+.vh-page .vehicle-details-drawer.vh-drawer:not(.vehicle-create-drawer) {
+  animation: vh-slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vh-page .vehicle-create-drawer {
+  width: min(700px, 55vw);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 18px 0 0 18px;
+  box-shadow: -16px 0 40px #2d211d40;
+  animation: vh-slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vh-page .vh-drawer>header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 0;
+  background: linear-gradient(135deg, var(--vh-maroon-dark) 0%, #9c2540 100%);
+  color: #fff;
+}
+
+.vh-drawer__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ffffff26;
+  color: #fffaf4;
+}
+
+.vh-drawer__icon svg,
+.vh-page .vh-drawer>header .vh-drawer__icon svg,
+.vehicle-details-drawer>header .vh-drawer__icon svg {
+  color: #fffaf4;
+  stroke: #fffaf4;
+}
+
+.vh-page .vh-drawer>header>.vh-drawer__title {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vh-page .vh-drawer>header .vh-drawer__title small {
+  color: #ffffffcc;
+  font-size: 12px;
+}
+
+.vh-page .vh-drawer>header .vh-drawer__title span {
+  color: #ffffffcc;
+  font-size: 11px;
+}
+
+.vh-page .vh-drawer>header h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.vh-page .vh-drawer>header>button.vh-drawer__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff1f;
+  box-shadow: none;
+  color: #fff;
+  transition: background-color 0.15s ease;
+}
+
+.vh-page .vh-drawer>header>button.vh-drawer__close:hover {
+  background: #ffffff3d;
+}
+
+.vh-page .vh-drawer>header>button.vh-drawer__close:focus-visible {
+  outline: 2px solid #ffffffcc;
+  outline-offset: 2px;
+}
+
+/* Tabs */
+.vh-page .vehicle-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--vh-line);
+  background: #fff;
+  -ms-overflow-style: none;
+  scrollbar-width: none !important;
+}
+
+.vh-page .vehicle-tabs::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.vh-page .vehicle-tabs .nav-link {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 6px;
+  width: auto;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #796c62;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-page .vehicle-tabs .nav-link:hover {
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+}
+
+.vh-page .vehicle-tabs .nav-link.active {
+  background: var(--vh-maroon);
+  color: #fff;
+  box-shadow: 0 4px 10px #7a122640;
+}
+
+/* Body */
+.vh-page .vehicle-drawer-body {
+  padding: 14px 18px;
+  background: var(--vh-canvas);
+}
+
+.vh-page .vehicle-drawer-body>* {
+  animation: vh-rise 0.3s ease-out both;
+}
+
+.vh-page .vehicle-drawer-body>*:nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.vh-page .vehicle-drawer-body>*:nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.vh-page .vehicle-drawer-body>*:nth-child(4) {
+  animation-delay: 0.15s;
+}
+
+.vh-page .vehicle-drawer-body>*:nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+
+.vh-page .vehicle-drawer-body>section {
+  margin: 0 0 12px;
+  padding: 14px;
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px #3d2e250c;
+}
+
+.vh-page .vehicle-drawer-body h3,
+.vh-page .inspection-detail h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: #5a4d44;
+  font-size: 10px;
+}
+
+.vh-h3-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+}
+
+.vh-page .vehicle-drawer-body dl>div,
+.vh-page .inspection-detail dl>div {
+  padding: 8px 10px;
+  border: 1px solid #f0e8df;
+  border-radius: 10px;
+  background: #fbf8f4;
+}
+
+.vh-page .vehicle-drawer-body dt {
+  color: var(--vh-muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.vh-page .vehicle-drawer-body dd {
+  margin-top: 2px;
+  color: var(--vh-ink);
+  font-size: 12px;
+}
+
+.vh-page .vehicle-document-list article,
+.vh-page .inspection-list article {
+  border: 1px solid var(--vh-line);
+  border-radius: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-page .vehicle-document-list article:hover,
+.vh-page .inspection-list article:hover {
+  border-color: #d9b9bf;
+  box-shadow: 0 6px 16px #3d2e2514;
+}
+
+.vh-page .vehicle-activity p {
+  border: 1px solid var(--vh-line);
+  border-radius: 10px;
+}
+
+.vh-page .vehicle-details-drawer>footer {
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--vh-line);
+  background: #fff;
+}
+
+.vh-page .vehicle-details-drawer>footer :is(.button, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---------------- Add / Edit vehicle form (mirrors Add Driver) ---------------- */
+.vh-page .vehicle-create-drawer .vehicle-drawer-body {
+  padding: 16px 20px 0;
+  background: var(--vh-canvas);
+}
+
+.vh-page .vehicle-create-drawer .vehicle-asset-form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 0;
+}
+
+.vh-page .vehicle-asset-form fieldset,
+.vh-page .vehicle-create-drawer .vehicle-asset-form fieldset:nth-of-type(n) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 12px;
+  height: auto;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px #3d2e250c;
+  animation: vh-rise 0.35s ease-out both;
+}
+
+.vh-page .vehicle-asset-form fieldset:nth-of-type(2) {
+  animation-delay: 0.05s;
+}
+
+.vh-page .vehicle-asset-form fieldset:nth-of-type(3) {
+  animation-delay: 0.1s;
+}
+
+.vh-page .vehicle-asset-form fieldset:nth-of-type(4) {
+  animation-delay: 0.15s;
+}
+
+.vh-page .vehicle-asset-form legend {
+  display: inline-flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  float: none;
+  width: auto;
+  gap: 7px;
+  margin: 0;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.vh-page .vehicle-asset-form .vh-ff {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  color: #6c6057;
+  font-size: 12px;
+}
+
+.vh-ff__label {
+  color: #6c6057;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.vh-ff__control {
+  position: relative;
+  display: block;
+}
+
+.vh-ff__control>svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  z-index: 1;
+  color: #a2958b;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.vh-ff__control:focus-within>svg {
+  color: var(--vh-maroon);
+}
+
+.vh-ff__control:has(.drv-dd)>svg {
+  display: none;
+}
+
+.vh-page .vehicle-asset-form .vh-ff__control input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 34px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--vh-ink);
+  font-size: 13px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-page .vehicle-asset-form .vh-ff__control input:focus {
+  border-color: var(--vh-maroon);
+  box-shadow: 0 0 0 3px #8f1d3519;
+  outline: 0;
+}
+
+.vh-page .vehicle-asset-form .vh-ff__control input:disabled {
+  background: #f6f2ee;
+  color: #a2958b;
+}
+
+.vh-page .vehicle-asset-form .vh-ff>[role="alert"] {
+  color: #a2322c;
+  font-size: 11px;
+}
+
+/* photo field = dashed box like the driver photo field */
+.vh-page .vehicle-asset-form .vehicle-photo-field {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px;
+  border: 1px dashed #d3c4b6;
+  border-radius: 12px;
+  background: #fbf8f5;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vh-photo-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--vh-maroon);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>img {
+  height: 84px;
+  border-radius: 10px;
+}
+
+.vh-page .vehicle-form-section-error {
+  animation: vh-pop 0.2s ease-out;
+}
+
+.vh-page .vehicle-form-actions {
+  position: sticky;
+  bottom: 0;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--vh-line);
+  background: var(--vh-canvas);
+  box-shadow: none;
+}
+
+.vh-page .vehicle-form-actions button {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  height: 38px;
+  gap: 7px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 991px) {
+  .vh-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .vh-toolbar>.vh-search {
+    grid-column: 1 / -1;
+  }
+
+  .vh-reset, .vh-export {
+    width: 100%;
+  }
+
+  .vh-page .vehicle-asset-form fieldset,
+  .vh-page .vehicle-create-drawer .vehicle-asset-form fieldset:nth-of-type(n) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .vh-page .vehicle-create-drawer {
+    width: 100vw;
+    border-radius: 0;
+  }
+
+  .vh-page .vh-drawer>header {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 575px) {
+  .vh-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .vh-page .vehicle-asset-form fieldset,
+  .vh-page .vehicle-create-drawer .vehicle-asset-form fieldset:nth-of-type(n) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vh-page .vehicle-asset-form .vehicle-photo-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------- Reduced motion ---------------- */
+@media (prefers-reduced-motion: reduce) {
+
+  .vh-page *,
+  .vh-page *::before,
+  .vh-page *::after,
+  .vh-menu,
+  .vh-menu *,
+  .vh-backdrop {
+    animation: none !important;
+    transition-duration: 0s !important;
+  }
+}
+
+/* ==========================================================================
+   Details / Edit drawers — overlay like Drivers: the backdrop covers the whole
+   page content (banner, toolbar, table) but never the sidebar or top bar.
+   ========================================================================== */
+.vh-page .vh-backdrop>.vehicle-details-drawer.vh-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 62vw);
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px 0 0 18px;
+  box-shadow: -16px 0 40px #2d211d40;
+  animation: vh-slide-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vh-page .vh-backdrop>.vehicle-edit-drawer.vh-drawer {
+  width: min(700px, 55vw);
+}
+
+.vh-page .vh-backdrop>.vehicle-create-drawer.vh-drawer {
+  width: min(700px, 55vw);
+}
+
+.vh-page .vehicle-details-drawer.vh-drawer>header,
+.vh-page .vehicle-details-drawer.vh-drawer>.vehicle-tabs,
+.vh-page .vehicle-details-drawer.vh-drawer>footer {
+  flex: 0 0 auto;
+}
+
+.vh-page .vehicle-details-drawer.vh-drawer>.vehicle-drawer-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.vh-page .vehicle-details-drawer.vh-drawer>footer {
+  position: relative;
+  z-index: 2;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* edit drawer uses the same form spacing as the add drawer */
+.vh-page .vehicle-edit-drawer .vehicle-drawer-body {
+  padding: 16px 20px 0;
+  background: var(--vh-canvas);
+}
+
+.vh-page .vehicle-edit-drawer .vehicle-asset-form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 0;
+}
+
+.vh-page .vehicle-edit-drawer .vehicle-asset-form fieldset:nth-of-type(n) {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: auto;
+}
+
+@media (max-width: 767px) {
+  .vh-page .vh-backdrop>.vehicle-details-drawer.vh-drawer {
+    width: 100vw;
+    border-radius: 0;
+  }
+}
+
+/* ==========================================================================
+   Vehicles — Upload Document, Add Inspection, File inputs (Add/Edit Vehicle)
+   I-paste sa DULO ng vehicles-redesign.css (o i-import after nito).
+   CSS lang — walang binago sa VehicleRoutes.tsx.
+   Gumagamit ng existing --vh-* tokens.
+   ========================================================================== */
+
+/* ---------- Shared: native file button (Add/Edit vehicle + Upload doc) ---------- */
+.vh-page input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--vh-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vh-page input[type="file"]::file-selector-button {
+  margin: 0 12px 0 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--vh-maroon);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.vh-page input[type="file"]::file-selector-button:hover {
+  background: var(--vh-maroon-dark);
+}
+
+.vh-page input[type="file"]::file-selector-button:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Vehicle photo field (Add / Edit vehicle) ---------- */
+.vh-page .vehicle-asset-form .vehicle-photo-field {
+  grid-template-columns: minmax(0, 1fr) 140px;
+  grid-auto-flow: row;
+  gap: 8px 14px;
+  padding: 14px;
+  border: 1.5px dashed #d3c4b6;
+  border-radius: 14px;
+  background: #fbf8f5;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field:hover,
+.vh-page .vehicle-asset-form .vehicle-photo-field:focus-within {
+  border-color: var(--vh-maroon);
+  background: var(--vh-maroon-soft);
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>.vh-photo-title {
+  grid-column: 1;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>input[type="file"] {
+  grid-column: 1;
+  height: auto;
+  padding: 6px;
+  border: 1px solid #e3d8cc;
+  border-radius: 11px;
+  background: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>small {
+  grid-column: 1;
+  color: var(--vh-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>[role="alert"] {
+  grid-column: 1;
+  color: #a2322c;
+  font-size: 11px;
+}
+
+.vh-page .vehicle-asset-form .vehicle-photo-field>img {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  width: 100%;
+  height: 96px;
+  border: 1px solid var(--vh-line);
+  border-radius: 12px;
+  background: #fff;
+  object-fit: cover;
+  box-shadow: 0 2px 8px #3d2e2514;
+}
+
+/* ---------- Shared look: Upload Document + Add Inspection forms ---------- */
+.vh-page .vehicle-document-form,
+.vh-page .inspection-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 14px;
+  padding: 16px;
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 4px #3d2e250c;
+  animation: vh-rise 0.3s ease-out both;
+}
+
+/* header */
+.vh-page .vehicle-document-form>header,
+.vh-page .inspection-form>header {
+  align-items: center;
+  margin: -2px 0 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vh-line);
+}
+
+.vh-page .vehicle-document-form>header strong,
+.vh-page .inspection-form>header strong {
+  color: var(--vh-ink);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.vh-page .inspection-form>header small {
+  color: var(--vh-maroon);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vh-page .vehicle-document-form>header button,
+.vh-page .inspection-form>header button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--vh-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--vh-muted);
+  font-size: 16px;
+  line-height: 1;
+  transition: all 0.15s ease;
+}
+
+.vh-page .vehicle-document-form>header button:hover,
+.vh-page .inspection-form>header button:hover {
+  border-color: var(--vh-maroon);
+  background: var(--vh-maroon);
+  color: #fff;
+}
+
+/* labels */
+.vh-page .vehicle-document-form label,
+.vh-page .inspection-form label {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  margin: 0;
+  color: #6c6057;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* inputs / selects / textarea */
+.vh-page .vehicle-document-form :is(input:not([type="file"]), select),
+.vh-page .inspection-form :is(input, select) {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--vh-ink);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-page .inspection-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd2c6;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--vh-ink);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vh-page .vehicle-document-form :is(input, select):focus,
+.vh-page .inspection-form :is(input, select, textarea):focus {
+  border-color: var(--vh-maroon);
+  box-shadow: 0 0 0 3px #8f1d3519;
+  outline: 0;
+}
+
+.vh-page .vehicle-document-form select:invalid,
+.vh-page .inspection-form select:invalid {
+  color: #a2958b;
+}
+
+.vh-page .vehicle-document-form input[type="date"],
+.vh-page .inspection-form input[type="date"] {
+  padding-right: 10px;
+}
+
+/* ---------- Upload document: file dropzone ---------- */
+.vh-page .vehicle-document-form label.wide {
+  grid-column: 1 / -1;
+  gap: 8px;
+  padding: 14px;
+  border: 1.5px dashed #d3c4b6;
+  border-radius: 14px;
+  background: #fbf8f5;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vh-page .vehicle-document-form label.wide:hover,
+.vh-page .vehicle-document-form label.wide:focus-within {
+  border-color: var(--vh-maroon);
+  background: var(--vh-maroon-soft);
+}
+
+.vh-page .vehicle-document-form label.wide>input[type="file"] {
+  height: auto;
+  padding: 6px;
+  border: 1px solid #e3d8cc;
+  border-radius: 11px;
+  background: #fff;
+}
+
+/* ---------- Add inspection: condition checks card ---------- */
+.vh-page .inspection-form fieldset {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--vh-line);
+  border-radius: 14px;
+  background: #fbf8f5;
+}
+
+.vh-page .inspection-form legend {
+  display: inline-flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  float: none;
+  width: auto;
+  gap: 7px;
+  margin: 0;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.vh-page .inspection-form fieldset label {
+  grid-column: auto;
+}
+
+.vh-page .inspection-form fieldset label:last-child:nth-child(3n + 2) {
+  grid-column: auto;
+}
+
+/* ---------- Alert + footer actions ---------- */
+.vh-page .vehicle-document-form>[role="alert"],
+.vh-page .inspection-form>[role="alert"] {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #dc9a9a;
+  border-radius: 10px;
+  background: #fff4f4;
+  color: #9f252f;
+  font-size: 12px;
+}
+
+.vh-page .vehicle-document-form>footer,
+.vh-page .inspection-form>footer {
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vh-line);
+}
+
+.vh-page .vehicle-document-form>footer button,
+.vh-page .inspection-form>footer button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 991px) {
+  .vh-page .inspection-form fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575px) {
+
+  .vh-page .vehicle-document-form,
+  .vh-page .inspection-form,
+  .vh-page .inspection-form fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vh-page .vehicle-asset-form .vehicle-photo-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vh-page .vehicle-asset-form .vehicle-photo-field>img {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .vh-page .vehicle-document-form>footer button,
+  .vh-page .inspection-form>footer button {
+    flex: 1 1 auto;
+  }
+}
+
+/* ==========================================================================
+   Icons para sa Upload Document + Add Inspection forms
+   I-paste sa DULO ng vehicles-redesign.css (pagkatapos ng forms addon).
+   Kailangan ang na-update na VehicleRoutes.tsx.
+   ========================================================================== */
+
+/* field with icon — text/date/number/select */
+.vh-page .vehicle-document-form .vh-ff__control,
+.vh-page .inspection-form .vh-ff__control {
+  position: relative;
+  display: block;
+}
+
+.vh-page .vehicle-document-form .vh-ff__control>svg,
+.vh-page .inspection-form .vh-ff__control>svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  z-index: 1;
+  color: #a2958b;
+  transform: translateY(-50%);
+  pointer-events: none;
+  transition: color 0.15s ease;
+}
+
+.vh-page .vehicle-document-form .vh-ff__control:focus-within>svg,
+.vh-page .inspection-form .vh-ff__control:focus-within>svg {
+  color: var(--vh-maroon);
+}
+
+.vh-page .vehicle-document-form .vh-ff__control :is(input, select),
+.vh-page .inspection-form .vh-ff__control :is(input, select) {
+  padding-left: 36px;
+}
+
+/* textarea: icon sa taas-kaliwa */
+.vh-page .inspection-form .vh-ff__control--area>svg {
+  top: 13px;
+  transform: none;
+}
+
+.vh-page .inspection-form .vh-ff__control--area>textarea {
+  padding-left: 36px;
+}
+
+/* File label: icon sa tabi ng label text */
+.vh-page .vehicle-document-form .vh-ff__label--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vh-maroon);
+}
+
+/* title icon sa header ng Upload document */
+.vh-page .vehicle-document-form>header strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.vh-form-title-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--vh-maroon-soft);
+  color: var(--vh-maroon);
+}
+
+/* "New inspection" label na may icon */
+.vh-page .inspection-form>header small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* footer buttons na may icon */
+.vh-page .vehicle-document-form>footer button,
+.vh-page .inspection-form>footer button {
+  gap: 7px;
+}

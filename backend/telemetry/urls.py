@@ -2,8 +2,8 @@ from django.urls import path
 
 from telemetry.views import (
     ActiveAttentionListView,
-    FleetLiveSafetyEventListView,
     FleetLiveAssignmentRouteView,
+    FleetLiveSafetyEventListView,
     FleetLiveVehicleListView,
     FleetLiveVehicleTrailView,
     GeofenceDetailView,

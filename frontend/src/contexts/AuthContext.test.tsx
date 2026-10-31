@@ -1,8 +1,10 @@
 import { StrictMode } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { api } from "../services/api";
+
+beforeEach(() => { vi.stubEnv("VITE_SESSION_IDLE_TIMEOUT_SECONDS", "900"); });
 
 const user = { id: 1, username: "manager", display_name: "Fleet Manager", role: "FLEET_MANAGER" as const };
 function json(value: unknown, status = 200) {

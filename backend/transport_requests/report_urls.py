@@ -2,18 +2,30 @@ from django.urls import path
 
 from .reports import (
     DeviceTelemetryCsvView,
+    DeviceTelemetryPdfView,
     DeviceTelemetryReportView,
+    DeviceTelemetryXlsxView,
     DispatchTripReportCsvView,
+    DispatchTripReportPdfView,
     DispatchTripReportView,
+    DispatchTripReportXlsxView,
     DriverSafetyCalibrationReportView,
     FleetAssignmentCsvView,
+    FleetAssignmentPdfView,
     FleetAssignmentReportView,
+    FleetAssignmentXlsxView,
     FuelReferenceCsvView,
+    FuelReferencePdfView,
     FuelReferenceReportView,
+    FuelReferenceXlsxView,
     InspectionMaintenanceCsvView,
+    InspectionMaintenancePdfView,
     InspectionMaintenanceReportView,
+    InspectionMaintenanceXlsxView,
     SafetyGeofenceCsvView,
+    SafetyGeofencePdfView,
     SafetyGeofenceReportView,
+    SafetyGeofenceXlsxView,
     TransportRequestReportCsvView,
     TransportRequestReportPdfView,
     TransportRequestReportView,
@@ -26,6 +38,16 @@ urlpatterns = [
         "fuel-reference/<str:kind>/csv/",
         FuelReferenceCsvView.as_view(),
         name="report-fuel-reference-csv",
+    ),
+    path(
+        "fuel-reference/<str:kind>/xlsx/",
+        FuelReferenceXlsxView.as_view(),
+        name="report-fuel-reference-xlsx",
+    ),
+    path(
+        "fuel-reference/<str:kind>/pdf/",
+        FuelReferencePdfView.as_view(),
+        name="report-fuel-reference-pdf",
     ),
     path(
         "driver-safety-calibration/",
@@ -42,11 +64,31 @@ urlpatterns = [
         DeviceTelemetryCsvView.as_view(),
         name="report-device-telemetry-csv",
     ),
+    path(
+        "device-telemetry/<str:kind>/xlsx/",
+        DeviceTelemetryXlsxView.as_view(),
+        name="report-device-telemetry-xlsx",
+    ),
+    path(
+        "device-telemetry/<str:kind>/pdf/",
+        DeviceTelemetryPdfView.as_view(),
+        name="report-device-telemetry-pdf",
+    ),
     path("safety-geofence/", SafetyGeofenceReportView.as_view(), name="report-safety-geofence"),
     path(
         "safety-geofence/<str:kind>/csv/",
         SafetyGeofenceCsvView.as_view(),
         name="report-safety-geofence-csv",
+    ),
+    path(
+        "safety-geofence/<str:kind>/xlsx/",
+        SafetyGeofenceXlsxView.as_view(),
+        name="report-safety-geofence-xlsx",
+    ),
+    path(
+        "safety-geofence/<str:kind>/pdf/",
+        SafetyGeofencePdfView.as_view(),
+        name="report-safety-geofence-pdf",
     ),
     path(
         "fleet-assignments/", FleetAssignmentReportView.as_view(), name="report-fleet-assignments"
@@ -55,6 +97,16 @@ urlpatterns = [
         "fleet-assignments/<str:kind>/csv/",
         FleetAssignmentCsvView.as_view(),
         name="report-fleet-assignments-csv",
+    ),
+    path(
+        "fleet-assignments/<str:kind>/xlsx/",
+        FleetAssignmentXlsxView.as_view(),
+        name="report-fleet-assignments-xlsx",
+    ),
+    path(
+        "fleet-assignments/<str:kind>/pdf/",
+        FleetAssignmentPdfView.as_view(),
+        name="report-fleet-assignments-pdf",
     ),
     path(
         "inspection-maintenance/",
@@ -66,9 +118,29 @@ urlpatterns = [
         InspectionMaintenanceCsvView.as_view(),
         name="report-inspection-maintenance-csv",
     ),
+    path(
+        "inspection-maintenance/<str:kind>/xlsx/",
+        InspectionMaintenanceXlsxView.as_view(),
+        name="report-inspection-maintenance-xlsx",
+    ),
+    path(
+        "inspection-maintenance/<str:kind>/pdf/",
+        InspectionMaintenancePdfView.as_view(),
+        name="report-inspection-maintenance-pdf",
+    ),
     path("dispatch-trips/", DispatchTripReportView.as_view(), name="report-dispatch-trips"),
     path(
         "dispatch-trips/csv/", DispatchTripReportCsvView.as_view(), name="report-dispatch-trips-csv"
+    ),
+    path(
+        "dispatch-trips/xlsx/",
+        DispatchTripReportXlsxView.as_view(),
+        name="report-dispatch-trips-xlsx",
+    ),
+    path(
+        "dispatch-trips/pdf/",
+        DispatchTripReportPdfView.as_view(),
+        name="report-dispatch-trips-pdf",
     ),
     path(
         "transport-requests/",

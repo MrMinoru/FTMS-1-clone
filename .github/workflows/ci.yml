@@ -25,7 +25,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test -- --run
+        env:
+          VITE_TOMTOM_MAPS_KEY: test-key-ci
       - run: npm run build
+        env:
+          VITE_TOMTOM_MAPS_KEY: test-key-ci
 
   backend:
     runs-on: ubuntu-latest
@@ -57,6 +61,7 @@ jobs:
       REDIS_URL: redis://localhost:6379/0
       DJANGO_SECRET_KEY: ci-only-not-production
       DJANGO_DEBUG: "false"
+      TWO_FACTOR_ENCRYPTION_KEY: 2vQCyMNWhEBDauMRgQlljk1Oj_OPnPB-r50cyulKGHs=
     defaults:
       run:
         working-directory: backend

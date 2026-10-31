@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     if (!user) return undefined;
-    const idleTimeoutMs = Number(import.meta.env.VITE_SESSION_IDLE_TIMEOUT_SECONDS ?? "43200") * 1000;
+    const idleTimeoutMs = Number(import.meta.env.VITE_SESSION_IDLE_TIMEOUT_SECONDS ?? "900") * 1000;
     const reportIntervalMs = 60_000;
     let lastInteraction = Date.now();
     let lastReport = Date.now();

@@ -153,7 +153,8 @@ class DispatchTripReportTests(TestCase):
         )
         body = b"".join(response.streaming_content).decode()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(body.strip().splitlines()), 18)
+        data_lines = [line for line in body.strip().splitlines() if not line.lstrip('\ufeff').startswith('#')]
+        self.assertEqual(len(data_lines), 18)
         self.assertIn("'=FORMULA", body)
         self.assertNotIn("SECRET", body)
         self.assertNotIn("PRIVATE", body)

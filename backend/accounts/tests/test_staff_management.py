@@ -1,6 +1,7 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
@@ -20,6 +21,9 @@ class StaffManagementTests(TestCase):
         self.password = "A-strong-test-password-42!"
         self.super_admin = get_user_model().objects.create_superuser(
             username="root", password=self.password, email="root@example.com"
+        )
+        StaffProfile.objects.create(
+            user=self.super_admin, role=StaffProfile.Role.FLEET_ADMIN
         )
         self.manager = self.create_staff("manager", StaffProfile.Role.FLEET_MANAGER)
         self.dispatcher = self.create_staff("dispatcher", StaffProfile.Role.DISPATCHER)
@@ -197,6 +201,7 @@ class StaffManagementTests(TestCase):
         self.assertTrue(self.super_admin.is_active)
 
 
+@override_settings(TWO_FACTOR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class StaffPasswordSetupTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -287,6 +292,9 @@ class StaffInvitationTests(TestCase):
         self.password = "A-strong-test-password-42!"
         self.super_admin = get_user_model().objects.create_superuser(
             username="root-invitations", password=self.password
+        )
+        StaffProfile.objects.create(
+            user=self.super_admin, role=StaffProfile.Role.FLEET_ADMIN
         )
         self.manager = self.create_staff(
             "invitation-manager", StaffProfile.Role.FLEET_MANAGER, usable=True

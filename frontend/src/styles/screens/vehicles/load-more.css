@@ -1,0 +1,40 @@
+/* ==========================================================================
+   Screen: Vehicles (load more)
+   Infinite-scroll sentinel and list summary.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 6062-6094 (split, nothing removed).
+   ========================================================================== */
+
+/* ==========================================================================
+   VEHICLE LOAD MORE / INFINITE SCROLL
+   ========================================================================== */
+.vehicle-load-more-sentinel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6px);
+  min-height: 1px;
+  color: var(--text-muted);
+  font-size: var(--fs-10px);
+}
+
+.vehicle-load-more-sentinel:not(:empty) {
+  min-height: 34px;
+  padding: var(--space-4px);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.vehicle-load-more-sentinel [role="alert"] {
+  color: #9f1239;
+}
+
+.vehicle-load-more-sentinel button {
+  width: auto;
+  padding: var(--space-4px) var(--space-6px);
+  font-size: var(--fs-10px);
+}
+
+.vehicle-list-summary {
+  justify-content: flex-start;
+}

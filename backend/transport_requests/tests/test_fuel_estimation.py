@@ -7,7 +7,6 @@ from django.test import SimpleTestCase
 from ml.fuel_rate_resolver import FuelRateResolution
 from transport_requests.fuel_estimation import estimate_trip_fuel
 
-
 MODEL_NAME = "FTMS XGBoost Fuel Consumption Estimator"
 MODEL_VERSION = "experiment-3-tuned"
 

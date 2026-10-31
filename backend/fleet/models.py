@@ -720,6 +720,9 @@ class DriverSafetyDemoProfile(models.Model):
     class Meta:
         ordering = ("driver__driver_code",)
 
+    def __str__(self):
+        return f"{self.driver.driver_code} safety profile"
+
 
 class DriverSafetyDemoEvent(models.Model):
     class EventType(models.TextChoices):
@@ -746,3 +749,6 @@ class DriverSafetyDemoEvent(models.Model):
                 fields=("profile", "sequence"), name="unique_demo_safety_event_sequence"
             )
         ]
+
+    def __str__(self):
+        return f"{self.profile.driver.driver_code} {self.event_type} ({self.sequence})"

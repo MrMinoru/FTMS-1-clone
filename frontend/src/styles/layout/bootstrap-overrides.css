@@ -1,0 +1,83 @@
+/* ==========================================================================
+   Bootstrap component overrides
+   Re-pins Bootstrap --bs-* custom properties to app tokens.
+   Part of src/styles/ — edit only this file to redesign this screen.
+   Original styles.css lines 18345-18420 (split, nothing removed).
+   ========================================================================== */
+
+.app-layout /* ==========================================================================
+   COMPONENTS — Bootstrap 5 supplies .nav-tabs / .nav-pills / .nav-link /
+   .card / .table / .table-responsive / .pagination / .page-link.
+
+   styles.css is imported before bootstrap.min.css, so Bootstrap wins every
+   specificity tie. These app-scoped hooks therefore re-pin Bootstrap's own
+   --bs-* custom properties to the app tokens, so adopted components render in
+   the app palette and type scale instead of Bootstrap's stock blue defaults.
+   ========================================================================== */
+
+/* --- Tabs --------------------------------------------------------------- */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .nav-tabs {
+  --bs-nav-tabs-border-color: var(--border);
+  --bs-nav-tabs-border-radius: 0;
+  --bs-nav-tabs-link-hover-border-color: var(--color-taupe);
+  --bs-nav-tabs-link-active-color: var(--color-maroon);
+  --bs-nav-tabs-link-active-bg: transparent;
+  --bs-nav-tabs-link-active-border-color: var(--color-maroon);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .nav-pills {
+  --bs-nav-pills-border-radius: var(--radius-sm);
+  --bs-nav-pills-link-active-color: #fff;
+  --bs-nav-pills-link-active-bg: var(--color-maroon);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .nav-link {
+  font-size: var(--fs-md);
+}
+
+/* Beats Bootstrap's stock blue focus ring: 0,3,0 vs 0,2,0. */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .nav-link:focus-visible {
+  outline: 2px solid var(--color-maroon);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* --- Cards -------------------------------------------------------------- */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .card {
+  --bs-card-bg: var(--surface);
+  --bs-card-border-color: var(--border);
+  --bs-card-border-radius: var(--radius-md);
+  --bs-card-inner-border-radius: var(--radius-md);
+  --bs-card-cap-bg: var(--surface-sunken);
+}
+
+/* --- Tables ------------------------------------------------------------- */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .table {
+  --bs-table-bg: var(--surface);
+  --bs-table-color: var(--text-primary);
+  --bs-table-border-color: var(--border);
+
+  margin-bottom: 0;
+}
+
+/* --- Pagination ---------------------------------------------------------
+   Adopted as CSS hooks only: the app's pagination is a "Showing x-y of z +
+   Previous / Next" summary bar, not a list of page-number links, so the
+   markup deliberately keeps its .btn controls instead of .page-link.
+   ----------------------------------------------------------------------- */
+:is(.app-layout, .setup-password-page, .staff-setup-page) .pagination {
+  --bs-pagination-font-size: var(--fs-md);
+  --bs-pagination-color: var(--text-secondary);
+  --bs-pagination-bg: var(--surface);
+  --bs-pagination-border-color: var(--border);
+  --bs-pagination-border-radius: var(--radius-sm);
+  --bs-pagination-hover-color: var(--color-maroon);
+  --bs-pagination-active-bg: var(--color-maroon);
+  --bs-pagination-active-border-color: var(--color-maroon);
+  --bs-pagination-focus-box-shadow: 0 0 0 3px rgb(134 26 43 / 0.12);
+}
+
+:is(.app-layout, .setup-password-page, .staff-setup-page) .page-link {
+  --bs-pagination-focus-box-shadow: 0 0 0 3px rgb(134 26 43 / 0.12);
+}
+

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import AlertsPage from "./AlertsPage";
 
 const mocks = vi.hoisted(() => ({
-  attention: vi.fn(), safety: vi.fn(), geofence: vi.fn(), vehicles: vi.fn(), geofences: vi.fn(),
+  attention: vi.fn(), safety: vi.fn(), geofence: vi.fn(), vehicles: vi.fn(), geofences: vi.fn(), clearSOS: vi.fn(),
 }));
 vi.mock("./api", () => ({
   getActiveAttention: mocks.attention,
@@ -11,6 +11,7 @@ vi.mock("./api", () => ({
   getGeofenceActivity: mocks.geofence,
   getAlertVehicleOptions: mocks.vehicles,
   getAlertGeofenceOptions: mocks.geofences,
+  clearEmergencySOS: mocks.clearSOS,
 }));
 
 const summary = { active_attention: 4, safety_events_today: 3, restricted_entries_today: 1, vehicle_device_attention: 2 };
@@ -48,9 +49,9 @@ describe("Alerts and Incidents", () => {
     expect(await screen.findByRole("heading", { name: "Alerts & Incidents" })).toBeInTheDocument();
     const kpis = screen.getByLabelText("Alerts and incidents summary");
     expect(within(kpis).getByText("4")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Active Attention" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Safety Incidents" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Geofence Activity" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Active Attention/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Safety Incidents/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Geofence Activity/i })).toBeInTheDocument();
     expect(await screen.findByText("Showing 1–1 of 16")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(mocks.attention).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.any(AbortSignal)));
@@ -59,14 +60,12 @@ describe("Alerts and Incidents", () => {
 
   test("resets the active page on filters and preserves tab-specific state", async () => {
     render(<AlertsPage />); await screen.findByText("Hotel Shuttle");
-    expect(screen.queryByLabelText("Attention source")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    expect(screen.getByLabelText("Attention source").closest(".advanced-filter-panel")).toBeInTheDocument();
+    expect(screen.getByLabelText("Attention source")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.change(screen.getByLabelText("Search attention"), { target: { value: "Hotel" } });
     await waitFor(() => expect(mocks.attention).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, search: "Hotel" }), expect.any(AbortSignal)));
-    fireEvent.click(screen.getByRole("tab", { name: "Safety Incidents" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Active Attention" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Safety Incidents/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /Active Attention/i }));
     expect(screen.getByLabelText("Search attention")).toHaveValue("Hotel");
   });
 
@@ -87,7 +86,7 @@ describe("Alerts and Incidents", () => {
 
   test("identifies restricted entries and opens geofence source details", async () => {
     render(<AlertsPage />); await screen.findByText("Hotel Shuttle");
-    fireEvent.click(screen.getByRole("tab", { name: "Geofence Activity" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Geofence Activity/i }));
     expect(await screen.findByText("Restricted Zone Entry")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     const drawer = within(screen.getByRole("dialog"));
@@ -112,12 +111,12 @@ describe("Alerts and Incidents", () => {
 
   test("applies source-specific filters and clears only the current tab", async () => {
     render(<AlertsPage />); await screen.findByText("Hotel Shuttle");
-    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    fireEvent.change(screen.getByLabelText("Attention source"), { target: { value: "INSPECTION" } });
+    fireEvent.click(screen.getByLabelText("Attention source"));
+    fireEvent.click(screen.getByRole("option", { name: "Inspection" }));
     await waitFor(() => expect(mocks.attention).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, source: "INSPECTION" }), expect.any(AbortSignal)));
-    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(mocks.attention).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, source: undefined }), expect.any(AbortSignal)));
-    expect(screen.getByLabelText("Attention source")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Attention source" })).toHaveTextContent("All Sources");
   });
 
   test("opens real inspection, maintenance, and no-telemetry source details from rows", async () => {
@@ -142,5 +141,32 @@ describe("Alerts and Incidents", () => {
     expect(await screen.findByText("No active attention conditions.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Previous" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+  });
+
+  test("renders active Emergency SOS in attention feed and clears it on action", async () => {
+    const sosItem = {
+      id: "sos:10",
+      condition: "EMERGENCY_SOS",
+      source: "EMERGENCY_SOS",
+      current_state: "ACTIVE",
+      last_updated_at: "2026-09-21T01:30:00Z",
+      vehicle: { id: 10, device_id: "DEMO-V001", display_name: "Emergency Van", plate_number: "SOS-999" },
+      details: { sos_id: 10, source: "PHYSICAL_BUTTON", activated_at: "2026-09-21T01:30:00Z", driver_name: "Juan Dela Cruz", device_id: "DEMO-V001" },
+    };
+    mocks.attention.mockResolvedValue({ count: 1, next: null, previous: null, results: [sosItem], summary });
+    mocks.clearSOS.mockResolvedValue({ status: "CLEARED" });
+    render(<AlertsPage />);
+    expect(await screen.findByText("Emergency Van")).toBeInTheDocument();
+    expect(screen.getByText("Emergency SOS")).toBeInTheDocument();
+
+    // Open drawer
+    fireEvent.click(screen.getByText("Emergency Van"));
+    expect(await screen.findByText("CRITICAL DRIVER SOS ALERT")).toBeInTheDocument();
+    expect(screen.getByText("Juan Dela Cruz")).toBeInTheDocument();
+
+    // Click Clear Emergency SOS
+    const clearBtn = screen.getByRole("button", { name: "Clear Emergency SOS" });
+    fireEvent.click(clearBtn);
+    await waitFor(() => expect(mocks.clearSOS).toHaveBeenCalledWith("DEMO-V001"));
   });
 });

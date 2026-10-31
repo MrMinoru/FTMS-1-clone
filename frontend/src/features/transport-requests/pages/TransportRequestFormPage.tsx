@@ -274,9 +274,9 @@ export default function TransportRequestFormPage({
         <fieldset className="form-section form-section--compact">
           <legend>Request Details</legend>
           <div className="form-inline-fields">
-            <label>
+            <label className="form-label">
               Request type
-              <select
+              <select className="form-select"
                 name="request_type"
                 required
                 value={requestType}
@@ -290,9 +290,9 @@ export default function TransportRequestFormPage({
               {fieldError("request_type")}
             </label>
             {!derivedCategory && (
-              <label>
+              <label className="form-label">
                 Category
-                <select
+                <select className="form-select"
                   name="request_category"
                   value={requestCategory}
                   onChange={(event) =>
@@ -321,9 +321,9 @@ export default function TransportRequestFormPage({
                 value={requestCategory}
               />
             )}
-            <label>
+            <label className="form-label">
               Priority
-              <select
+              <select className="form-select"
                 name="priority"
                 defaultValue={existing?.priority}
                 {...controlProps("priority")}
@@ -334,9 +334,9 @@ export default function TransportRequestFormPage({
               </select>
               {fieldError("priority")}
             </label>
-            <label>
+            <label className="form-label">
               {editing ? "External reference" : "Development reference"}
-              <input
+              <input className="form-control"
                 name="external_reference"
                 maxLength={120}
                 defaultValue={existing?.external_reference}
@@ -363,29 +363,29 @@ export default function TransportRequestFormPage({
         {requestType === "AIRPORT_PICKUP" && (
           <fieldset className="form-section form-section--details">
             <legend>Passenger / Flight Context</legend>
-            <label>
+            <label className="form-label">
               Flight number
-              <input name="flight_number" maxLength={20} defaultValue={existing?.flight_context?.flight_number ?? ""} />
+              <input className="form-control" name="flight_number" maxLength={20} defaultValue={existing?.flight_context?.flight_number ?? ""} />
             </label>
-            <label>
+            <label className="form-label">
               Flight date
-              <input name="flight_date" type="date" defaultValue={existing?.flight_context?.flight_date ?? ""} />
+              <input className="form-control" name="flight_date" type="date" defaultValue={existing?.flight_context?.flight_date ?? ""} />
             </label>
-            <label>
+            <label className="form-label">
               Origin airport
-              <input name="flight_origin_airport" defaultValue={existing?.flight_context?.origin_airport ?? ""} />
+              <input className="form-control" name="flight_origin_airport" defaultValue={existing?.flight_context?.origin_airport ?? ""} />
             </label>
-            <label>
+            <label className="form-label">
               Arrival airport
-              <input name="flight_arrival_airport" defaultValue={existing?.flight_context?.arrival_airport ?? ""} />
+              <input className="form-control" name="flight_arrival_airport" defaultValue={existing?.flight_context?.arrival_airport ?? ""} />
             </label>
-            <label>
+            <label className="form-label">
               Terminal
-              <input name="flight_terminal" defaultValue={existing?.flight_context?.terminal ?? ""} />
+              <input className="form-control" name="flight_terminal" defaultValue={existing?.flight_context?.terminal ?? ""} />
             </label>
-            <label>
+            <label className="form-label">
               Scheduled flight arrival
-              <input
+              <input className="form-control"
                 name="flight_scheduled_arrival_at"
                 type="datetime-local"
                 defaultValue={existing?.flight_context?.scheduled_arrival_at ? new Date(new Date(existing.flight_context.scheduled_arrival_at).getTime() - new Date(existing.flight_context.scheduled_arrival_at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : ""}
@@ -396,9 +396,9 @@ export default function TransportRequestFormPage({
         )}
         <fieldset className="form-section form-section--details">
           <legend>Requester & Schedule</legend>
-          <label>
+          <label className="form-label">
             Requester name
-            <input
+            <input className="form-control"
               name="requester_name"
               required
               defaultValue={existing?.requester_name}
@@ -406,18 +406,18 @@ export default function TransportRequestFormPage({
             />
             {fieldError("requester_name")}
           </label>
-          <label>
+          <label className="form-label">
             Requester contact
-            <input
+            <input className="form-control"
               name="requester_contact"
               defaultValue={existing?.requester_contact}
               {...controlProps("requester_contact")}
             />
             {fieldError("requester_contact")}
           </label>
-          <label>
+          <label className="form-label">
             Scheduled pickup
-            <input
+            <input className="form-control"
               name="scheduled_pickup_at"
               type="datetime-local"
               required
@@ -426,9 +426,9 @@ export default function TransportRequestFormPage({
             />
             {fieldError("scheduled_pickup_at")}
           </label>
-          <label>
+          <label className="form-label">
             Planning duration (minutes)
-            <input
+            <input className="form-control"
               name="estimated_duration_minutes"
               type="number"
               min="15"
@@ -445,9 +445,9 @@ export default function TransportRequestFormPage({
             </small>
             {fieldError("estimated_duration_minutes")}
           </label>
-          <label>
+          <label className="form-label">
             Required vehicle type
-            <select
+            <select className="form-select"
               name="required_vehicle_type"
               defaultValue={existing?.required_vehicle_type ?? ""}
               {...controlProps("required_vehicle_type")}
@@ -465,7 +465,7 @@ export default function TransportRequestFormPage({
               <input type="hidden" name="luggage_count" value="0" />
               <label className="full-field">
                 Load description
-                <textarea
+                <textarea className="form-control"
                   name="load_description"
                   required
                   rows={2}
@@ -474,9 +474,9 @@ export default function TransportRequestFormPage({
                 />
                 {fieldError("load_description")}
               </label>
-              <label>
+              <label className="form-label">
                 Load quantity
-                <input
+                <input className="form-control"
                   name="load_quantity"
                   type="number"
                   min="1"
@@ -485,9 +485,9 @@ export default function TransportRequestFormPage({
                 />
                 {fieldError("load_quantity")}
               </label>
-              <label>
+              <label className="form-label">
                 Estimated weight (kg)
-                <input
+                <input className="form-control"
                   name="estimated_weight_kg"
                   type="number"
                   min="0.01"
@@ -499,7 +499,7 @@ export default function TransportRequestFormPage({
               </label>
               <label className="full-field">
                 Handling instructions
-                <textarea
+                <textarea className="form-control"
                   name="handling_instructions"
                   rows={2}
                   defaultValue={existing?.handling_instructions}
@@ -507,9 +507,9 @@ export default function TransportRequestFormPage({
                 />
                 {fieldError("handling_instructions")}
               </label>
-              <label>
+              <label className="form-label">
                 Temperature requirement
-                <input
+                <input className="form-control"
                   name="temperature_requirement"
                   defaultValue={existing?.temperature_requirement}
                   {...controlProps("temperature_requirement")}
@@ -519,9 +519,9 @@ export default function TransportRequestFormPage({
             </>
           ) : (
             <>
-              <label>
+              <label className="form-label">
                 Passengers
-                <input
+                <input className="form-control"
                   name="passenger_count"
                   type="number"
                   min="1"
@@ -532,9 +532,9 @@ export default function TransportRequestFormPage({
                 />
                 {fieldError("passenger_count")}
               </label>
-              <label>
+              <label className="form-label">
                 Luggage items
-                <input
+                <input className="form-control"
                   name="luggage_count"
                   type="number"
                   min="0"
@@ -570,7 +570,7 @@ export default function TransportRequestFormPage({
 
         <label className="form-section form-section--notes">
           Notes
-          <textarea
+          <textarea className="form-control"
             name="notes"
             rows={4}
             defaultValue={existing?.notes}
@@ -582,14 +582,14 @@ export default function TransportRequestFormPage({
           {embedded ? (
             <button
               type="button"
-              className="btn-cancel"
+              className="btn btn-outline-secondary"
               onClick={onClose}
             >
               {editing ? "Discard Changes" : "Close"}
             </button>
           ) : (
             <Link
-              className="button btn-cancel"
+              className="button btn btn-outline-secondary"
               to={
                 existing
                   ? `/transport-requests/${existing.id}`
@@ -599,7 +599,7 @@ export default function TransportRequestFormPage({
               {editing ? "Discard Changes" : "Close"}
             </Link>
           )}
-          <button className="btn-confirm" disabled={busy}>
+          <button className="btn btn-primary" disabled={busy}>
             {busy ? "Saving…" : editing ? "Save Changes" : "Create Request"}
           </button>
         </div>

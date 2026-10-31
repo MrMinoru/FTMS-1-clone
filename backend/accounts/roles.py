@@ -1,7 +1,5 @@
 from .models import (
     VALID_MODULE_ACTIONS,
-    PermissionAction,
-    PermissionModule,
     RolePermission,
     StaffProfile,
     valid_module_action,
@@ -44,17 +42,18 @@ def is_driver_identity(user):
 
 
 def can_create(user):
-    return has_module_permission(user, PermissionModule.VEHICLES, PermissionAction.CREATE)
+    return resolve_role(user) == StaffProfile.Role.FLEET_ADMIN
 
 
 def can_edit(user):
-    return has_module_permission(user, PermissionModule.VEHICLES, PermissionAction.EDIT)
+    return resolve_role(user) in {
+        StaffProfile.Role.FLEET_ADMIN,
+        StaffProfile.Role.FLEET_MANAGER,
+    }
 
 
 def can_change_status(user):
-    return has_module_permission(
-        user, PermissionModule.VEHICLES, PermissionAction.CHANGE_STATUS
-    )
+    return resolve_role(user) == StaffProfile.Role.FLEET_ADMIN
 
 
 def has_module_permission(user, module, action):

@@ -130,10 +130,10 @@ export default function SetupPasswordPage() {
       <h1 id="setup-password-title">Set up your Driver account</h1>
       <p className="setup-password-intro">Choose a password before signing in to FTMS Driver Mobile.</p>
       <form onSubmit={submit} noValidate>
-        <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={busy} /></label>
-        <label>Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} /></label>
+        <label className="form-label">New password<input className="form-control" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={busy} /></label>
+        <label className="form-label">Confirm password<input className="form-control" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} /></label>
         {errors.length > 0 && <div className="form-error-summary message message--error" role="alert"><strong>Unable to set password</strong><ul>{errors.map((message) => <li key={message}>{message}</li>)}</ul></div>}
-        <button disabled={busy}>{busy ? "Setting password…" : "Set Password"}</button>
+        <button className="btn btn-outline-secondary" disabled={busy}>{busy ? "Setting password…" : "Set Password"}</button>
       </form>
     </>}
   </section></main>;
