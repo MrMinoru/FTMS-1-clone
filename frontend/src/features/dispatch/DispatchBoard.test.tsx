@@ -602,9 +602,12 @@ test("fetches both road legs only for the selected recommendation", async () => 
   expect(screen.getByLabelText("Recommendation map legend")).toHaveTextContent(
     "Recommended VehiclePickup — Oxford SuitesDestination — NAIA",
   );
+  await waitFor(() => {
+    const markers = mapMarkers.map(({ element }) => element);
+    expect(markers.some((element) => element.title === "Pickup: Oxford Suites")).toBe(true);
+    expect(markers.some((element) => element.title === "Destination: NAIA")).toBe(true);
+  });
   const activeMarkers = mapMarkers.map(({ element }) => element);
-  expect(activeMarkers.some((element) => element.title === "Pickup: Oxford Suites")).toBe(true);
-  expect(activeMarkers.some((element) => element.title === "Destination: NAIA")).toBe(true);
   const vehicleMarker = activeMarkers.find((element) =>
     element.getAttribute("aria-label")?.startsWith("Recommended vehicle:"),
   );

@@ -36,6 +36,8 @@ class VehicleDocumentTests(TestCase):
         )
         if role:
             StaffProfile.objects.create(user=user, role=role)
+        elif superuser:
+            StaffProfile.objects.create(user=user, role=StaffProfile.Role.FLEET_ADMIN)
         return user
 
     def authenticate(self, user):
@@ -132,6 +134,7 @@ class ExpandedVehicleFieldsTests(TestCase):
         admin = get_user_model().objects.create_superuser(
             username="admin", password=self.password
         )
+        StaffProfile.objects.create(user=admin, role=StaffProfile.Role.FLEET_ADMIN)
         self.client.login(username=admin.username, password=self.password)
 
     def payload(self):

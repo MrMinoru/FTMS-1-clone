@@ -1,5 +1,6 @@
-from datetime import timedelta
+from datetime import time, timedelta
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -32,10 +33,20 @@ class DriverAcceptanceApiTests(TestCase):
             username="acceptance-other", password="Strong-test-password-42!"
         )
         today = timezone.localdate()
+        pickup_local = timezone.localtime(
+            timezone.now() + timedelta(hours=2), ZoneInfo("Asia/Manila")
+        )
+        shift = (
+            Driver.WorkShift.DAY
+            if time(6) <= pickup_local.time() < time(18)
+            else Driver.WorkShift.NIGHT
+        )
         driver_fields = {
             "license_number": "N01",
             "license_expiry_date": today + timedelta(days=30),
             "medical_certificate_expiry_date": today + timedelta(days=30),
+            "work_shift": shift,
+            "weekly_rest_days": [],
         }
         self.driver = Driver.objects.create(
             driver_code="DRV-ACCEPT-001",

@@ -10,10 +10,12 @@ from django.http import HttpResponse, StreamingHttpResponse
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import StaffAccess, module_action_access
+from accounts.roles import has_module_permission
 from fleet.models import (
     Driver,
     FuelPriceRecord,
@@ -833,8 +835,22 @@ def dispatch_query(request, allow_pagination=True):
     return filters, start, end, apply_assignment_filters(base, filters)
 
 
+class DispatchTripReportAccess(BasePermission):
+    def has_permission(self, request, view):
+        return has_module_permission(request.user, "REPORTS", "VIEW") or has_module_permission(
+            request.user, "DISPATCH_BOARD", "VIEW"
+        )
+
+
+class DispatchTripReportExportAccess(BasePermission):
+    def has_permission(self, request, view):
+        return has_module_permission(request.user, "REPORTS", "EXPORT") or has_module_permission(
+            request.user, "DISPATCH_BOARD", "VIEW"
+        )
+
+
 class DispatchTripReportView(APIView):
-    permission_classes = [StaffAccess, ReportsViewAccess]
+    permission_classes = [StaffAccess, DispatchTripReportAccess]
     http_method_names = ["get", "options"]
 
     def get(self, request):
@@ -1070,7 +1086,7 @@ def dispatch_trip_export_context(request):
 
 
 class DispatchTripReportCsvView(APIView):
-    permission_classes = [StaffAccess, ReportsViewAccess, ReportsExportAccess]
+    permission_classes = [StaffAccess, DispatchTripReportAccess, DispatchTripReportExportAccess]
     http_method_names = ["get", "options"]
 
     def get(self, request):
@@ -1085,7 +1101,7 @@ class DispatchTripReportCsvView(APIView):
 
 
 class DispatchTripReportXlsxView(APIView):
-    permission_classes = [StaffAccess, ReportsViewAccess, ReportsExportAccess]
+    permission_classes = [StaffAccess, DispatchTripReportAccess, DispatchTripReportExportAccess]
     http_method_names = ["get", "options"]
 
     def get(self, request):
@@ -1100,7 +1116,7 @@ class DispatchTripReportXlsxView(APIView):
 
 
 class DispatchTripReportPdfView(APIView):
-    permission_classes = [StaffAccess, ReportsViewAccess, ReportsExportAccess]
+    permission_classes = [StaffAccess, DispatchTripReportAccess, DispatchTripReportExportAccess]
     http_method_names = ["get", "options"]
 
     def get(self, request):
@@ -2718,9 +2734,10 @@ def safety_geofence_export_context(request, kind):
             "Vehicle",
             "Driver",
             "Cleared At",
+            "Location",
         ]
         status_col_idx = 1
-        col_widths = [105, 75, 75, 85, 115, 115, 105]
+        col_widths = [95, 65, 70, 75, 95, 95, 95, 90]
         table_rows = []
         table_rows_typed = []
         for item in sos.order_by("-activated_at", "-pk"):
@@ -2735,6 +2752,7 @@ def safety_geofence_export_context(request, kind):
                 veh_name,
                 driver_name,
                 format_manila_datetime(item.cleared_at),
+                "Location not stored",
             ])
             act_naive = timezone.localtime(item.activated_at, REPORT_TIMEZONE).replace(tzinfo=None) if item.activated_at else None
             clr_naive = timezone.localtime(item.cleared_at, REPORT_TIMEZONE).replace(tzinfo=None) if item.cleared_at else None
@@ -2746,6 +2764,7 @@ def safety_geofence_export_context(request, kind):
                 veh_name,
                 driver_name,
                 clr_naive,
+                "Location not stored",
             ])
         sos_status_counts = choice_rows(sos, "status", VehicleEmergencySOS.Status.choices)
         total_sos = sos.count()

@@ -31,6 +31,8 @@ class VehicleInspectionTests(TestCase):
         )
         if role:
             StaffProfile.objects.create(user=user, role=role)
+        elif superuser:
+            StaffProfile.objects.create(user=user, role=StaffProfile.Role.FLEET_ADMIN)
         return user
 
     def client_for(self, user):

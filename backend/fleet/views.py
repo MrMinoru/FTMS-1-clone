@@ -652,6 +652,10 @@ class VehicleDocumentListView(APIView):
     permission_classes = [StaffAccess, ModuleActionAccess]
     permission_module = "VEHICLES"
     permission_action = "MANAGE_DOCUMENTS"
+    permission_actions = {
+        "GET": "VIEW",
+        "POST": "MANAGE_DOCUMENTS",
+    }
     parser_classes = [MultiPartParser, FormParser]
     http_method_names = ["get", "post", "options"]
 
@@ -690,6 +694,10 @@ class VehicleDocumentDetailView(APIView):
     permission_classes = [StaffAccess, ModuleActionAccess]
     permission_module = "VEHICLES"
     permission_action = "MANAGE_DOCUMENTS"
+    permission_actions = {
+        "GET": "VIEW",
+        "PATCH": "MANAGE_DOCUMENTS",
+    }
     parser_classes = [MultiPartParser, FormParser]
     http_method_names = ["get", "patch", "options"]
 
@@ -717,7 +725,7 @@ class VehicleDocumentDetailView(APIView):
 class VehicleDocumentFileView(APIView):
     permission_classes = [StaffAccess, ModuleActionAccess]
     permission_module = "VEHICLES"
-    permission_action = "MANAGE_DOCUMENTS"
+    permission_action = "VIEW"
     http_method_names = ["get", "options"]
 
     def get(self, request, device_id, document_id):

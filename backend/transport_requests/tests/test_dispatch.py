@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -30,6 +30,8 @@ class DispatchBoardTests(TestCase):
         StaffProfile.objects.create(user=self.user, role=StaffProfile.Role.DISPATCHER)
         self.client.force_authenticate(self.user)
         today = timezone.localdate()
+        pickup_local = timezone.localtime(timezone.now() + timedelta(hours=2), ZoneInfo("Asia/Manila"))
+        shift = Driver.WorkShift.DAY if time(6) <= pickup_local.time() < time(18) else Driver.WorkShift.NIGHT
         self.driver = Driver.objects.create(
             driver_code="DRV-001",
             first_name="Juan",
@@ -37,6 +39,8 @@ class DispatchBoardTests(TestCase):
             license_number="N01",
             license_expiry_date=today + timedelta(days=30),
             medical_certificate_expiry_date=today + timedelta(days=30),
+            work_shift=shift,
+            weekly_rest_days=[],
         )
         self.vehicle = Vehicle.objects.create(
             device_id="VEH-001",
