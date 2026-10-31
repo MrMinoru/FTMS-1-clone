@@ -1,9 +1,11 @@
 from datetime import date
 
+from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework.test import APIClient
@@ -12,6 +14,7 @@ from accounts.models import StaffProfile
 from fleet.models import Driver
 
 
+@override_settings(TWO_FACTOR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class DriverAuthenticationTests(TestCase):
     def setUp(self):
         cache.clear()

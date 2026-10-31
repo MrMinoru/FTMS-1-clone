@@ -1,6 +1,7 @@
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from cryptography.fernet import Fernet
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
@@ -200,6 +201,7 @@ class StaffManagementTests(TestCase):
         self.assertTrue(self.super_admin.is_active)
 
 
+@override_settings(TWO_FACTOR_ENCRYPTION_KEY=Fernet.generate_key().decode())
 class StaffPasswordSetupTests(TestCase):
     def setUp(self):
         cache.clear()
