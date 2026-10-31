@@ -5,13 +5,13 @@ import DashboardPage from "./DashboardPage";
 import React from "react";
 
 vi.mock("recharts", async (importOriginal) => {
-  const original = await importOriginal<Record<string, any>>();
+  const original = await importOriginal<Record<string, unknown>>();
   return {
     ...original,
-    ResponsiveContainer: ({ children }: any) => (
+    ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => (
       <div className="recharts-responsive-container" style={{ width: 400, height: 200 }}>
         {React.isValidElement(children)
-          ? React.cloneElement(children, { width: 400, height: 200 } as any)
+          ? React.cloneElement(children as React.ReactElement<{ width?: number; height?: number }>, { width: 400, height: 200 })
           : children}
       </div>
     ),

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DispatchBoardPage from "./DispatchBoardPage";
 import { plannedPaths } from "../../utils/navigation";
 
@@ -242,7 +242,12 @@ const requestIds = (init?: RequestInit) =>
   JSON.parse(String(init?.body ?? "{}")).request_ids as string[] | undefined;
 beforeEach(() => {
   vi.restoreAllMocks();
+  vi.stubEnv("VITE_TOMTOM_MAPS_KEY", "configured-in-test");
   mapMarkers.length = 0;
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 test("dispatch board is a real route rather than a planned module", () => {

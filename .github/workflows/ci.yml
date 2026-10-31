@@ -25,7 +25,11 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test -- --run
+        env:
+          VITE_TOMTOM_MAPS_KEY: test-key-ci
       - run: npm run build
+        env:
+          VITE_TOMTOM_MAPS_KEY: test-key-ci
 
   backend:
     runs-on: ubuntu-latest
