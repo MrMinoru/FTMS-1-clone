@@ -5,6 +5,50 @@ import React, {
   useRef,
   useState,
 } from "react";
+import {
+  AlertTriangle,
+  Ban,
+  BadgeCheck,
+  CalendarCheck,
+  CalendarClock,
+  CalendarX,
+  Car,
+  Check,
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  Cpu,
+  Eye,
+  FileText,
+  Flag,
+  History,
+  Hourglass,
+  Inbox,
+  Info,
+  Lightbulb,
+  ListOrdered,
+  MapPin,
+  MapPinOff,
+  Navigation,
+  Plane,
+  RefreshCw,
+  Route,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Tag,
+  Timer,
+  Truck,
+  User,
+  UserCheck,
+  UserX,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import LoadingIndicator from "../../components/common/LoadingIndicator";
 import {
   StatusBadge,
@@ -13,6 +57,7 @@ import {
 import CandidateTable, { ExclusionsPanel, FuelAdvisory } from "./CandidateTable";
 import GisPreview from "./GisPreview";
 import SmartConsolidation from "./SmartConsolidation";
+import { DrawerBackdrop, ResourcePair, SectionTitle, Stat } from "./DrawerParts";
 import type {
   TransportRequestListItem,
   TransportRoute,
@@ -71,6 +116,7 @@ function Metric({
 
 export default function DispatchBoardPage() {
   const [boardView, setBoardView] = useState<"queue" | "confirmed">("queue");
+  const [queueSearch, setQueueSearch] = useState("");
   const [data, setData] = useState<DispatchBoardData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [selectedId, setSelectedId] = useState("");
@@ -84,7 +130,7 @@ export default function DispatchBoardPage() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [workspaceTab, setWorkspaceTab] = useState<
-    "recommendation" | "candidates" | "exclusions"
+    "recommendation" | "candidates" | "exclusions" | "assignment"
   >("recommendation");
   const [confirmationOpen, setConfirmationOpen] = useState(false);
   const [confirmationToken, setConfirmationToken] = useState("");
@@ -112,6 +158,9 @@ export default function DispatchBoardPage() {
   const confirmTriggerRef = useRef<HTMLButtonElement>(null);
   const confirmCloseRef = useRef<HTMLButtonElement>(null);
   const attemptedAutomatic = useRef(new Set<string>());
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const returnFocusId = useRef<string | null>(null);
+  const previousSelectedId = useRef("");
   const accept = useCallback((result: DispatchBoardData) => {
     const assignedIds = new Set(
       result.assignments.map((item) => item.transport_request_id),
@@ -122,9 +171,7 @@ export default function DispatchBoardPage() {
     );
     setData({ ...result, requests });
     setSelectedId((current) =>
-      requests.some((item) => item.id === current)
-        ? current
-        : (requests[0]?.id ?? ""),
+      requests.some((item) => item.id === current) ? current : "",
     );
     setSelectedAssignmentId((current) =>
       result.assignments.some((item) => item.id === current) ? current : null,
@@ -228,7 +275,7 @@ export default function DispatchBoardPage() {
   );
   useEffect(() => setWorkspaceTab("recommendation"), [selectedId]);
   const optimizeRequest = useCallback(
-    async (requestId: string, signal?: AbortSignal) => {
+    async (requestId: string, signal?: AbortSignal, silent = false) => {
       const sequence = ++optimizationSequence.current;
       setOptimizing(true);
       setOptimization(null);
@@ -240,7 +287,8 @@ export default function DispatchBoardPage() {
       } catch (cause) {
         if (
           sequence === optimizationSequence.current &&
-          !(cause instanceof DOMException && cause.name === "AbortError")
+          !(cause instanceof DOMException && cause.name === "AbortError") &&
+          !silent
         )
           setError("Unable to compute recommendation.");
       } finally {
@@ -266,7 +314,7 @@ export default function DispatchBoardPage() {
     attemptedAutomatic.current.add(attemptKey);
     const controller = new AbortController();
     const timer = window.setTimeout(
-      () => void optimizeRequest(selected.id, controller.signal),
+      () => void optimizeRequest(selected.id, controller.signal, true),
       0,
     );
     return () => {
@@ -354,7 +402,97 @@ export default function DispatchBoardPage() {
       controller.abort();
     };
   }, [analyze, assignment, recommendation, selected]);
-  const visibleRequests = data?.requests ?? [];
+  const queueQuery = queueSearch.trim().toLowerCase();
+  const visibleRequests = (data?.requests ?? []).filter(
+    (item) =>
+      !queueQuery ||
+      [
+        item.request_number,
+        item.pickup_name,
+        item.destination_name,
+        label(item.request_type),
+      ].some((value) => value?.toLowerCase().includes(queueQuery)),
+  );
+  const selectedIndex = selected
+    ? visibleRequests.findIndex((item) => item.id === selected.id)
+    : -1;
+  const resetWorkspace = () => {
+    optimizationSequence.current += 1;
+    consolidationSequence.current += 1;
+    attemptedAutomatic.current.clear();
+    setOptimizing(false);
+    setAnalyzingConsolidation(false);
+    setOptimization(null);
+    setConsolidation(null);
+    setConsolidationPlan(null);
+    setSelectedAssignmentId(null);
+    setConfirmationOpen(false);
+    setManual(false);
+    setError("");
+  };
+  const selectRequest = (id: string) => {
+    if (id === selectedId) return;
+    resetWorkspace();
+    setSelectedId(id);
+  };
+  const closeDrawer = () => {
+    returnFocusId.current = selectedId || null;
+    resetWorkspace();
+    setSelectedId("");
+  };
+  const closeConfirmedDrawer = () => setSelectedAssignmentId(null);
+  const confirmedIndex = data
+    ? data.assignments.findIndex((item) => item.id === selectedAssignmentId)
+    : -1;
+  const stepConfirmed = (direction: -1 | 1) => {
+    const next = data?.assignments[confirmedIndex + direction];
+    if (!next) return;
+    setSelectedAssignmentId(next.id);
+    setConfirmedPage(
+      Math.floor(
+        (confirmedIndex + direction) / CONFIRMED_ASSIGNMENTS_PAGE_SIZE,
+      ) + 1,
+    );
+  };
+  const switchView = (view: "queue" | "confirmed") => {
+    if (view === boardView) return;
+    resetWorkspace();
+    setSelectedId("");
+    setBoardView(view);
+  };
+  const stepRequest = (direction: -1 | 1) => {
+    const next = visibleRequests[selectedIndex + direction];
+    if (next) selectRequest(next.id);
+  };
+  const drawerOpen = boardView === "queue" ? Boolean(selected) : Boolean(selectedConfirmedAssignment);
+  useEffect(() => {
+    if (!drawerOpen || confirmationOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || busy) return;
+      if (boardView === "queue") closeDrawer();
+      else closeConfirmedDrawer();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardView, busy, confirmationOpen, drawerOpen, selectedId]);
+  useEffect(() => {
+    if (selectedAssignmentId !== null) drawerCloseRef.current?.focus();
+  }, [selectedAssignmentId]);
+  useEffect(() => {
+    const previous = previousSelectedId.current;
+    previousSelectedId.current = selectedId;
+    if (selectedId) {
+      if (!previous) drawerCloseRef.current?.focus();
+      return;
+    }
+    const id = returnFocusId.current;
+    returnFocusId.current = null;
+    if (!id) return;
+    document
+      .querySelector<HTMLElement>(`[data-request-id="${CSS.escape(id)}"]`)
+      ?.focus();
+  }, [selectedId]);
   const optimize = () => {
     if (selected && !assignment && selected.status === "READY_FOR_DISPATCH")
       void optimizeRequest(selected.id);
@@ -387,7 +525,7 @@ export default function DispatchBoardPage() {
       optimizationSequence.current += 1;
       setOptimizing(false);
       setOptimization(null);
-      setSelectedAssignmentId(saved.id);
+      setSelectedAssignmentId(null);
       setData((current) =>
         current
           ? {
@@ -457,71 +595,79 @@ export default function DispatchBoardPage() {
       setBusy(false);
     }
   };
-  const cards = data
-    ? ([
-        ["UNASSIGNED", "Ready / Unassigned", data.summary.awaiting_assignment],
-        ["ELIGIBLE", "Optimizer Eligible", data.summary.optimizer_eligible],
-        ["ATTENTION", "Needs Attention", data.summary.needs_attention],
-        ["CONFIRMED", "Confirmed", data.summary.confirmed_assignments],
-        ["NO_DRIVER", "No Eligible Driver", data.summary.no_eligible_driver],
-        ["NO_GIS", "No GIS Vehicle", data.summary.no_gis_vehicle],
-        ["CONFLICT", "Schedule Conflict", data.summary.schedule_conflict],
-      ] as const)
+  const cards: [string, string, number, LucideIcon][] = data
+    ? [
+        ["UNASSIGNED", "Ready / Unassigned", data.summary.awaiting_assignment, Inbox],
+        ["ELIGIBLE", "Optimizer Eligible", data.summary.optimizer_eligible, Sparkles],
+        ["ATTENTION", "Needs Attention", data.summary.needs_attention, AlertTriangle],
+        ["CONFIRMED", "Confirmed", data.summary.confirmed_assignments, BadgeCheck],
+        ["NO_DRIVER", "No Eligible Driver", data.summary.no_eligible_driver, UserX],
+        ["NO_GIS", "No GIS Vehicle", data.summary.no_gis_vehicle, MapPinOff],
+        ["CONFLICT", "Schedule Conflict", data.summary.schedule_conflict, CalendarX],
+      ]
     : [];
   return (
     <section className="dispatch-page">
-      <div className="dispatch-header d-flex align-items-start justify-content-between gap-3">
-        <div>
-          <p className="breadcrumb text-secondary small mb-1">
-            Operations / Dispatch Board
-          </p>
-          <h1 className="mb-1">Dispatch Board</h1>
+      <div className="transport-sticky-header">
+        <div className="page-banner-sticky">
+          <header className="page-banner">
+            <div className="page-banner__icon">
+              <Truck />
+            </div>
+            <div className="page-banner__text">
+              <p className="page-banner__crumb">Operations / Dispatch Board</p>
+              <h1 className="page-banner__title">Dispatch Board</h1>
+            </div>
+          </header>
         </div>
-      </div>
-      {data && (
-        <div className="request-toolbar dispatch-view-toolbar">
-          <div
-            className="nav nav-pills transport-tabs"
-            role="tablist"
-            aria-label="Dispatch Board views"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={boardView === "queue"}
-              className={`nav-link${boardView === "queue" ? " active" : ""}`}
-              onClick={() => setBoardView("queue")}
+        {data && (
+          <div className="request-toolbar request-toolbar--tabs">
+            <div
+              className="nav nav-pills transport-tabs"
+              role="tablist"
+              aria-label="Dispatch Board views"
             >
-              Dispatch Queue{" "}
-              <span className="tab-count">
-                {data.summary.awaiting_assignment}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={boardView === "confirmed"}
-              className={`nav-link${boardView === "confirmed" ? " active" : ""}`}
-              onClick={() => setBoardView("confirmed")}
-            >
-              Confirmed Assignments{" "}
-              <span className="tab-count">
-                {data.summary.confirmed_assignments}
-              </span>
-            </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={boardView === "queue"}
+                className={`nav-link${boardView === "queue" ? " active" : ""}`}
+                onClick={() => switchView("queue")}
+              >
+                <ListOrdered className="tab-icon" aria-hidden="true" />
+                Dispatch Queue
+                <b className="tab-pill">{data.summary.awaiting_assignment}</b>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={boardView === "confirmed"}
+                className={`nav-link${boardView === "confirmed" ? " active" : ""}`}
+                onClick={() => switchView("confirmed")}
+              >
+                <CheckCheck className="tab-icon" aria-hidden="true" />
+                Confirmed Assignments
+                <b className="tab-pill">{data.summary.confirmed_assignments}</b>
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {data && boardView === "queue" && (
         <div className="dispatch-kpis" aria-label="Dispatch attention summary">
-          {cards.map(([key, name, value]) => (
+          {cards.map(([key, name, value, Icon]) => (
             <article
               key={key}
               data-kpi={key}
               data-testid={`dispatch-kpi-${key.toLowerCase()}`}
             >
-              <strong>{value}</strong>
-              <span>{name}</span>
+              <span className="dispatch-kpi__icon" aria-hidden="true">
+                <Icon />
+              </span>
+              <div className="dispatch-kpi__body">
+                <strong>{value}</strong>
+                <span>{name}</span>
+              </div>
             </article>
           ))}
         </div>
@@ -532,10 +678,37 @@ export default function DispatchBoardPage() {
       {state === "error" && <p role="alert">Unable to load Dispatch Board.</p>}
       {state === "ready" && data && boardView === "queue" && (
         <div className="dispatch-workspace">
-          <section className="dispatch-queue">
+          <section className="dispatch-queue" aria-label="Dispatch Request Queue">
             <header>
-              <strong>Dispatch Request Queue</strong>
-              <span>{visibleRequests.length} requests</span>
+              <span className="dispatch-title">
+                <ClipboardList
+                  className="dispatch-title-icon"
+                  aria-hidden="true"
+                />
+                <strong>Dispatch Request Queue</strong>
+              </span>
+              <div className="dispatch-queue-tools">
+                <span className="dispatch-queue-count">
+                  {visibleRequests.length} request
+                  {visibleRequests.length === 1 ? "" : "s"}
+                </span>
+                <div className="dispatch-search">
+                  <label
+                    className="visually-hidden"
+                    htmlFor="dispatch-request-search"
+                  >
+                    Search dispatch requests
+                  </label>
+                  <Search className="dispatch-search-icon" aria-hidden="true" />
+                  <input
+                    id="dispatch-request-search"
+                    className="form-control"
+                    placeholder="Search requests"
+                    value={queueSearch}
+                    onChange={(event) => setQueueSearch(event.target.value)}
+                  />
+                </div>
+              </div>
             </header>
             <div
               className="dispatch-queue-list"
@@ -546,381 +719,551 @@ export default function DispatchBoardPage() {
             >
               {visibleRequests.length === 0 ? (
                 <p className="dispatch-empty">
-                  No requests in this operational bucket.
+                  {queueQuery
+                    ? "No requests match your search."
+                    : "No requests in this operational bucket."}
                 </p>
               ) : (
-                visibleRequests.map((item) => (
-                  <RequestRow
-                    key={item.id}
-                    item={item}
-                    selected={item.id === selectedId}
-                    assigned={data.assignments.some(
-                      (entry) => entry.transport_request_id === item.id,
-                    )}
-                    executionStatus={
-                      data.assignments.find(
-                        (entry) => entry.transport_request_id === item.id,
-                      )?.execution_status
-                    }
-                    attention={
-                      optimization?.unassigned.find(
-                        (entry) => entry.transport_request_id === item.id,
-                      )?.reason
-                    }
-                    onClick={() => {
-                      optimizationSequence.current += 1;
-                      consolidationSequence.current += 1;
-                      setOptimizing(false);
-                      setAnalyzingConsolidation(false);
-                      setOptimization(null);
-                      setConsolidation(null);
-                      setConsolidationPlan(null);
-                      setSelectedAssignmentId(null);
-                      setSelectedId(item.id);
-                      setConfirmationOpen(false);
-                      setManual(false);
-                      setError("");
-                    }}
-                  />
-                ))
+                <table className="dispatch-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Request</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Route</th>
+                      <th scope="col">Pickup schedule</th>
+                      <th scope="col">Load</th>
+                      <th scope="col">Source</th>
+                      <th scope="col">
+                        <span className="visually-hidden">Review</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleRequests.map((item) => (
+                      <RequestRow
+                        key={item.id}
+                        item={item}
+                        selected={item.id === selectedId}
+                        assigned={data.assignments.some(
+                          (entry) => entry.transport_request_id === item.id,
+                        )}
+                        executionStatus={
+                          data.assignments.find(
+                            (entry) => entry.transport_request_id === item.id,
+                          )?.execution_status
+                        }
+                        attention={
+                          optimization?.unassigned.find(
+                            (entry) => entry.transport_request_id === item.id,
+                          )?.reason
+                        }
+                        onClick={() => selectRequest(item.id)}
+                      />
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
           </section>
-          <section className="dispatch-detail dispatch-recommendation-workspace">
-            <header className="dispatch-panel-header">
-              <div>
-                <strong>Recommendation Workspace</strong>
-                <small>Google OR-Tools · TomTom</small>
-              </div>
-              <button
-                type="button"
-                className="btn-filter"
-                onClick={optimize}
-                disabled={
-                  optimizing ||
-                  !selected ||
-                  selected.status !== "READY_FOR_DISPATCH" ||
-                  Boolean(assignment)
-                }
-              >
-                {optimizing ? "Calculating…" : "Recompute Recommendation"}
-              </button>
-            </header>
-            <div className="dispatch-detail-body">
-              <nav
-                className="dispatch-workspace-tabs"
-                aria-label="Recommendation workspace views"
-              >
-                {(
-                  [
-                    ["recommendation", "Recommendation"],
-                    ["candidates", `Candidates (${comparisons.length})`],
-                    ["exclusions", `Exclusions (${exclusions.length})`],
-                  ] as const
-                ).map(([tab, text]) => (
+          {selected && (
+            <>
+              <DrawerBackdrop onClick={() => !busy && closeDrawer()} />
+            <aside
+              className="dispatch-drawer"
+              role="dialog"
+              aria-modal="false"
+              aria-labelledby="dispatch-drawer-title"
+            >
+              <header className="dispatch-drawer__header">
+                <div className="dispatch-title">
+                  <span className="dispatch-title-icon" aria-hidden="true">
+                    <Sparkles />
+                  </span>
+                  <div className="dispatch-title-text">
+                    <strong id="dispatch-drawer-title">
+                      {selected.request_number}
+                    </strong>
+                    <small>Recommendation Workspace</small>
+                    <span className="dx-chips">
+                      <span className="dx-chip">
+                        <Tag aria-hidden="true" />
+                        {label(selected.request_type)}
+                      </span>
+                      <span className="dx-chip">
+                        <Cpu aria-hidden="true" />
+                        Google OR-Tools
+                      </span>
+                      <span className="dx-chip">
+                        <Navigation aria-hidden="true" />
+                        TomTom
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                <div className="dispatch-drawer__nav">
+                  {selectedIndex >= 0 && (
+                    <span className="dispatch-drawer__pos">
+                      {selectedIndex + 1} of {visibleRequests.length}
+                    </span>
+                  )}
                   <button
                     type="button"
-                    role="tab"
-                    aria-selected={workspaceTab === tab}
-                    className={workspaceTab === tab ? "active" : ""}
-                    key={tab}
-                    onClick={() => setWorkspaceTab(tab)}
+                    className="dispatch-icon-btn"
+                    aria-label="Previous request"
+                    title="Previous request"
+                    onClick={() => stepRequest(-1)}
+                    disabled={selectedIndex <= 0 || busy}
                   >
-                    {text}
+                    <ChevronLeft aria-hidden="true" />
                   </button>
-                ))}
-              </nav>
-              <div className="dispatch-center-scroll">
-                {selected && (
-                  <section
-                    className="dispatch-request-context"
-                    aria-label="Selected Request Context"
-                  >
-                    <strong>Selected Request Context</strong>
-                    <span>
-                      {selected.request_number} · {label(selected.request_type)}
-                    </span>
-                    <span>
-                      {selected.pickup_name} → {selected.destination_name}
-                    </span>
-                    <small>{dateTime(selected.scheduled_pickup_at)}</small>
-                  </section>
-                )}
-                {!selected ? (
-                  <p className="dispatch-empty">Select a ready request.</p>
-                ) : optimizing ? (
-                  <LoadingIndicator
-                    variant="card"
-                    message="Calculating recommendation…"
-                  />
-                ) : recommendation && workspaceTab === "candidates" ? (
-                  <CandidateTable
-                    items={comparisons}
-                    limited={optimization?.comparison_scope?.limited ?? false}
-                  />
-                ) : recommendation && workspaceTab === "exclusions" ? (
-                  <ExclusionsPanel items={exclusions} />
-                ) : recommendation ? (
-                  <>
-                    <p className="dispatch-state-note">
-                      Recommendation ready
-                      {optimization?.generated_at
-                        ? ` · updated ${dateTime(optimization.generated_at)}`
-                        : ""}
-                    </p>
-                    <h2>{recommendation.request_number}</h2>
-                    <p className="dispatch-explanation">
-                      Selected by Google OR-Tools from feasible Driver/Vehicle
-                      candidates using TomTom traffic-aware travel time.
-                    </p>
-                    <p className="dispatch-recommendation-only">
-                      Recommendation only — requires dispatcher confirmation.
-                    </p>
-                    <dl>
-                      <Metric
-                        name="Recommended Driver"
-                        value={recommendation.recommended_driver.full_name}
-                        detail={`${recommendation.recommended_driver.driver_code} · ELIGIBLE`}
-                      />
-                      <Metric
-                        name="Recommended Vehicle"
-                        value={recommendation.recommended_vehicle.display_name}
-                        detail={recommendation.recommended_vehicle.plate_number}
-                      />
-                      <Metric
-                        name="Travel time"
-                        value={duration(recommendation.travel_time_seconds)}
-                      />
-                      <Metric
-                        name="Distance"
-                        value={distance(recommendation.distance_meters)}
-                      />
-                    </dl>
-                    <FuelAdvisory estimate={recommendation.fuel_estimate} />
-                    {recommendation.airport_pickup_timing && (
-                      <section className="dispatch-why">
-                        <h3>Airport pickup timing</h3>
-                        <p>{recommendation.airport_pickup_timing.message}</p>
-                        {recommendation.airport_pickup_timing
-                          .recommended_departure_at && (
-                          <p>
-                            Recommended departure:{" "}
-                            {dateTime(
-                              recommendation.airport_pickup_timing
-                                .recommended_departure_at,
-                            )}
-                            {recommendation.airport_pickup_timing.arrival_basis
-                              ? ` · ${label(recommendation.airport_pickup_timing.arrival_basis)} arrival basis`
-                              : ""}
-                          </p>
-                        )}
-                      </section>
-                    )}
-                    <section className="dispatch-why">
-                      <h3>Why recommended</h3>
-                      <ul>
-                        {(recommendation.explanation ?? []).map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </section>
-                    <DispatchChecks summary={data.summary} />
-                    {recommendation.gis_preview && (
-                      <GisPreview
-                        recommendation={recommendation}
-                        request={selected}
-                        route={consolidation?.recommendation ? null : route}
-                        plannedRoute={consolidation?.recommendation ? null : plannedRoute}
-                        vehiclePosition={
-                          consolidation?.recommendation ? null : recommendedVehiclePosition
-                        }
-                        routeState={routeState}
-                        stops={consolidation?.recommendation?.route.stops}
-                      />
-                    )}
-                    <SmartConsolidation
-                      currentRequestNumber={selected.request_number}
-                      loading={analyzingConsolidation}
-                      result={consolidation}
-                      plan={consolidationPlan}
-                      busy={busy}
-                      onKeepSeparate={() => setConsolidation(null)}
-                      onConfirm={() => void acceptConsolidation()}
-                      onPrepare={() => void preparePlan()}
-                    />
-                  </>
-                ) : attention ? (
-                  <>
-                    <div className="dispatch-attention">
-                      <strong>Needs Attention</strong>
-                      <p>No valid recommendation is currently available.</p>
-                      <small>{attention.reason}</small>
-                    </div>
-                    <DispatchChecks summary={data.summary} />
-                  </>
-                ) : (
-                  <>
-                    <div className="dispatch-attention dispatch-attention--neutral">
-                      <strong>Recommendation Unavailable</strong>
-                      <p>No valid recommendation is currently available.</p>
-                      <small>Use Recompute Recommendation to retry.</small>
-                    </div>
-                    <DispatchChecks summary={data.summary} />
-                  </>
-                )}
-              </div>
-            </div>
-            {selected && (
-              <div className="dispatch-actions-bar">
-                {!assignment && recommendation && !manual && (
                   <button
-                    ref={confirmTriggerRef}
-                    className="btn-confirm"
-                    onClick={() => {
-                      setError("");
-                      setConfirmationToken(recommendation.recommendation_token);
-                      setConfirmationOpen(true);
-                    }}
+                    type="button"
+                    className="dispatch-icon-btn"
+                    aria-label="Next request"
+                    title="Next request"
+                    onClick={() => stepRequest(1)}
+                    disabled={
+                      selectedIndex < 0 ||
+                      selectedIndex >= visibleRequests.length - 1 ||
+                      busy
+                    }
+                  >
+                    <ChevronRight aria-hidden="true" />
+                  </button>
+                  <button
+                    ref={drawerCloseRef}
+                    type="button"
+                    className="dispatch-icon-btn dispatch-icon-btn--close"
+                    aria-label="Close request drawer"
+                    title="Close (Esc)"
+                    onClick={closeDrawer}
                     disabled={busy}
                   >
-                    Confirm Recommendation
+                    <X aria-hidden="true" />
                   </button>
-                )}
-                {selected.status === "READY_FOR_DISPATCH" && !assignment && (
-                  <button
-                    className="btn-action--filled"
-                    onClick={() => setManual((value) => !value)}
-                  >
-                    {manual ? "Cancel Manual Override" : "Manual Override"}
-                  </button>
-                )}
-                {manual &&
-                  selected.status === "READY_FOR_DISPATCH" &&
-                  !assignment && (
-                    <div className="dispatch-manual">
-                      <label>
-                        Eligible Driver
-                        <select
-                          value={driverId}
-                          onChange={(event) => setDriverId(event.target.value)}
-                        >
-                          <option value="">Select driver</option>
-                          {(
-                            data.manual_candidates?.[selected.id]?.drivers ??
-                            data.eligible_drivers
-                          ).map((driver) => (
-                            <option value={driver.id} key={driver.id}>
-                              {driver.full_name} · {driver.driver_code} ·
-                              ELIGIBLE
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Valid Vehicle
-                        <select
-                          value={vehicleId}
-                          onChange={(event) => setVehicleId(event.target.value)}
-                        >
-                          <option value="">Select vehicle</option>
-                          {(
-                            data.manual_candidates?.[selected.id]?.vehicles ??
-                            data.active_vehicles
-                          ).map((vehicle) => (
-                            <option
-                              value={vehicle.id}
-                              key={vehicle.id}
-                              disabled={vehicle.number_coding?.status === "RESTRICTED" || vehicle.number_coding?.status === "UNKNOWN"}
-                            >
-                              {vehicle.display_name} · {vehicle.plate_number}
-                              {vehicle.number_coding ? ` · ${codingLabels[vehicle.number_coding.status]} · ${vehicle.number_coding.reason}` : ""}
-                              {vehicle.current_location_available
-                                ? ""
-                                : " · Current location unavailable — manual assignment only"}
-                            </option>
-                          ))}
-                        </select>
-                        {vehicleId && (() => {
-                          const vehicle = (data.manual_candidates?.[selected.id]?.vehicles ?? []).find((item) => String(item.id) === vehicleId);
-                          return vehicle?.number_coding ? <small className={`dispatch-coding dispatch-coding--${vehicle.number_coding.status.toLowerCase()}`}>{codingLabels[vehicle.number_coding.status]} · {vehicle.number_coding.reason}</small> : null;
-                        })()}
-                      </label>
-                      <label>
-                        Override reason
-                        <textarea
-                          value={reason}
-                          onChange={(event) => setReason(event.target.value)}
-                          placeholder="Explain why another valid Driver/Vehicle pair is being selected."
-                        />
-                      </label>
-                      <button
-                        className="btn-confirm"
-                        disabled={
-                          busy || !driverId || !vehicleId || !reason.trim()
-                        }
-                        onClick={confirm}
-                      >
-                        Confirm Manual Assignment
-                      </button>
-                    </div>
-                  )}
-              </div>
-            )}
-          </section>
-          <section className="dispatch-review" aria-label="Assignment Review">
-            <header className="dispatch-panel-header">
-              <strong>Assignment Review</strong>
-            </header>
-            <div className="dispatch-review-scroll">
-              {!selected ? (
-                <p className="dispatch-empty">Waiting for request selection.</p>
-              ) : assignment ? (
-                <>
-                  <Confirmed assignment={assignment} />
-                  <Audit events={data.assignment_audit?.[selected.id] ?? []} />
-                </>
-              ) : recommendation ? (
-                <>
-                  <p className="dispatch-state-note">
-                    Pending dispatcher confirmation
-                  </p>
-                  <div className="dispatch-confirmed">
-                    <h2>Proposed Assignment</h2>
-                    <dl>
-                      <Metric
-                        name="Request"
-                        value={selected.request_number}
-                        detail={`${selected.pickup_name} → ${selected.destination_name}`}
-                      />
-                      <Metric
-                        name="Driver"
-                        value={recommendation.recommended_driver.full_name}
-                        detail={recommendation.recommended_driver.driver_code}
-                      />
-                      <Metric
-                        name="Vehicle"
-                        value={recommendation.recommended_vehicle.display_name}
-                        detail={recommendation.recommended_vehicle.plate_number}
-                      />
-                      <Metric
-                        name="Schedule"
-                        value={dateTime(selected.scheduled_pickup_at)}
-                      />
-                    </dl>
-                  </div>
-                  <Schedule context={recommendation.schedule_context} />
-                </>
-              ) : (
-                <div className="dispatch-review-empty">
-                  <strong>No assignment selected</strong>
-                  <p>
-                    Review a valid optimizer recommendation or manual override
-                    before confirming the assignment.
-                  </p>
                 </div>
-              )}
-            </div>
-          </section>
+              </header>
+              <div className="dispatch-detail-body">
+                <div className="dispatch-drawer__toolbar">
+                  <nav
+                    className="nav nav-tabs dispatch-workspace-tabs"
+                    aria-label="Request drawer views"
+                  >
+                    {(
+                      [
+                        ["recommendation", "Recommendation", Sparkles, null],
+                        ["candidates", "Candidates", Users, comparisons.length],
+                        ["exclusions", "Exclusions", Ban, exclusions.length],
+                        ["assignment", "Assignment Review", ClipboardCheck, null],
+                      ] as const
+                    ).map(([tab, text, TabIcon, count]) => (
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={workspaceTab === tab}
+                        className={`nav-link${workspaceTab === tab ? " active" : ""}`}
+                        key={tab}
+                        onClick={() => setWorkspaceTab(tab)}
+                      >
+                        <TabIcon aria-hidden="true" />
+                        {text}
+                        {count !== null && (
+                          <span className="dx-tab-count">{count}</span>
+                        )}
+                      </button>
+                    ))}
+                  </nav>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary dispatch-recompute"
+                    onClick={optimize}
+                    disabled={
+                      optimizing ||
+                      selected.status !== "READY_FOR_DISPATCH" ||
+                      Boolean(assignment)
+                    }
+                  >
+                    <RefreshCw aria-hidden="true" />
+                    {optimizing ? "Calculating…" : "Recompute"}
+                  </button>
+                </div>
+                <div className="dispatch-center-scroll">
+                  {error && !confirmationOpen && (
+                    <p className="form-error dispatch-drawer__error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  {workspaceTab === "assignment" ? (
+                    <div className="dispatch-review-pane">
+                      {!selected ? (
+                        <p className="dispatch-empty">Waiting for request selection.</p>
+                      ) : assignment ? (
+                        <>
+                          <Confirmed assignment={assignment} />
+                          <Audit events={data.assignment_audit?.[selected.id] ?? []} />
+                        </>
+                      ) : recommendation ? (
+                        <>
+                          <div className="dx-pending">
+                            <div className="dx-pending__hero">
+                              <span className="dx-avatar dx-avatar--amber" aria-hidden="true">
+                                <Hourglass />
+                              </span>
+                              <div>
+                                <h2>Proposed Assignment</h2>
+                                <p>Pending dispatcher confirmation</p>
+                              </div>
+                              <StatusBadge
+                                status="pending"
+                                label="Pending confirmation"
+                                tone="warning"
+                              />
+                            </div>
+                            <ResourcePair
+                              driver={recommendation.recommended_driver}
+                              vehicle={recommendation.recommended_vehicle}
+                            />
+                            <dl className="dx-stats dx-stats--2">
+                              <Stat
+                                icon={FileText}
+                                name="Request"
+                                value={selected.request_number}
+                                detail={`${selected.pickup_name} → ${selected.destination_name}`}
+                              />
+                              <Stat
+                                icon={CalendarClock}
+                                tone="amber"
+                                name="Schedule"
+                                value={dateTime(selected.scheduled_pickup_at)}
+                              />
+                            </dl>
+                            <Schedule context={recommendation.schedule_context} />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="dx-empty">
+                          <span className="dx-empty__icon" aria-hidden="true">
+                            <ClipboardList />
+                          </span>
+                          <strong>No assignment selected</strong>
+                          <p>
+                            Review a valid optimizer recommendation or manual override
+                            before confirming the assignment.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      {selected && (
+                        <section
+                          className="dx-card dx-request"
+                          aria-label="Selected Request Context"
+                        >
+                          <ol className="dx-request__route">
+                            <li>
+                              <span className="dx-request__pin" aria-hidden="true">
+                                <MapPin />
+                              </span>
+                              <div>
+                                <small>Pickup</small>
+                                <strong>{selected.pickup_name}</strong>
+                              </div>
+                            </li>
+                            <li>
+                              <span className="dx-request__pin dx-request__pin--end" aria-hidden="true">
+                                <Flag />
+                              </span>
+                              <div>
+                                <small>Destination</small>
+                                <strong>{selected.destination_name}</strong>
+                              </div>
+                            </li>
+                          </ol>
+                          <div className="dx-request__meta">
+                            <span>
+                              <CalendarClock aria-hidden="true" />
+                              {dateTime(selected.scheduled_pickup_at)}
+                            </span>
+                            <span>
+                              <Tag aria-hidden="true" />
+                              {label(selected.request_type)}
+                            </span>
+                          </div>
+                        </section>
+                      )}
+                      {!selected ? (
+                        <p className="dispatch-empty">Select a ready request.</p>
+                      ) : optimizing ? (
+                        <LoadingIndicator
+                          variant="card"
+                          message="Calculating recommendation…"
+                        />
+                      ) : recommendation && workspaceTab === "candidates" ? (
+                        <CandidateTable
+                          items={comparisons}
+                          limited={optimization?.comparison_scope?.limited ?? false}
+                        />
+                      ) : recommendation && workspaceTab === "exclusions" ? (
+                        <ExclusionsPanel items={exclusions} />
+                      ) : recommendation ? (
+                        <>
+                          <div className="dx-status">
+                            <span className="dx-status__ready">
+                              <CheckCheck aria-hidden="true" />
+                              Recommendation ready
+                            </span>
+                            {optimization?.generated_at && (
+                              <span className="dx-status__time">
+                                <Clock aria-hidden="true" />
+                                Updated {dateTime(optimization.generated_at)}
+                              </span>
+                            )}
+                          </div>
+                          <section className="dx-hero" aria-label="Recommended assignment">
+                            <div className="dx-hero__top">
+                              <span className="dx-hero__badge">
+                                <Sparkles aria-hidden="true" />
+                                Best match
+                              </span>
+                              <span className="dx-hero__only">
+                                <Info aria-hidden="true" />
+                                Recommendation only — requires dispatcher confirmation.
+                              </span>
+                            </div>
+                            <h2>{recommendation.request_number}</h2>
+                            <p className="dx-hero__why">
+                              Selected by Google OR-Tools from feasible Driver/Vehicle
+                              candidates using TomTom traffic-aware travel time.
+                            </p>
+                            <ResourcePair
+                              driver={recommendation.recommended_driver}
+                              vehicle={recommendation.recommended_vehicle}
+                              eligible
+                            />
+                            <dl className="dx-stats dx-stats--2">
+                              <Stat
+                                icon={Timer}
+                                tone="teal"
+                                large
+                                name="Travel time"
+                                value={duration(recommendation.travel_time_seconds)}
+                              />
+                              <Stat
+                                icon={Route}
+                                tone="amber"
+                                large
+                                name="Distance"
+                                value={distance(recommendation.distance_meters)}
+                              />
+                            </dl>
+                          </section>
+                          <FuelAdvisory estimate={recommendation.fuel_estimate} />
+                          {recommendation.airport_pickup_timing && (
+                            <section className="dx-card dx-airport">
+                              <SectionTitle icon={Plane}>Airport pickup timing</SectionTitle>
+                              <p>{recommendation.airport_pickup_timing.message}</p>
+                              {recommendation.airport_pickup_timing
+                                .recommended_departure_at && (
+                                <p className="dx-airport__departure">
+                                  <Clock aria-hidden="true" />
+                                  <span>
+                                    Recommended departure:{" "}
+                                    <b>
+                                      {dateTime(
+                                        recommendation.airport_pickup_timing
+                                          .recommended_departure_at,
+                                      )}
+                                    </b>
+                                    {recommendation.airport_pickup_timing.arrival_basis
+                                      ? ` · ${label(recommendation.airport_pickup_timing.arrival_basis)} arrival basis`
+                                      : ""}
+                                  </span>
+                                </p>
+                              )}
+                            </section>
+                          )}
+                          <section className="dx-card">
+                            <SectionTitle icon={Lightbulb}>Why recommended</SectionTitle>
+                            <ul className="dx-why">
+                              {(recommendation.explanation ?? []).map((item) => (
+                                <li key={item}>
+                                  <span aria-hidden="true">
+                                    <Check />
+                                  </span>
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
+                          </section>
+                          <DispatchChecks summary={data.summary} />
+                          {recommendation.gis_preview && (
+                            <GisPreview
+                              recommendation={recommendation}
+                              request={selected}
+                              route={consolidation?.recommendation ? null : route}
+                              plannedRoute={consolidation?.recommendation ? null : plannedRoute}
+                              vehiclePosition={
+                                consolidation?.recommendation ? null : recommendedVehiclePosition
+                              }
+                              routeState={routeState}
+                              stops={consolidation?.recommendation?.route.stops}
+                            />
+                          )}
+                          <SmartConsolidation
+                            currentRequestNumber={selected.request_number}
+                            loading={analyzingConsolidation}
+                            result={consolidation}
+                            plan={consolidationPlan}
+                            busy={busy}
+                            onKeepSeparate={() => setConsolidation(null)}
+                            onConfirm={() => void acceptConsolidation()}
+                            onPrepare={() => void preparePlan()}
+                          />
+                        </>
+                      ) : attention ? (
+                        <>
+                          <div className="dx-notice dx-notice--danger" role="status">
+                            <span className="dx-notice__icon" aria-hidden="true">
+                              <AlertTriangle />
+                            </span>
+                            <div>
+                              <strong>Needs Attention</strong>
+                              <p>No valid recommendation is currently available.</p>
+                              <small>{attention.reason}</small>
+                            </div>
+                          </div>
+                          <DispatchChecks summary={data.summary} />
+                        </>
+                      ) : (
+                        <>
+                          <div className="dx-notice dx-notice--neutral" role="status">
+                            <span className="dx-notice__icon" aria-hidden="true">
+                              <Info />
+                            </span>
+                            <div>
+                              <strong>Recommendation Unavailable</strong>
+                              <p>No valid recommendation is currently available.</p>
+                              <small>Use Recompute Recommendation to retry.</small>
+                            </div>
+                          </div>
+                          <DispatchChecks summary={data.summary} />
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+              <footer className="dispatch-drawer__footer">
+                <div className="dispatch-actions-bar">
+                  {!assignment && recommendation && !manual && (
+                    <button
+                      ref={confirmTriggerRef}
+                      className="btn btn-primary"
+                      onClick={() => {
+                        setError("");
+                        setConfirmationToken(recommendation.recommendation_token);
+                        setConfirmationOpen(true);
+                      }}
+                      disabled={busy}
+                    >
+                      <CheckCheck aria-hidden="true" />
+                      Confirm Recommendation
+                    </button>
+                  )}
+                  {selected.status === "READY_FOR_DISPATCH" && !assignment && (
+                    <button
+                      className="btn btn-outline-secondary dx-btn-ghost"
+                      onClick={() => setManual((value) => !value)}
+                    >
+                      {manual ? (
+                        <X aria-hidden="true" />
+                      ) : (
+                        <SlidersHorizontal aria-hidden="true" />
+                      )}
+                      {manual ? "Cancel Manual Override" : "Manual Override"}
+                    </button>
+                  )}
+                  {manual &&
+                    selected.status === "READY_FOR_DISPATCH" &&
+                    !assignment && (
+                      <div className="dispatch-manual">
+                        <h4 className="dx-manual__title">
+                          <SlidersHorizontal aria-hidden="true" />
+                          Manual override
+                        </h4>
+                        <label className="form-label">
+                          Eligible Driver
+                          <select className="form-select"
+                            value={driverId}
+                            onChange={(event) => setDriverId(event.target.value)}
+                          >
+                            <option value="">Select driver</option>
+                            {(
+                              data.manual_candidates?.[selected.id]?.drivers ??
+                              data.eligible_drivers
+                            ).map((driver) => (
+                              <option value={driver.id} key={driver.id}>
+                                {driver.full_name} · {driver.driver_code} ·
+                                ELIGIBLE
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="form-label">
+                          Valid Vehicle
+                          <select className="form-select"
+                            value={vehicleId}
+                            onChange={(event) => setVehicleId(event.target.value)}
+                          >
+                            <option value="">Select vehicle</option>
+                            {(
+                              data.manual_candidates?.[selected.id]?.vehicles ??
+                              data.active_vehicles
+                            ).map((vehicle) => (
+                              <option
+                                value={vehicle.id}
+                                key={vehicle.id}
+                                disabled={vehicle.number_coding?.status === "RESTRICTED" || vehicle.number_coding?.status === "UNKNOWN"}
+                              >
+                                {vehicle.display_name} · {vehicle.plate_number}
+                                {vehicle.number_coding ? ` · ${codingLabels[vehicle.number_coding.status]} · ${vehicle.number_coding.reason}` : ""}
+                                {vehicle.current_location_available
+                                  ? ""
+                                  : " · Current location unavailable — manual assignment only"}
+                              </option>
+                            ))}
+                          </select>
+                          {vehicleId && (() => {
+                            const vehicle = (data.manual_candidates?.[selected.id]?.vehicles ?? []).find((item) => String(item.id) === vehicleId);
+                            return vehicle?.number_coding ? <small className={`dispatch-coding dispatch-coding--${vehicle.number_coding.status.toLowerCase()}`}>{codingLabels[vehicle.number_coding.status]} · {vehicle.number_coding.reason}</small> : null;
+                          })()}
+                        </label>
+                        <label className="form-label">
+                          Override reason
+                          <textarea className="form-control"
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            placeholder="Explain why another valid Driver/Vehicle pair is being selected."
+                          />
+                        </label>
+                        <button
+                          className="btn btn-primary"
+                          disabled={
+                            busy || !driverId || !vehicleId || !reason.trim()
+                          }
+                          onClick={confirm}
+                        >
+                          <CheckCheck aria-hidden="true" />
+                          Confirm Manual Assignment
+                        </button>
+                      </div>
+                    )}
+                </div>
+              </footer>
+            </aside>
+            </>
+          )}
         </div>
       )}
       {state === "ready" &&
@@ -928,12 +1271,17 @@ export default function DispatchBoardPage() {
         boardView === "confirmed" &&
         (data.assignments.length === 0 ? (
           <div className="dispatch-confirmed-empty">
-            No confirmed assignments yet.
+            <span className="dispatch-confirmed-empty__icon" aria-hidden="true">
+              <ClipboardCheck />
+            </span>
+            <strong>No confirmed assignments yet</strong>
+            <p>
+              Once a dispatcher confirms a recommendation or manual override,
+              the driver and vehicle assignment will appear here.
+            </p>
           </div>
         ) : (
-          <div
-            className={`dispatch-confirmed-view${selectedConfirmedAssignment ? " has-selection" : ""}`}
-          >
+          <div className="dispatch-confirmed-view">
             <ConfirmedAssignmentsList
               assignments={confirmedAssignments}
               page={confirmedPage}
@@ -944,19 +1292,82 @@ export default function DispatchBoardPage() {
               onSelect={(item) => setSelectedAssignmentId(item.id)}
             />
             {selectedConfirmedAssignment && (
+              <>
+                <DrawerBackdrop onClick={closeConfirmedDrawer} />
               <aside
-                className="dispatch-confirmed-detail"
-                aria-label="Confirmed Assignment Details"
+                className="dispatch-drawer dispatch-drawer--confirmed"
+                role="dialog"
+                aria-modal="false"
+                aria-labelledby="dispatch-confirmed-drawer-title"
               >
-                <Confirmed assignment={selectedConfirmedAssignment} />
-                <Audit
-                  events={
-                    data.assignment_audit?.[
-                      selectedConfirmedAssignment.transport_request_id
-                    ] ?? []
-                  }
-                />
+                <header className="dispatch-drawer__header">
+                  <div className="dispatch-title">
+                    <span className="dispatch-title-icon" aria-hidden="true">
+                      <ClipboardCheck />
+                    </span>
+                    <div className="dispatch-title-text">
+                      <strong id="dispatch-confirmed-drawer-title">
+                        {selectedConfirmedAssignment.request_number}
+                      </strong>
+                      <small>Confirmed Assignment Details</small>
+                    </div>
+                  </div>
+                  <div className="dispatch-drawer__nav">
+                    {confirmedIndex >= 0 && (
+                      <span className="dispatch-drawer__pos">
+                        {confirmedIndex + 1} of {data.assignments.length}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="dispatch-icon-btn"
+                      aria-label="Previous assignment"
+                      title="Previous assignment"
+                      onClick={() => stepConfirmed(-1)}
+                      disabled={confirmedIndex <= 0}
+                    >
+                      <ChevronLeft aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="dispatch-icon-btn"
+                      aria-label="Next assignment"
+                      title="Next assignment"
+                      onClick={() => stepConfirmed(1)}
+                      disabled={
+                        confirmedIndex < 0 ||
+                        confirmedIndex >= data.assignments.length - 1
+                      }
+                    >
+                      <ChevronRight aria-hidden="true" />
+                    </button>
+                    <button
+                      ref={drawerCloseRef}
+                      type="button"
+                      className="dispatch-icon-btn dispatch-icon-btn--close"
+                      aria-label="Close assignment drawer"
+                      title="Close (Esc)"
+                      onClick={closeConfirmedDrawer}
+                    >
+                      <X aria-hidden="true" />
+                    </button>
+                  </div>
+                </header>
+                <div
+                  className="dispatch-confirmed-detail"
+                  aria-label="Confirmed Assignment Details"
+                >
+                  <Confirmed assignment={selectedConfirmedAssignment} />
+                  <Audit
+                    events={
+                      data.assignment_audit?.[
+                        selectedConfirmedAssignment.transport_request_id
+                      ] ?? []
+                    }
+                  />
+                </div>
               </aside>
+              </>
             )}
           </div>
         ))}
@@ -1048,7 +1459,7 @@ export default function DispatchBoardPage() {
               <footer>
                 <button
                   type="button"
-                  className="btn-filter"
+                  className="btn btn-outline-secondary"
                   onClick={() => setConfirmationOpen(false)}
                   disabled={busy}
                 >
@@ -1056,7 +1467,7 @@ export default function DispatchBoardPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-confirm"
+                  className="btn btn-primary"
                   onClick={() => void confirm()}
                   disabled={busy}
                 >
@@ -1074,27 +1485,28 @@ function DispatchChecks({
 }: {
   summary: DispatchBoardData["summary"];
 }) {
+  const checks: [string, LucideIcon, number, string][] = [
+    ["Driver eligibility", UserCheck, summary.no_eligible_driver, "blocked"],
+    ["GIS vehicle", MapPin, summary.no_gis_vehicle, "blocked"],
+    ["Schedule conflict", CalendarX, summary.schedule_conflict, "blocked"],
+    ["Number Coding", Ban, summary.number_coding_blocked ?? 0, "restricted"],
+  ];
   return (
-    <section className="dispatch-checks" aria-label="Dispatch Checks">
-      <h3>Dispatch Checks</h3>
-      <dl>
-        <Metric
-          name="Driver eligibility"
-          value={`${summary.no_eligible_driver} blocked`}
-        />
-        <Metric
-          name="GIS vehicle"
-          value={`${summary.no_gis_vehicle} blocked`}
-        />
-        <Metric
-          name="Schedule conflict"
-          value={`${summary.schedule_conflict} blocked`}
-        />
-        <Metric
-          name="Number Coding"
-          value={`${summary.number_coding_blocked ?? 0} restricted`}
-        />
-        <Metric
+    <section className="dx-card" aria-label="Dispatch Checks">
+      <SectionTitle icon={ClipboardCheck}>Dispatch Checks</SectionTitle>
+      <dl className="dx-stats dx-stats--2">
+        {checks.map(([name, icon, count, word]) => (
+          <Stat
+            key={name}
+            icon={icon}
+            name={name}
+            tone={count === 0 ? "green" : "red"}
+            value={`${count} ${word}`}
+          />
+        ))}
+        <Stat
+          icon={Route}
+          tone="neutral"
           name="Route feasibility"
           value="Awaiting valid recommendation"
         />
@@ -1125,14 +1537,46 @@ function RequestRow({
         : assigned
           ? "Confirmed"
           : attention || "Awaiting Assignment";
+  const tone =
+    statusText === "Completed"
+      ? "completed"
+      : statusText === "Confirmed"
+        ? "confirmed"
+        : statusText === "Ready for Dispatch"
+          ? "ready"
+          : attention
+            ? "attention"
+            : "pending";
+  const load =
+    item.request_category === "PASSENGER_TRANSPORT"
+      ? `${item.passenger_count} passengers${item.required_vehicle_type ? ` · ${label(item.required_vehicle_type)}` : ""}`
+      : ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(item.request_type)
+        ? `${item.load_description || "Supply load"}${item.estimated_weight_kg ? ` · ${item.estimated_weight_kg} kg` : " · weight not recorded"}`
+        : item.load_description || "Delivery logistics";
   return (
-    <button
+    <tr
       className={`dispatch-row${selected ? " selected" : ""}`}
+      data-tone={tone}
+      data-request-id={item.id}
+      tabIndex={0}
+      aria-current={selected ? "true" : undefined}
       onClick={onClick}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onClick();
+        }
+      }}
     >
-      <div className="dispatch-row-primary">
+      <td className="dispatch-cell-request">
         <strong>{item.request_number}</strong>
-        <span className="dispatch-row-type">{label(item.request_type)}</span>
+        <span className="dispatch-row__type">
+          <Tag aria-hidden="true" />
+          {label(item.request_type)}
+        </span>
+      </td>
+      <td className="dispatch-cell-status">
         <StatusBadge
           status={
             statusText === "Completed"
@@ -1156,26 +1600,50 @@ function RequestRow({
           }
           label={statusText}
         />
-      </div>
-      <div className="dispatch-row-secondary">
-        <span className="dispatch-row-route">
-          {item.pickup_name} → {item.destination_name}
+      </td>
+      <td className="dispatch-cell-route">
+        <span className="dispatch-row__route">
+          <MapPin aria-hidden="true" />
+          <span>
+            {item.pickup_name} → {item.destination_name}
+          </span>
         </span>
-        <span className="dispatch-row-time">
+      </td>
+      <td className="dispatch-cell-time">
+        <time dateTime={item.scheduled_pickup_at}>
+          <Clock aria-hidden="true" />
           {dateTime(item.scheduled_pickup_at)}
-        </span>
-      </div>
-      <div className="dispatch-row-meta">
-        <span>{item.source_system && label(item.source_system)}</span>
+        </time>
+      </td>
+      <td className="dispatch-cell-load">
         <span>
-          {item.request_category === "PASSENGER_TRANSPORT"
-            ? `${item.passenger_count} passengers${item.required_vehicle_type ? ` · ${label(item.required_vehicle_type)}` : ""}`
-            : ["SUPPLIER_PICKUP", "BRANCH_TRANSFER"].includes(item.request_type)
-              ? `${item.load_description || "Supply load"}${item.estimated_weight_kg ? ` · ${item.estimated_weight_kg} kg` : " · weight not recorded"}`
-              : item.load_description || "Delivery logistics"}
+          <Users aria-hidden="true" />
+          {load}
         </span>
-      </div>
-    </button>
+      </td>
+      <td className="dispatch-cell-source">
+        {item.source_system && (
+          <span>
+            <User aria-hidden="true" />
+            {label(item.source_system)}
+          </span>
+        )}
+      </td>
+      <td className="dispatch-cell-action">
+        <button
+          type="button"
+          className="btn btn-outline-secondary"
+          tabIndex={-1}
+          onClick={(event) => {
+            event.stopPropagation();
+            onClick();
+          }}
+        >
+          Review
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </td>
+    </tr>
   );
 }
 function Schedule({
@@ -1184,31 +1652,48 @@ function Schedule({
   context: Recommendation["schedule_context"];
 }) {
   return (
-    <section className="dispatch-schedule">
-      <h3>Resource Schedule</h3>
-      <p>
-        <b>Selected request</b>
-        <span>
-          {dateTime(context.selected.start)} → {dateTime(context.selected.end)}
+    <section className="dx-card" aria-label="Resource Schedule">
+      <SectionTitle icon={CalendarClock}>Resource Schedule</SectionTitle>
+      <div className="dx-window">
+        <span className="dx-window__icon" aria-hidden="true">
+          <Navigation />
         </span>
-      </p>
-      {(["driver", "vehicle"] as const).map((kind) => (
-        <div key={kind}>
-          <strong>
-            {label(kind)} timeline · {context[kind].status}
-          </strong>
-          {context[kind].windows.length === 0 ? (
-            <small>No overlapping confirmed assignments.</small>
-          ) : (
-            context[kind].windows.map((window) => (
-              <small key={`${kind}-${window.request_number}`}>
-                {window.request_number}: {dateTime(window.start)} →{" "}
-                {dateTime(window.end)}
-              </small>
-            ))
-          )}
+        <div>
+          <small>Selected request</small>
+          <b>
+            {dateTime(context.selected.start)} → {dateTime(context.selected.end)}
+          </b>
         </div>
-      ))}
+      </div>
+      <div className="dx-timelines">
+        {(["driver", "vehicle"] as const).map((kind) => (
+          <div className="dx-timeline" key={kind}>
+            <div className="dx-timeline__head">
+              <span
+                className={`dx-cell__icon${kind === "vehicle" ? " dx-cell__icon--teal" : ""}`}
+                aria-hidden="true"
+              >
+                {kind === "driver" ? <User /> : <Car />}
+              </span>
+              <strong>{label(kind)} timeline</strong>
+              <em className="dx-status-chip">{context[kind].status}</em>
+            </div>
+            {context[kind].windows.length === 0 ? (
+              <p className="dx-inline-note dx-inline-note--ok">
+                <Check aria-hidden="true" />
+                No overlapping confirmed assignments.
+              </p>
+            ) : (
+              context[kind].windows.map((window) => (
+                <small key={`${kind}-${window.request_number}`}>
+                  {window.request_number}: {dateTime(window.start)} →{" "}
+                  {dateTime(window.end)}
+                </small>
+              ))
+            )}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -1237,19 +1722,25 @@ function ConfirmedAssignmentsList({
       aria-label="Confirmed Assignments"
     >
       <header>
-        <strong>Confirmed Assignments ({total})</strong>
+        <span className="dispatch-title">
+          <ClipboardCheck className="dispatch-title-icon" aria-hidden="true" />
+          <strong>Confirmed Assignments</strong>
+        </span>
+        <span className="dispatch-queue-count">
+          {total} assignment{total === 1 ? "" : "s"}
+        </span>
       </header>
-      <div className="dispatch-confirmed-table-wrap">
-        <table>
+      <div className="dispatch-confirmed-table-wrap table-responsive">
+        <table className="dispatch-table dispatch-table--confirmed">
           <thead>
             <tr>
-              <th>Request</th>
-              <th>Driver</th>
-              <th>Vehicle</th>
-              <th>Driver Acknowledgement</th>
-              <th>Execution Status</th>
-              <th>Confirmed At</th>
-              <th>
+              <th scope="col">Request</th>
+              <th scope="col">Driver</th>
+              <th scope="col">Vehicle</th>
+              <th scope="col">Driver Acknowledgement</th>
+              <th scope="col">Execution Status</th>
+              <th scope="col">Confirmed At</th>
+              <th scope="col">
                 <span className="visually-hidden">View</span>
               </th>
             </tr>
@@ -1258,15 +1749,41 @@ function ConfirmedAssignmentsList({
             {assignments.map((assignment) => (
               <tr
                 key={assignment.id}
-                className={assignment.id === selectedId ? "selected" : ""}
+                className={`dispatch-row${assignment.id === selectedId ? " selected" : ""}`}
+                data-tone={
+                  assignment.execution_status === "COMPLETED"
+                    ? "completed"
+                    : assignment.is_accepted
+                      ? "confirmed"
+                      : "pending"
+                }
+                tabIndex={0}
+                aria-current={assignment.id === selectedId ? "true" : undefined}
                 onClick={() => onSelect(assignment)}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onSelect(assignment);
+                  }
+                }}
               >
-                <td>
+                <td className="dispatch-cell-request">
                   <strong>{assignment.request_number}</strong>
                 </td>
-                <td>{assignment.driver.full_name}</td>
-                <td>{assignment.vehicle.display_name}</td>
-                <td>
+                <td className="dispatch-cell-icon">
+                  <span>
+                    <User aria-hidden="true" />
+                    {assignment.driver.full_name}
+                  </span>
+                </td>
+                <td className="dispatch-cell-icon">
+                  <span>
+                    <Car aria-hidden="true" />
+                    {assignment.vehicle.display_name}
+                  </span>
+                </td>
+                <td className="dispatch-cell-status">
                   <StatusBadge
                     status={assignment.is_accepted ? "accepted" : "awaiting"}
                     label={
@@ -1277,7 +1794,7 @@ function ConfirmedAssignmentsList({
                     tone={assignment.is_accepted ? "success" : "warning"}
                   />
                 </td>
-                <td>
+                <td className="dispatch-cell-status">
                   <StatusBadge
                     status={assignment.execution_status}
                     label={assignment.execution_status_label}
@@ -1288,13 +1805,23 @@ function ConfirmedAssignmentsList({
                     }
                   />
                 </td>
-                <td>
+                <td className="dispatch-cell-time">
                   <time dateTime={assignment.confirmed_at}>
+                    <CalendarCheck aria-hidden="true" />
                     {dateTime(assignment.confirmed_at)}
                   </time>
                 </td>
-                <td>
-                  <button type="button" onClick={() => onSelect(assignment)}>
+                <td className="dispatch-cell-action">
+                  <button
+                    className="btn btn-outline-secondary"
+                    type="button"
+                    tabIndex={-1}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onSelect(assignment);
+                    }}
+                  >
+                    <Eye aria-hidden="true" />
                     View
                   </button>
                 </td>
@@ -1313,21 +1840,25 @@ function ConfirmedAssignmentsList({
           </span>
           <div>
             <button
+              className="btn btn-outline-secondary"
               type="button"
               disabled={page === 1}
               onClick={() => onPageChange(page - 1)}
             >
+              <ChevronLeft aria-hidden="true" />
               Previous
             </button>
             <span>
               Page {page} of {pageCount}
             </span>
             <button
+              className="btn btn-outline-secondary"
               type="button"
               disabled={page === pageCount}
               onClick={() => onPageChange(page + 1)}
             >
               Next
+              <ChevronRight aria-hidden="true" />
             </button>
           </div>
         </nav>
@@ -1343,52 +1874,138 @@ function Audit({
 }) {
   return (
     <section className="dispatch-audit">
-      <h3>Assignment Audit</h3>
+      <h3>
+        <History aria-hidden="true" />
+        Assignment Audit
+      </h3>
       {events.length === 0 ? (
         <p>No persisted assignment events.</p>
       ) : (
-        events.map((event, index) => (
-          <article key={`${event.timestamp}-${index}`}>
-            <time>{dateTime(event.timestamp)}</time>
-            <strong>{label(event.kind)}</strong>
-            {event.driver && event.vehicle && (
-              <span>
-                {event.driver.full_name} + {event.vehicle.display_name}
+        <ol className="dispatch-audit__list">
+          {events.map((event, index) => (
+            <li key={`${event.timestamp}-${index}`}>
+              <span className="dispatch-audit__dot" aria-hidden="true">
+                <BadgeCheck />
               </span>
-            )}
-            <small>
-              {event.selection_mode && `${label(event.selection_mode)} · `}by{" "}
-              {event.operator}
-            </small>
-            {event.reason && <small>Reason: {event.reason}</small>}
-          </article>
-        ))
+              <div className="dispatch-audit__body">
+                <div className="dispatch-audit__head">
+                  <strong>{label(event.kind)}</strong>
+                  <time>{dateTime(event.timestamp)}</time>
+                </div>
+                {event.driver && event.vehicle && (
+                  <span className="dispatch-audit__line">
+                    <Car aria-hidden="true" />
+                    {event.driver.full_name} + {event.vehicle.display_name}
+                  </span>
+                )}
+                <small className="dispatch-audit__line">
+                  <UserCheck aria-hidden="true" />
+                  {event.selection_mode && `${label(event.selection_mode)} · `}
+                  by {event.operator}
+                </small>
+                {event.reason && (
+                  <small className="dispatch-audit__reason">
+                    Reason: {event.reason}
+                  </small>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   );
 }
+
+function Fact({
+  icon: Icon,
+  name,
+  value,
+}: {
+  icon: LucideIcon;
+  name: string;
+  value: string;
+}) {
+  return (
+    <div>
+      <dt>
+        <Icon aria-hidden="true" />
+        {name}
+      </dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
 function Confirmed({ assignment }: { assignment: DispatchAssignment }) {
   return (
-    <div className="dispatch-confirmed">
-      <h2>Confirmed Assignment</h2>
-      <dl>
-        <Metric name="Request" value={assignment.request_number} />
-        <Metric
-          name="Driver"
-          value={assignment.driver.full_name}
-          detail={assignment.driver.driver_code}
+    <div className="dispatch-confirmed dispatch-confirmed--detail">
+      <div className="dispatch-confirmed__hero">
+        <span className="dispatch-confirmed__check" aria-hidden="true">
+          <BadgeCheck />
+        </span>
+        <div className="dispatch-confirmed__heading">
+          <h2>Confirmed Assignment</h2>
+          <p>
+            {assignment.request_number} · confirmed{" "}
+            {dateTime(assignment.confirmed_at)}
+          </p>
+        </div>
+        <div className="dispatch-confirmed__badges">
+          <StatusBadge
+            status={assignment.is_accepted ? "accepted" : "awaiting"}
+            label={
+              assignment.is_accepted
+                ? "Accepted"
+                : "Awaiting Driver Acceptance"
+            }
+            tone={assignment.is_accepted ? "success" : "warning"}
+          />
+          <StatusBadge
+            status={assignment.execution_status}
+            label={assignment.execution_status_label}
+            tone={
+              assignment.execution_status === "COMPLETED" ? "success" : "info"
+            }
+          />
+        </div>
+      </div>
+      <div className="dispatch-confirmed__resources">
+        <article>
+          <span className="dispatch-confirmed__avatar" aria-hidden="true">
+            <User />
+          </span>
+          <div>
+            <small>Driver</small>
+            <strong>{assignment.driver.full_name}</strong>
+            <span>{assignment.driver.driver_code}</span>
+          </div>
+        </article>
+        <article>
+          <span className="dispatch-confirmed__avatar" aria-hidden="true">
+            <Car />
+          </span>
+          <div>
+            <small>Vehicle</small>
+            <strong>{assignment.vehicle.display_name}</strong>
+            <span>{assignment.vehicle.plate_number}</span>
+          </div>
+        </article>
+      </div>
+      <dl className="dispatch-confirmed__facts">
+        <Fact icon={FileText} name="Request" value={assignment.request_number} />
+        <Fact
+          icon={UserCheck}
+          name="Confirmed by"
+          value={assignment.confirmed_by}
         />
-        <Metric
-          name="Vehicle"
-          value={assignment.vehicle.display_name}
-          detail={assignment.vehicle.plate_number}
-        />
-        <Metric name="Confirmed by" value={assignment.confirmed_by} />
-        <Metric
+        <Fact
+          icon={SlidersHorizontal}
           name="Selection source"
           value={label(assignment.selection_mode)}
         />
-        <Metric
+        <Fact
+          icon={assignment.is_accepted ? BadgeCheck : Hourglass}
           name="Driver acknowledgement"
           value={
             assignment.is_accepted
@@ -1396,7 +2013,8 @@ function Confirmed({ assignment }: { assignment: DispatchAssignment }) {
               : "Awaiting Driver Acceptance"
           }
         />
-        <Metric
+        <Fact
+          icon={Navigation}
           name="Execution"
           value={
             assignment.execution_status === "COMPLETED" &&
@@ -1405,14 +2023,29 @@ function Confirmed({ assignment }: { assignment: DispatchAssignment }) {
               : assignment.execution_status_label
           }
         />
-        <Metric name="Confirmed at" value={dateTime(assignment.confirmed_at)} />
+        <Fact
+          icon={CalendarCheck}
+          name="Confirmed at"
+          value={dateTime(assignment.confirmed_at)}
+        />
         {assignment.accepted_at && (
-          <Metric name="Accepted at" value={dateTime(assignment.accepted_at)} />
+          <Fact
+            icon={CalendarClock}
+            name="Accepted at"
+            value={dateTime(assignment.accepted_at)}
+          />
         )}
-        <Metric name="Last updated" value={dateTime(assignment.updated_at)} />
+        <Fact
+          icon={History}
+          name="Last updated"
+          value={dateTime(assignment.updated_at)}
+        />
       </dl>
       <section className="dispatch-confirmed-schedule">
-        <h3>Resource Schedule</h3>
+        <h3>
+          <CalendarClock aria-hidden="true" />
+          Resource Schedule
+        </h3>
         <p>
           {assignment.driver.full_name} and {assignment.vehicle.display_name}{" "}
           are reserved for {assignment.request_number}.

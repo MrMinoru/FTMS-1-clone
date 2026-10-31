@@ -281,20 +281,24 @@ test("renders the real approved queue and honest empty-safe dispatch controls", 
   expect(requestScroll.closest(".dispatch-page")).toHaveClass("dispatch-page");
   expect(requestScroll.closest(".dispatch-workspace")).toHaveClass("dispatch-workspace");
   expect(requestScroll.closest(".dispatch-queue")).toHaveClass("dispatch-queue");
-  expect(screen.getByText("Recommendation Workspace").closest(".dispatch-recommendation-workspace")).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Assignment Review" })).toHaveClass("dispatch-review");
-  expect(screen.getByRole("tab", { name: "Dispatch Queue 1" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("tab", { name: "Confirmed Assignments 0" })).toHaveAttribute("aria-selected", "false");
-  expect(screen.getByRole("tab", { name: "Dispatch Queue 1" }).closest(".dispatch-view-toolbar")).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: /Dispatch Queue/ })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: /Confirmed Assignments/ })).toHaveAttribute("aria-selected", "false");
+  expect(screen.getByRole("tab", { name: /Dispatch Queue/ }).closest(".request-toolbar--tabs")).toBeInTheDocument();
   expect(screen.queryByText("Review ready requests, validate optimizer recommendations, and confirm assignments.")).not.toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Confirmed Assignments" })).not.toBeInTheDocument();
   expect(requestScroll).toHaveAttribute("tabindex", "0");
   expect(requestScroll).toContainElement(screen.getByText("TR-001"));
+
+  fireEvent.click(screen.getByText("TR-001"));
+  expect(screen.getByText("Recommendation Workspace").closest(".dispatch-drawer")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Assignment Review" }));
+  expect(screen.getByText("No assignment selected")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Recommendation" }));
   expect(
     (await screen.findAllByText("No fresh vehicle telemetry")).length,
   ).toBeGreaterThan(0);
   expect(
-    screen.getByRole("button", { name: "Recompute Recommendation" }),
+    screen.getByRole("button", { name: /Recompute/ }),
   ).toBeInTheDocument();
   const call = fetchMock.mock.calls.find(([input]) => isOptimization(input));
   expect(requestIds(call?.[1])).toEqual(["request-1"]);
@@ -323,9 +327,6 @@ test("renders authoritative KPI values as read-only statistics", async () => {
   );
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
-  await waitFor(() =>
-    expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(1),
-  );
   const expected = [
     ["unassigned", "7", "Ready / Unassigned"],
     ["eligible", "5", "Optimizer Eligible"],
@@ -345,8 +346,12 @@ test("renders authoritative KPI values as read-only statistics", async () => {
     fireEvent.click(card);
   }
   expect(screen.queryByRole("button", { name: /Ready \/ Unassigned|Optimizer Eligible|Needs Attention|Confirmed|No Eligible Driver|No GIS Vehicle|Schedule Conflict/ })).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /TR-001 Guest Transfer/ })).toHaveClass("selected");
-  expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(1);
+  const row = within(screen.getByRole("region", { name: "Dispatch requests" })).getByText("TR-001").closest("tr")!;
+  fireEvent.click(row);
+  expect(row).toHaveClass("selected");
+  await waitFor(() =>
+    expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(1),
+  );
 });
 
 test("shows OR-Tools recommendation with real TomTom metrics and confirms only on click", async () => {
@@ -390,6 +395,7 @@ test("shows OR-Tools recommendation with real TomTom metrics and confirms only o
     });
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect((await screen.findAllByText("Juan Dela Cruz")).length).toBeGreaterThan(
     0,
   );
@@ -400,7 +406,7 @@ test("shows OR-Tools recommendation with real TomTom metrics and confirms only o
   expect(screen.getByText("Regular Diesel")).toBeInTheDocument();
   expect(screen.getByText("Fleet Reference Baseline")).toBeInTheDocument();
   expect(screen.getByText("No valid Shell partner price")).toBeInTheDocument();
-  expect(screen.getByText(/Recommendation ready · updated/)).toBeInTheDocument();
+  expect(screen.getByText(/Recommendation ready/)).toBeInTheDocument();
   expect(
     fetchMock.mock.calls.some((call) => String(call[0]).endsWith("confirm/")),
   ).toBe(false);
@@ -424,10 +430,10 @@ test("shows OR-Tools recommendation with real TomTom metrics and confirms only o
   fireEvent.click(screen.getByRole("button", { name: "Confirm Recommendation" }));
   drawer = screen.getByRole("dialog", { name: "Confirm assignment" });
   fireEvent.click(within(drawer).getByRole("button", { name: "Confirm Assignment" }));
-  expect(await screen.findByRole("tab", { name: "Confirmed Assignments 1" })).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "Dispatch Queue 0" })).toHaveAttribute("aria-selected", "true");
+  expect(await screen.findByRole("tab", { name: /Confirmed Assignments 1/ })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: /Dispatch Queue 0/ })).toHaveAttribute("aria-selected", "true");
   expect(within(screen.getByRole("region", { name: "Dispatch requests" })).queryByText("TR-001")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("tab", { name: "Confirmed Assignments 1" }));
+  fireEvent.click(screen.getByRole("tab", { name: /Confirmed Assignments 1/ }));
   expect(await screen.findByRole("region", { name: "Confirmed Assignments" })).toBeInTheDocument();
   expect(screen.getAllByText("Awaiting Driver Acceptance").length).toBeGreaterThan(0);
 });
@@ -452,9 +458,10 @@ test("manual modification requires a reason and identifies no-location vehicles"
   );
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   await waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Recompute Recommendation" }),
+      screen.getByRole("button", { name: /Recompute/ }),
     ).toBeEnabled(),
   );
   fireEvent.click(screen.getByRole("button", { name: "Manual Override" }));
@@ -493,6 +500,7 @@ test("shows number coding checks, exclusions, explanations, and disables blocked
   vi.spyOn(globalThis, "fetch").mockImplementation((input) => isOptimization(input) ? json(codingRecommendation) : isRecommendationRoute(input) ? json(unavailableRecommendationRoute) : json({ ...board, summary:{ ...board.summary, number_coding_blocked:2 }, manual_candidates:{ "request-1":{ drivers:[driver], vehicles:[restricted,unknown,exempt,suspended,clear] } } }));
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   await screen.findByText("Why recommended");
   expect(await screen.findByText("2 restricted")).toBeInTheDocument();
   expect(await screen.findByText("Number coding: verified exemption")).toBeInTheDocument();
@@ -525,6 +533,7 @@ test("renders controlled recommendation errors and backend infeasibility reasons
   );
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(
     (await screen.findAllByText("No fresh vehicle telemetry")).length,
   ).toBeGreaterThan(0);
@@ -536,6 +545,7 @@ test("renders explainability, candidates, GIS truth, schedules, and no fabricate
   );
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(await screen.findByText("Why recommended")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Candidate Comparison" })).not.toBeInTheDocument();
   expect(screen.getByText("GIS Recommendation Preview")).toBeInTheDocument();
@@ -544,20 +554,18 @@ test("renders explainability, candidates, GIS truth, schedules, and no fabricate
   expect(mapMarkers.some(({ element }) =>
     element.getAttribute("aria-label")?.startsWith("Recommended vehicle:"),
   )).toBe(false);
-  expect(screen.getByText("Resource Schedule")).toBeInTheDocument();
-  expect(screen.getByText(/Driver timeline · AVAILABLE/)).toBeInTheDocument();
-  expect(screen.getByText(/Vehicle timeline · AVAILABLE/)).toBeInTheDocument();
-  const review = screen.getByRole("region", { name: "Assignment Review" });
-  fireEvent.click(screen.getByRole("tab", { name: "Candidates (1)" }));
+  fireEvent.click(screen.getByRole("tab", { name: /Candidates/ }));
   expect(screen.getByRole("region", { name: "Candidate Comparison" })).toBeInTheDocument();
   expect(screen.getByText("Recommended")).toBeInTheDocument();
-  expect(review).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("tab", { name: "Exclusions (1)" }));
+  fireEvent.click(screen.getByRole("tab", { name: /Exclusions/ }));
   expect(screen.getByText("No Fresh Telemetry")).toBeInTheDocument();
   expect(screen.queryByText("Old Van")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /No Fresh Telemetry/ }));
   expect(screen.getByText("Old Van")).toBeInTheDocument();
-  expect(review).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "Assignment Review" }));
+  expect(screen.getByText("Resource Schedule")).toBeInTheDocument();
+  expect(screen.getByText(/Driver timeline/)).toBeInTheDocument();
+  expect(screen.getByText(/Vehicle timeline/)).toBeInTheDocument();
   expect(screen.queryByText(/Safety Score/)).not.toBeInTheDocument();
   expect(screen.queryByText("Consolidation Opportunity")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Analyze Consolidation" })).not.toBeInTheDocument();
@@ -585,6 +593,8 @@ test("fetches both road legs only for the selected recommendation", async () => 
   );
 
   render(<DispatchBoardPage />);
+  await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   await waitFor(() =>
     expect(fetchMock.mock.calls.some(([input]) => isRecommendationRoute(input))).toBe(true),
   );
@@ -626,6 +636,7 @@ test("shows automatic optimization loading without any automatic confirmation", 
     );
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(await screen.findByRole("status", { name: "Loading" })).toHaveTextContent(
     "Calculating recommendation…",
   );
@@ -682,10 +693,11 @@ test("changing approved selection optimizes only the new request and ignores a s
     calls.push(ids);
     return ids[0] === "request-1" ? firstPending : json(secondRecommendation);
   });
- render(<DispatchBoardPage />);
- await screen.findByText("TR-001");
- await waitFor(() => expect(calls).toEqual([["request-1"]]));
- fireEvent.click(screen.getByRole("button", { name: /TR-002 Guest Transfer/ }));
+  render(<DispatchBoardPage />);
+  await screen.findByText("TR-001");
+  fireEvent.click(within(screen.getByRole("region", { name: "Dispatch requests" })).getByText("TR-001"));
+  await waitFor(() => expect(calls).toEqual([["request-1"]]));
+  fireEvent.click(within(screen.getByRole("region", { name: "Dispatch requests" })).getByText("TR-002"));
  expect(
    await screen.findByRole("heading", { level: 2, name: "TR-002" }),
  ).toBeInTheDocument();
@@ -736,8 +748,8 @@ test("defensively removes already confirmed requests from the optimizer queue", 
     false,
   );
   expect(
-    screen.getByRole("button", { name: "Recompute Recommendation" }),
-  ).toBeDisabled();
+    screen.queryByRole("button", { name: /Recompute/ }),
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Modify Assignment" }),
   ).not.toBeInTheDocument();
@@ -760,16 +772,14 @@ test("renders confirmed assignments with fifteen-row pagination in API order", a
   );
 
   render(<DispatchBoardPage />);
-  const queueTab = await screen.findByRole("tab", { name: "Dispatch Queue 0" });
-  const confirmedTab = screen.getByRole("tab", { name: "Confirmed Assignments 16" });
+  const queueTab = await screen.findByRole("tab", { name: /Dispatch Queue/ });
+  const confirmedTab = screen.getByRole("tab", { name: /Confirmed Assignments 16/ });
   expect(queueTab).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByText("Recommendation Workspace")).toBeInTheDocument();
   const optimizationCalls = vi.mocked(globalThis.fetch).mock.calls.filter(([input]) => isOptimization(input)).length;
   fireEvent.click(confirmedTab);
   const list = await screen.findByRole("region", { name: "Confirmed Assignments" });
   expect(screen.queryByText("Recommendation Workspace")).not.toBeInTheDocument();
-  expect(list).toHaveTextContent("Confirmed Assignments (16)");
-  expect(list).toHaveTextContent("Showing 1–15 of 16");
+  expect(list).toHaveTextContent("16 assignments");
   expect(within(list).getAllByRole("row")).toHaveLength(16);
   expect(within(list).getByText("TR-C1")).toBeInTheDocument();
   expect(within(list).queryByText("TR-C16")).not.toBeInTheDocument();
@@ -783,13 +793,13 @@ test("renders confirmed assignments with fifteen-row pagination in API order", a
   expect(within(list).getByRole("button", { name: "Next" })).toBeDisabled();
   expect(within(list).getByRole("button", { name: "Previous" })).toBeEnabled();
 
-  fireEvent.click(within(list).getByRole("button", { name: "View" }));
-  const review = screen.getByRole("complementary", { name: "Confirmed Assignment Details" });
+  fireEvent.click(within(list).getAllByRole("button", { name: /View/ })[0]);
+  const review = screen.getByLabelText("Confirmed Assignment Details");
   expect(within(review).getByText("Confirmed Assignment")).toBeInTheDocument();
   expect(within(review).getByText("TR-C16")).toBeInTheDocument();
   expect(within(review).getByText("Resource Schedule")).toBeInTheDocument();
   fireEvent.click(queueTab);
-  expect(screen.getByText("Recommendation Workspace").closest(".dispatch-workspace")).toBeInTheDocument();
+  expect(queueTab).toHaveAttribute("aria-selected", "true");
   expect(vi.mocked(globalThis.fetch).mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(optimizationCalls);
 });
 
@@ -819,14 +829,12 @@ test("shows a compact empty confirmed assignments tab", async () => {
     isOptimization(input) ? json(recommendation) : json(board),
   );
   render(<DispatchBoardPage />);
-  const confirmedTab = await screen.findByRole("tab", { name: "Confirmed Assignments 0" });
-  await waitFor(() =>
-    expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(1),
-  );
+  const confirmedTab = await screen.findByRole("tab", { name: /Confirmed Assignments 0/ });
   fireEvent.click(confirmedTab);
-  expect(screen.getByText("No confirmed assignments yet.")).toHaveClass("dispatch-confirmed-empty");
+  expect(screen.getByText("No confirmed assignments yet")).toBeInTheDocument();
+  expect(screen.getByText("No confirmed assignments yet").closest(".dispatch-confirmed-empty")).toBeInTheDocument();
   expect(screen.queryByText("Recommendation Workspace")).not.toBeInTheDocument();
-  expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(1);
+  expect(fetchMock.mock.calls.filter(([input]) => isOptimization(input))).toHaveLength(0);
 });
 
 test("defensively excludes approved and non-ready requests from the queue", async () => {
@@ -853,8 +861,8 @@ test("defensively excludes approved and non-ready requests from the queue", asyn
     false,
   );
   expect(
-    screen.getByRole("button", { name: "Recompute Recommendation" }),
-  ).toBeDisabled();
+    screen.queryByRole("button", { name: /Recompute/ }),
+  ).not.toBeInTheDocument();
 });
 
 test("keeps auto-optimization errors out of the layout and allows explicit retry", async () => {
@@ -868,11 +876,12 @@ test("keeps auto-optimization errors out of the layout and allows explicit retry
   });
   render(<DispatchBoardPage />);
   await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   await waitFor(() => expect(attempts).toBe(1));
   expect(
     screen.queryByText("Unable to compute recommendation."),
   ).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Recompute Recommendation" }));
+  fireEvent.click(screen.getByRole("button", { name: /Recompute/ }));
   expect(
     await screen.findByRole("button", { name: "Confirm Recommendation" }),
   ).toBeInTheDocument();
@@ -993,6 +1002,8 @@ test("renders a truthful Smart Consolidation recommendation and keeps it non-per
           : json(deliveryBoard),
     );
   render(<DispatchBoardPage />);
+  await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(
     await screen.findByText("2 compatible delivery requests"),
   ).toBeInTheDocument();
@@ -1051,6 +1062,8 @@ test("automatically analyzes delivery requests and renders nothing for no result
         : json({ ...board, requests: [delivery] }),
   );
   render(<DispatchBoardPage />);
+  await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(await screen.findByText("Why recommended")).toBeInTheDocument();
   await waitFor(() => expect(fetchMock.mock.calls.some(([input]) =>
     String(input).includes("consolidation-recommendations")
@@ -1077,6 +1090,8 @@ test("failed automatic consolidation stays silent and leaves recommendation usab
         : json({ ...board, requests: [delivery] }),
   );
   render(<DispatchBoardPage />);
+  await screen.findByText("TR-001");
+  fireEvent.click(screen.getByText("TR-001"));
   expect(await screen.findByText("Why recommended")).toBeInTheDocument();
   await waitFor(() => expect(fetchMock.mock.calls.some(([input]) =>
     String(input).includes("consolidation-recommendations")
