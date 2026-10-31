@@ -22,3 +22,4 @@ firmware/lilygo/ftms_lilygo_config.h
 tmp/
 *.tsbuildinfo
 mobile/expo-output.log
+.claude/
