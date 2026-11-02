@@ -118,6 +118,9 @@ export default function App() {
               fallback={<LoadingIndicator variant="card" message="Loading…" />}
             >
               <Switch>
+                <Route path="/" exact>
+                  <Redirect to="/dashboard" />
+                </Route>
                 <Route path="/dashboard" exact>
                   <CapabilityPage module="DASHBOARD" fallback={null}><DashboardPage /></CapabilityPage>
                 </Route>

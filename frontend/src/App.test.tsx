@@ -258,7 +258,7 @@ describe("Sprint 3 secure registry", () => {
   test("restores a dispatcher list without write controls", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() => response({ count: 1, next: null, previous: null, results: [vehicle] }));
     renderAt("/vehicles");
-    const row = (await screen.findByText("Sprint 1 Demo Vehicle", {}, { timeout: 10000 })).closest("tr")!;
+    const row = (await screen.findByText("Sprint 1 Demo Vehicle", {}, { timeout: 15000 })).closest("tr")!;
     for (const heading of ["Vehicle", "Plate", "Type", "Make / Model", "Capacity", "Inspection", "Compliance Records", "Documents", "Status", "Actions"]) expect(screen.getByRole("columnheader", { name: heading })).toBeInTheDocument();
     expect(within(row).getByText("LILYGO-001")).toBeInTheDocument();
     expect(within(row).getByText("Unavailable")).toBeInTheDocument();

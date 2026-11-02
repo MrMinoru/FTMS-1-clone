@@ -80,7 +80,7 @@ export default function LoginPage() {
     return () => window.clearInterval(timer);
   }, [lockoutRemainingSeconds]);
 
-  if (user && !recoveryCodes) return <Redirect to="/transport-requests" />;
+  if (user && !recoveryCodes) return <Redirect to="/dashboard" />;
 
   const displayError =
     lockoutRemainingSeconds !== null && lockoutRemainingSeconds > 0
