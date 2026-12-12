@@ -540,24 +540,26 @@ export default function TransportRequestsPage() {
                   aria-label="Request queue"
                 >
                   <div className="panel-title">
-                    <span className="panel-title-text">
+                    <div className="panel-title-text">
                       <ClipboardList
                         className="panel-title-icon"
                         aria-hidden="true"
                       />
-                      <strong>
-                        {tab === "For Approval"
-                          ? "Approval queue"
-                          : tab === "Dispatch Queue"
-                            ? "Approved dispatch queue"
-                            : "Request queue"}
-                      </strong>
-                    </span>
+                      <div className="panel-title-copy">
+                        <strong>
+                          {tab === "For Approval"
+                            ? "Approval queue"
+                            : tab === "Dispatch Queue"
+                              ? "Approved dispatch queue"
+                              : "Request queue"}
+                        </strong>
+                        <span className="queue-count">
+                          {page.count} matching request
+                          {page.count === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                    </div>
                     <div className="queue-header-controls d-flex align-items-center gap-2">
-                      <span className="queue-count">
-                        {page.count} matching request
-                        {page.count === 1 ? "" : "s"}
-                      </span>
                       <button
                         type="button"
                         className="btn btn-outline-secondary btn-sm"
@@ -785,19 +787,19 @@ export default function TransportRequestsPage() {
                           <div>
                             <dt>
                               {selected.request_category ===
-                              "DELIVERY_LOGISTICS" ? (
+                                "DELIVERY_LOGISTICS" ? (
                                 <Package aria-hidden="true" />
                               ) : (
                                 <Users aria-hidden="true" />
                               )}
                               {selected.request_category ===
-                              "DELIVERY_LOGISTICS"
+                                "DELIVERY_LOGISTICS"
                                 ? "Load"
                                 : "Passengers"}
                             </dt>
                             <dd>
                               {selected.request_category ===
-                              "DELIVERY_LOGISTICS"
+                                "DELIVERY_LOGISTICS"
                                 ? selected.load_description
                                 : selected.passenger_count}
                             </dd>
@@ -828,10 +830,10 @@ export default function TransportRequestsPage() {
                             </dt>
                             <dd>
                               {selectedRoute?.state === "ready" &&
-                              selectedRoute.data
+                                selectedRoute.data
                                 ? distanceLabel(selectedRoute.data) +
-                                  " · " +
-                                  durationLabel(selectedRoute.data)
+                                " · " +
+                                durationLabel(selectedRoute.data)
                                 : selectedRoute?.state === "loading"
                                   ? "Calculating route…"
                                   : selectedRoute?.state === "error"
@@ -846,14 +848,14 @@ export default function TransportRequestsPage() {
                             </dt>
                             <dd>
                               {selectedRoute?.state === "ready" &&
-                              selectedRoute.data ? (
+                                selectedRoute.data ? (
                                 <>
                                   {selectedRoute.data.traffic_delay_seconds >
                                     0 && (
-                                    <span>
-                                      {delayLabel(selectedRoute.data)}
-                                    </span>
-                                  )}
+                                      <span>
+                                        {delayLabel(selectedRoute.data)}
+                                      </span>
+                                    )}
                                   <small className="live-traffic-context">
                                     Live traffic
                                   </small>

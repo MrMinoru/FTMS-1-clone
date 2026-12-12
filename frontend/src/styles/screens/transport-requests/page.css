@@ -1301,35 +1301,84 @@
 
 /* ---------- Queue header + search ---------- */
 .request-picker .panel-title {
-  min-height: 44px;
-  padding: 6px 10px 6px 12px;
+  min-height: 52px;
+  padding: 8px 10px 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .panel-title-text {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
-.panel-title-text strong {
+.panel-title-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.panel-title-copy strong {
   color: #25202a;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.panel-title-copy .queue-count {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #786d65;
+  white-space: nowrap;
+  line-height: 1.2;
 }
 
 .panel-title-icon {
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   padding: 6px;
   border-radius: 8px;
   background: #f6eceb;
   color: #8f1d35;
+  border: 1px solid rgba(143, 29, 53, 0.12);
 }
 
-.request-picker .queue-count {
+.queue-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.queue-header-controls .btn {
   font-size: 12px;
+  font-weight: 600;
+  height: 30px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  border-color: #d6cdc4;
+  color: #4a4039;
+  background: #ffffff;
+  white-space: nowrap;
+}
+
+.queue-header-controls .btn:hover {
+  background: #f9f6f3;
+  border-color: #baa799;
+  color: #25202a;
 }
 
 .queue-filter-root .filter-toggle {
@@ -1344,7 +1393,7 @@
 }
 
 .request-picker .filter-search-group {
-  top: 44px;
+  top: 52px;
   padding: 8px 10px;
 }
 
